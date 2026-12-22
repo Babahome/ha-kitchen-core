@@ -27,8 +27,8 @@ Bloc à copier tel quel en tête du style de chaque appli. Seule la couleur prim
   --c-surface: #FFFFFF;
   --c-border:  #E0E0E0;
   --c-text:    #1A1A1A;
-  --c-text-2:  #666666;
-  --c-text-3:  #9E9E9E;
+  --c-text-2:  #525252;
+  --c-text-3:  #6B6B6B;
   --c-overlay: rgba(0,0,0,.45);
 
   /* Typographie */
@@ -197,7 +197,7 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 - **Actions du header** : burger à gauche, tri / recherche / trois points à droite. Toutes sont le même bouton `.header-icon` — 44 × 44 px (`--tap`), rond, fond transparent, **icône du sprite en `--icon-md`**, couleur `--c-on-primary`, `aria-label` explicite. **Rien n'est dessiné à la main et rien n'est un caractère typographique** : un burger en trois `<span>` et un « ⋮ » rendu par la police n'ont aucune taille commune, c'est exactement ce qui les faisait paraître différents.
 - **« Plus d'options », c'est `dots-vertical`, partout** — header, panneau, ligne de liste, carte. Jamais « ⋮ » ni « ••• » écrits en texte, ni la version horizontale de l'icône.
 - Bottom-nav (hauteur `--bottom-h`), 3 à 5 entrées, icône + libellé court.
-- **Couleurs de la bottom-nav** : onglet inactif = icône **et** libellé en `--c-text-3` ; onglet actif = icône et libellé en `--c-primary`, avec une pastille `--c-primary-soft` (rayon `--r-pill`, environ 56 × 32 px) derrière l'icône. **Aucune icône de la bottom-nav n'hérite de `--c-text`** : une barre d'icônes noires se lit comme une barre d'outils, pas comme une navigation.
+- **Couleurs de la bottom-nav** : onglet inactif = icône **et** libellé en `--c-text-3` ; onglet actif = icône `--c-on-primary` sur une pastille **pleine** `--c-primary`, libellé `--c-text` en `--fw-heavy` (BL-316 : la sélection doit se voir même en noir et blanc) (rayon `--r-pill`, environ 56 × 32 px) derrière l'icône. **Aucune icône de la bottom-nav n'hérite de `--c-text`** : une barre d'icônes noires se lit comme une barre d'outils, pas comme une navigation.
 - Seul le contenu défile.
 - **Un conteneur qui défile sous un bouton flottant réserve `--fab-clear` en bas** (hauteur du bouton + sa marge + une respiration). Sans cette marge, la dernière ligne de la liste reste sous le bouton et on ne peut jamais l'atteindre.
 - Respect des safe-areas (`env(safe-area-inset-*)`).
@@ -212,9 +212,10 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 5. Erreurs : langage clair, en `--c-danger`, à côté du champ, avec quoi faire.
 6. **Champs de saisie** : aucun champ ne doit déclencher le bandeau de mots de passe du téléphone. Les signaux (`autocomplete`, `autocapitalize`, `autocorrect`, `spellcheck`, `data-lpignore`, `data-1p-ignore`, `data-bwignore`, `data-form-type`, et un `name` neutre) sont posés **par le code, en un seul endroit**, jamais balise par balise : un champ créé en JS doit les recevoir aussi. Un champ qui cherche vraiment est en `type="search"`, le signal le plus fort.
 6. Cibles tactiles : 44 × 44 px minimum, 8 px entre deux cibles.
+6 bis. **Contraste** (BL-316) : 4,5 minimum pour un texte, 3 pour un gros texte gras (≥ 18,6 px) ou une icône. **Un seul orange**, `#E8671A` (choix de Baptiste : pas de version foncée à côté) ; il vaut 3,3 sur blanc, donc **jamais de petit texte orange, ni de petit texte blanc sur orange**. Orange = fonds, contours, icônes, étoiles. Un texte à mettre en avant est en `--c-text` gras, un lien est souligné. Exception acceptée : le libellé blanc des boutons pleins, en 16 px gras. Les libellés de repas ont leur propre teinte `--c-meal-*-text`.
 7. Libellés : verbes d'action (« Ajouter au stock »), pas « OK ».
 8. Couleur jamais seule : un statut a aussi une icône ou un texte.
-9. **Pastille de filtre** : son contenu est son texte, et rien d'autre. **Pas de coche, et surtout pas de place réservée pour une coche** — un creux vide sur chaque pastille se voit plus que la coche elle-même. L'état choisi se lit à l'orange, et la pastille **ne change pas de taille** en passant de l'un à l'autre, donc rien ne se décale. Exception à la règle 8 assumée : ici la couleur est seule, parce que la pastille garde son libellé et que le choix vient d'être fait par l'utilisateur lui-même.
+9. **Pastille de filtre** : son contenu est son texte, et rien d'autre. **Pas de coche, et surtout pas de place réservée pour une coche** — un creux vide sur chaque pastille se voit plus que la coche elle-même. L'état choisi = fond `--c-primary-soft`, contour orange épaissi par un `box-shadow` intérieur, texte `--c-text` en `--fw-heavy` ; la pastille **ne change pas de taille** en passant de l'un à l'autre, donc rien ne se décale. Exception à la règle 8 assumée : ici la couleur est seule, parce que la pastille garde son libellé et que le choix vient d'être fait par l'utilisateur lui-même.
 
 ## 6. Règles de code
 
