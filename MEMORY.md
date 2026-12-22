@@ -135,6 +135,11 @@ menu burger (`window._kcVersion`, lue depuis `config.yaml`) : c'est le moyen le 
 savoir si la page affichée est à jour. `GET /` renvoie `Cache-Control: no-cache` depuis
 v0.10.249 — **ne jamais retirer ce header**.
 
+**« Tout est inconnu », listes figées, rien ne s'enregistre** → vérifier d'abord que le téléphone
+joint le serveur. En HTTPS l'app s'ouvre depuis son cache même quand il est injoignable. Cause
+typique : `kitchencore.duckdns.org` résolu en adresse publique au lieu de 192.168.1.123, parce que
+l'appareil n'interroge pas AdGuard (DNS privé Android, DNS de la box, 4G).
+
 **Chercher la cause racine avant de proposer un contournement.** Quand une fiche de bug liste
 des correctifs « par ordre de simplicité » jusqu'à un « dernier recours », ne pas sauter au
 dernier recours tant que le diagnostic n'est pas fini. Exemple : le gestionnaire de mots de

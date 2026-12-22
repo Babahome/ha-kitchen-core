@@ -452,6 +452,26 @@ if (db.prepare('SELECT COUNT(*) as n FROM zones_stock').get().n === 0) {
 // les points, les espaces et les apostrophes : « c.à.s », « c. à s. » et
 // « càs » donnent tous « cas ». norm() ayant déjà enlevé les accents, pas
 // besoin de lister les variantes accentuées.
+// Forme unique d'un code-barres (BL-313), à l'enregistrement ET à la recherche.
+// Un UPC-A (12 chiffres) est un EAN-13 dont on a omis le zéro de tête : selon
+// le téléphone, la caméra donne l'un ou l'autre pour le même article. Même
+// règle que _codeCle() dans ui.html.
+function codeNorm(code) {
+  const c = String(code == null ? '' : code).replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(c)) return c;
+  const n = c.replace(/^0+/, '');
+  return n.padStart(n.length > 8 ? 13 : 8, '0');
+}
+db.function('CODE_NORM', codeNorm);
+// Les codes déjà en base gardent leur écriture : on compare les deux côtés
+// normalisés plutôt que de réécrire les données.
+function findProduitIdByCode(code) {
+  const c = codeNorm(code);
+  if (!c) return null;
+  const r = db.prepare('SELECT id FROM produits WHERE code_barres IS NOT NULL AND CODE_NORM(code_barres)=? ORDER BY (code_barres=?) DESC, id LIMIT 1').get(c, String(code));
+  return r ? r.id : null;
+}
+
 function normUnite(s) { return norm(s).replace(/[^a-z0-9]/g, ''); }
 
 const UNITE_SYNONYMES = {
@@ -1124,8 +1144,8 @@ app.get('/api/produits/barcode/:code', (req, res) => {
       FROM produits p LEFT JOIN ingredients a ON a.id=p.ingredient_id LEFT JOIN stocks s ON s.produit_id=p.id
       LEFT JOIN rayons rp ON rp.id = p.rayon_id
       LEFT JOIN rayons ra ON ra.id = a.rayon_id
-      WHERE p.code_barres=?
-    `).get(req.params.code);
+      WHERE p.id=?
+    `).get(findProduitIdByCode(req.params.code));
     if (!row) return res.status(404).json({ error: 'Code-barres inconnu', code: req.params.code });
     res.json(row);
   } catch(e) {
@@ -1135,8 +1155,12 @@ app.get('/api/produits/barcode/:code', (req, res) => {
 });
 
 app.post('/api/produits', (req, res) => {
-  const { ingredient_id=null, nom, marque, code_barres, contenance=1, unite='unité', zone='Frigo', icone=null } = req.body;
+  const { ingredient_id=null, nom, marque, contenance=1, unite='unité', zone='Frigo', icone=null } = req.body;
   if (!nom) return res.status(400).json({ error: 'nom requis' });
+  const code_barres = codeNorm(req.body.code_barres) || null;
+  // La contrainte UNIQUE compare le texte brut : elle laisserait passer le
+  // même article avec et sans zéro de tête.
+  if (code_barres && findProduitIdByCode(code_barres)) return res.status(409).json({ error: 'Code-barres déjà utilisé' });
   try {
     let i;
     if (HAS_ALIMENT_ID) {
@@ -1160,6 +1184,11 @@ app.post('/api/produits', (req, res) => {
 });
 
 app.patch('/api/produits/:id', (req, res) => {
+  if (req.body.code_barres) {
+    req.body.code_barres = codeNorm(req.body.code_barres) || null;
+    const autre = findProduitIdByCode(req.body.code_barres);
+    if (autre && String(autre) !== String(req.params.id)) return res.status(409).json({ error: 'Code-barres déjà utilisé' });
+  }
   const f=[], v=[];
   ['nom','marque','code_barres','contenance','unite','ingredient_id','pourcentage','rayon_id','zone'].forEach(k => { if (req.body[k] !== undefined) { f.push(k+'=?'); v.push(req.body[k]); } });
   if (!f.length) return res.status(400).json({ error: 'Rien à modifier' });
@@ -1285,7 +1314,7 @@ app.post('/api/stocks/:id/corriger', (req, res) => {
 app.post('/api/iot/scan', (req, res) => {
   const { code_barres } = req.body;
   if (!code_barres) return res.status(400).json({ error: 'code_barres requis' });
-  const p = db.prepare('SELECT p.*,s.packs_pleins,s.unites_ouvert,s.zone FROM produits p LEFT JOIN stocks s ON s.produit_id=p.id WHERE p.code_barres=?').get(code_barres);
+  const p = db.prepare('SELECT p.*,s.packs_pleins,s.unites_ouvert,s.zone FROM produits p LEFT JOIN stocks s ON s.produit_id=p.id WHERE p.id=?').get(findProduitIdByCode(code_barres));
   if (!p) return res.status(404).json({ error: 'Code-barres inconnu', code_barres });
   let { packs_pleins, unites_ouvert, contenance } = p; let pd = false;
   unites_ouvert -= 1;
@@ -2576,8 +2605,8 @@ function importMerge(tables) {
 
   rowsOf('produits').forEach(p => {
     if (p.code_barres) {
-      const existing = db.prepare('SELECT id FROM produits WHERE code_barres=?').get(p.code_barres);
-      if (existing) { idMap.produits[p.id] = existing.id; return; }
+      const existant = findProduitIdByCode(p.code_barres);
+      if (existant) { idMap.produits[p.id] = existant; return; }
     }
     const ingredientId = p.ingredient_id != null ? (idMap.ingredients[p.ingredient_id] || null) : null;
     const rayonId = p.rayon_id != null ? (idMap.rayons[p.rayon_id] || null) : null;

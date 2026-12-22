@@ -6815,7 +6815,8 @@ async function onCodeDetected(code) {
   if (_stockScanSearchMode) {
     if (navigator.vibrate) navigator.vibrate(80);
     _flashFrame();
-    const found = (_stockItems || []).find(s => s.code_barres === code);
+    const cle = _codeCle(code);
+    const found = (_stockItems || []).find(s => s.code_barres && _codeCle(s.code_barres) === cle);
     closeScanner();
     if (found) {
       // Ouvrir la pill recherche et filtrer par le code-barres scanné
@@ -6824,9 +6825,11 @@ async function onCodeDetected(code) {
       if (pill && inp) {
         pill.classList.add('open');
         inp.classList.add('expanded');
-        inp.value = code;
+        // Le code tel qu'il est enregistré : la caméra peut en donner une
+        // autre écriture (avec ou sans zéro de tête) que le filtre raterait.
+        inp.value = found.code_barres;
         _stockSearchOpen = true;
-        _stockSearch = code;
+        _stockSearch = found.code_barres;
         _stockRender();
       }
       // Scroll vers la card après rendu
@@ -6839,6 +6842,10 @@ async function onCodeDetected(code) {
           setTimeout(() => { card.style.outline = ''; card.style.borderRadius = ''; }, 1800);
         }
       }, 100);
+    } else if ((await _scanVerifier(code)).etat === 'erreur') {
+      // La liste en mémoire peut être vide faute de réseau : ne pas affirmer
+      // que le produit n'existe pas sans avoir pu le demander (BL-313).
+      showToast('Impossible de vérifier le produit : serveur injoignable', 'warn');
     } else {
       // Le code n'est pas au stock : la fiche demande de proposer de
       // l'ajouter plutot que de laisser l'utilisateur sans suite (BL-228).
@@ -6853,11 +6860,13 @@ async function onCodeDetected(code) {
   document.getElementById('manual-barcode').value = code;
 
   // Déjà dans la liste → incrémenter la quantité
-  const existing = _scanList.find(i => i.code === code);
-  if (existing && existing.status !== 'loading') {
+  const existing = _scanList.find(i => _codeCle(i.code) === _codeCle(code));
+  if (existing) {
+    _flashFrame();
+    // Vérification échouée : rescanner veut dire « réessaie », pas « un de plus »
+    if (existing.status === 'erreur') { _scanReessayer(); return; }
     existing.qty++;
     _renderScanList();
-    _flashFrame();
     return;
   }
 
@@ -6868,28 +6877,82 @@ async function onCodeDetected(code) {
   _renderScanList();
   _flashFrame();
 
-  // Lookup dans notre catalogue
+  await _scanChercher(item);
+}
+
+// Clé de comparaison d'un code-barres. MÊME RÈGLE que codeNorm() dans
+// server.js : un UPC-A (12 chiffres) et un EAN-13 (13 chiffres, zéro devant)
+// désignent le même article, et selon le téléphone la caméra donne l'un ou
+// l'autre.
+function _codeCle(code) {
+  const c = String(code == null ? '' : code).replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(c)) return c;
+  const n = c.replace(/^0+/, '');
+  return n.padStart(n.length > 8 ? 13 : 8, '0');
+}
+
+// Demande au serveur s'il connaît ce code. TROIS réponses et non deux
+// (BL-313) : 'trouve', 'inconnu', et 'erreur' quand on n'a pas pu savoir.
+// Avant, un serveur injoignable était annoncé « Inconnu » : comme l'app
+// s'ouvre quand même grâce au cache hors-ligne, tout le catalogue semblait
+// avoir disparu. Seul NOTRE 404 vaut « inconnu » : un proxy peut aussi en
+// renvoyer un, avec une page HTML.
+const _SCAN_DELAI_MS = 8000;
+async function _scanVerifier(code) {
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), _SCAN_DELAI_MS);
   try {
-    const res = await fetch(`/api/produits/barcode/${encodeURIComponent(code)}`);
-    if (res.ok) {
-      const p = await res.json();
-      item.produitId = p.id;
-      item.nom = p.nom;
-      item.marque = p.marque || '';
-      item.zone = p.zone || 'Frigo';
-      item.rayon = p.rayon_nom || '';
-      item.photo = (p.icone && (p.icone.startsWith('http') || p.icone.startsWith('/'))) ? p.icone : (photo || null);
-      item.status = 'known';
-    } else {
-      item.status = 'unknown';
-      _renderScanList();
-      _lookupOFF(item); // enrichissement en arrière-plan
-      return;
-    }
-  } catch(e) {
+    const res = await fetch(`/api/produits/barcode/${encodeURIComponent(code)}`, { signal: arret.signal });
+    const corps = await res.json();
+    if (res.ok && corps && corps.id) return { etat: 'trouve', produit: corps };
+    if (res.status === 404 && corps && corps.error === 'Code-barres inconnu') return { etat: 'inconnu' };
+    return { etat: 'erreur' };
+  } catch (_) {
+    return { etat: 'erreur' };
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
+// Renseigne une ligne de scan d'après la réponse du serveur.
+async function _scanChercher(item) {
+  item.status = 'loading';
+  _renderScanList();
+  const { etat, produit: p } = await _scanVerifier(item.code);
+  if (etat === 'trouve') {
+    item.produitId = p.id;
+    item.nom = p.nom;
+    item.marque = p.marque || '';
+    item.zone = p.zone || 'Frigo';
+    item.rayon = p.rayon_nom || '';
+    if (p.icone && (p.icone.startsWith('http') || p.icone.startsWith('/'))) item.photo = p.icone;
+    item.status = 'known';
+  } else if (etat === 'inconnu') {
     item.status = 'unknown';
+    _lookupOFF(item); // enrichissement en arrière-plan
+  } else {
+    item.status = 'erreur';
   }
   _renderScanList();
+}
+
+// Relance toutes les lignes en échec : si le réseau est revenu, il l'est
+// pour toutes. Renvoie le nombre de lignes encore en échec.
+async function _scanReessayer() {
+  await Promise.all(_scanList.filter(i => i.status === 'erreur').map(_scanChercher));
+  return _scanList.filter(i => i.status === 'erreur').length;
+}
+
+// Rien n'est enregistré tant qu'une ligne n'a pas pu être vérifiée : la
+// traiter comme un nouveau produit en créerait un sans nom.
+async function _scanToutVerifie() {
+  if (!_scanList.some(i => i.status === 'erreur')) return true;
+  const restants = await _scanReessayer();
+  if (restants) { showToast('Serveur injoignable : vérifiez le Wi-Fi puis réessayez', 'warn'); return false; }
+  // Tout est vérifié maintenant, mais l'écran vient de changer : on laisse
+  // voir le résultat avant de valider.
+  showToast('Produits vérifiés, vous pouvez valider', 'ok');
+  return false;
 }
 
 async function _lookupOFF(item) {
@@ -6950,11 +7013,14 @@ function _renderScanList() {
     const toCourses = _scanTarget === 'courses';
     const detail = toCourses ? (item.rayon || '') : (item.zone || '');
     const sub = item.status === 'loading' ? `<span style="color:var(--c-text-3)">recherche…</span>`
+      : item.status === 'erreur'  ? `<span style="color:var(--c-danger);font-weight:700">${ico('alert','icon-sm')} Vérification impossible</span>`
       : item.status === 'unknown' ? `<span style="color:var(--c-danger);font-weight:700">${ico('unknown','icon-sm')} Inconnu</span>`
       : item.status === 'new'     ? `<span style="color:var(--c-warning);font-weight:700">${ico('new','icon-sm')} ${toCourses ? 'Nouveau produit' : 'Nouveau — sera créé'}</span>`
       : `<span>${item.marque || ''}${item.marque && detail ? ' · ' : ''}${detail}</span>`;
 
-    const qtyHtml = item.status !== 'loading' ? `
+    const qtyHtml = item.status === 'erreur'
+      ? `<button class="btn btn--ghost" onclick="event.stopPropagation();_scanReessayer()">Réessayer</button>`
+      : item.status !== 'loading' ? `
       <div class="scan-item-qty">
         <button class="scan-qty-btn" onclick="event.stopPropagation();_scanQty(${idx},-1)">−</button>
         <span class="scan-qty-val">${item.qty}</span>
@@ -6964,7 +7030,7 @@ function _renderScanList() {
     const isNew = item.status === 'new' || item.status === 'unknown';
     // Vers les courses, « 3017620422003 » ne veut rien dire dans la liste :
     // tant que le nom vaut le code-barres, on affiche un champ de saisie.
-    const nameHtml = (toCourses && item.status !== 'loading' && item.nom === item.code)
+    const nameHtml = (toCourses && item.status !== 'loading' && item.status !== 'erreur' && item.nom === item.code)
       ? `<input class="scan-item-rename" placeholder="Nom du produit…" onclick="event.stopPropagation()" onchange="_scanRename(${idx}, this.value)">`
       : item.nom;
     return `<div class="scan-item${isNew ? ' unknown' : ''}">
@@ -7048,6 +7114,7 @@ async function _scanCreerProduit(item, zone) {
 }
 
 async function validateScanList() {
+  if (!(await _scanToutVerifie())) return;
   if (_scanTarget === 'courses') return _validateScanToCourses();
   const items = _scanList.filter(i => i.status !== 'loading');
   if (!items.length) { showToast('Liste vide', 'warn'); return; }
