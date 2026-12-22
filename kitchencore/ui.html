@@ -5,8 +5,10 @@
 <!-- interactive-widget=resizes-content : a l'ouverture du clavier, le navigateur
      redimensionne le viewport de mise en page au lieu de faire defiler toute la page.
      `.frame` etant en position:fixed;inset:0, elle suit ce viewport et le header reste
-     visible au-dessus du clavier (BL-181). -->
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
+     visible au-dessus du clavier (BL-181).
+     Le zoom a deux doigts est permis (BL-317) : ni maximum-scale ni
+     user-scalable. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>KitchenCore</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23E8671A'/><text x='16' y='22' font-family='Arial,sans-serif' font-size='16' font-weight='900' text-anchor='middle' fill='white'>KC</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -560,7 +562,7 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
    geste horizontal deplace le curseur. */
 .prod-pct-range { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:var(--r-pill);
                   margin:5px 0 0; background:var(--grey); outline:none; cursor:pointer;
-                  touch-action:pan-y; display:block; }
+                  touch-action:pan-y pinch-zoom; display:block; }
 .prod-pct-range::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
                   background:var(--c-surface); border:2px solid currentColor; box-shadow:var(--shadow-0); }
 .prod-pct-range::-moz-range-thumb { width:13px; height:13px; border-radius:50%; background:var(--c-surface);
@@ -687,6 +689,18 @@ textarea[data-kc-champ] {
   vertical-align: middle;
 }
 textarea[data-kc-champ]::-webkit-scrollbar { display: none; }
+
+/* Zoom a deux doigts (BL-317). Deux precautions :
+   - `manipulation` garde le defilement et le pincement mais retire le zoom au
+     double appui, qui se declencherait en tapant vite sur « + » ;
+   - Safari iOS zoome tout seul sur un champ de moins de 16 px. La requete ne
+     vise que lui (-webkit-touch-callout n'existe pas ailleurs).
+   Page agrandie, le doigt sert a s'y deplacer : les gestes sont suspendus. */
+html { touch-action: manipulation; }
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
+}
+body[data-zoom] :is(.cl-item, .cl-suggest-list, .m-tr, .m-days, .prod-pct-range) { touch-action: auto; }
 
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 input[type="search"]::-webkit-search-cancel-button,
@@ -999,6 +1013,13 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .toast.ok   { background: var(--c-success); }
 .toast.warn { background: var(--c-warning); }
+.toast.error, .toast.err { background: var(--c-danger); }
+
+/* Chargement impossible (BL-314) : jamais confondu avec une liste vide. */
+.panne { padding: var(--sp-6) var(--sp-5); text-align: center; color: var(--c-text-2); }
+.panne > .icon { color: var(--c-danger); }
+.panne-titre { margin-top: var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-heavy); color: var(--c-text); }
+.panne-txt { margin: var(--sp-1) 0 var(--sp-4); font-size: var(--fs-sm); }
 @keyframes toastIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
 .toast-ico { margin-right: var(--sp-2); }
 /* Bouton « Annuler » dans un toast (BL-190, reparé en BL-217).
@@ -1043,7 +1064,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    (BL-236). */
 .cl-item      { background:var(--c-surface);display:flex;align-items:center;padding:10px 14px;gap:10px;
                 border-bottom:1px solid var(--grey-l);transition:opacity .2s, transform .2s cubic-bezier(.4,0,.2,1);
-                position:relative;touch-action:pan-y; }
+                position:relative;touch-action:pan-y pinch-zoom; }
 .cl-item.done { opacity:.4; }
 /* Pendant le geste, la ligne suit le doigt : pas de transition, sinon elle
    traine derriere lui. */
@@ -1150,7 +1171,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-suggest-list{ position:absolute;bottom:calc(var(--bottom-h) + var(--fab-size) + var(--sp-5));left:16px;
   background:var(--c-surface);border-radius:var(--r-md);box-shadow:var(--shadow-2);
   z-index:21;min-width:220px;max-width:280px;
-  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;
   -webkit-overflow-scrolling:touch;
   display:none;flex-direction:column;border:1px solid var(--grey); }
 /* Indice qu'il reste des resultats au-dessus : un voile en haut de la liste,
@@ -1684,6 +1705,60 @@ body[data-import-open="1"] #fab-search { display:none !important; }
   0%, 60% { box-shadow: 0 0 0 2px var(--c-primary), var(--shadow-1); }
   100%    { box-shadow: var(--shadow-1); }
 }
+/* Semaines types (BL-270). L'editeur passe SOUS le panneau « Planifier un
+   repas » (z-index 100), qu'il rouvre pour remplir une case. */
+.smt-liste  { padding: var(--sp-3) var(--sp-4) 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.smt-carte  { background: var(--c-surface); border-radius: var(--r-md); box-shadow: var(--shadow-1);
+              padding: var(--sp-3) var(--sp-4); cursor: pointer; }
+.smt-nom    { font-size: var(--fs-md); font-weight: var(--fw-heavy); overflow-wrap: anywhere; }
+.smt-info   { font-size: var(--fs-sm); color: var(--c-text-2); }
+.smt-carte-acts { display: flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); }
+.smt-vide   { padding: var(--sp-6) var(--sp-5); text-align: center; color: var(--c-text-2); font-size: var(--fs-sm); }
+.smt-vide .btn { margin-top: var(--sp-4); }
+.smt-panel  { position: absolute; inset: 0; z-index: 90; display: none; flex-direction: column; background: var(--c-bg); }
+.smt-panel.open { display: flex; }
+.smt-jours  { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--sp-3); align-items: start; }
+.smt-jour   { background: var(--c-surface); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--sp-3); min-width: 0; }
+.smt-jour-t { font-size: var(--fs-md); font-weight: var(--fw-heavy); margin-bottom: var(--sp-2); }
+.smt-case   { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; cursor: pointer; }
+.smt-case-b { width: 5px; align-self: stretch; border-radius: var(--r-pill); flex-shrink: 0; }
+.smt-case-x { flex: 1; min-width: 0; }
+.smt-case-n { font-size: var(--fs-sm); font-weight: var(--fw-heavy); overflow-wrap: anywhere; }
+.smt-case.supprimee .smt-case-n { color: var(--c-text-2); font-style: italic; }
+.smt-libres { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.smt-libre  { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 36px; padding: 0 var(--sp-3);
+              border: 1px dashed var(--c-text-3); border-radius: var(--r-pill); background: none; cursor: pointer;
+              font-family: var(--font); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-text-2); }
+.smt-libre:active { border-color: var(--c-primary); color: var(--c-primary); }
+/* Case d'une semaine type : le jour et le repas sont deja decides. */
+.m-sh.semtype .m-days, .m-sh.semtype .m-tr, .m-sh.semtype .m-mode-sq { display: none; }
+.smt-app    { padding: 0 var(--sp-4) var(--sp-4); }
+.smt-app > * { flex-shrink: 0; min-width: 0; }
+.smt-app-t  { font-size: var(--fs-md); font-weight: var(--fw-heavy); margin-bottom: var(--sp-3); }
+.smt-app-l  { font-size: var(--fs-xs); font-weight: var(--fw-heavy); color: var(--c-text-2); margin-bottom: var(--sp-1); }
+.smt-app .smt-apercu { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+              border-top: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); margin-bottom: var(--sp-3); }
+.smt-aj     { display: flex; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--c-bg); cursor: pointer; }
+.smt-aj.fige { cursor: default; }
+.smt-aj.off .smt-aj-l { opacity: .5; }
+.smt-aj-c   { width: 24px; height: 24px; border: 2px solid var(--c-text-3); border-radius: var(--r-sm); flex-shrink: 0;
+              display: grid; place-items: center; color: transparent; }
+.smt-aj-c.on { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+.smt-aj.fige .smt-aj-c { visibility: hidden; }
+.smt-aj-l   { flex: 1; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.smt-aj-d   { font-weight: var(--fw-heavy); }
+.smt-aj-r.non { color: var(--c-text-2); }
+.smt-aj-r.non i { font-size: var(--fs-xs); }
+.smt-bilan  { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text-2); margin-bottom: var(--sp-3); }
+/* Bande d'annulation, posee au-dessus de la barre du bas. */
+.m-bande    { position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: calc(var(--bottom-h) + var(--sp-3)); z-index: 25;
+              display: none; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+              background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--shadow-2);
+              font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.m-bande.on { display: flex; }
+.m-bande > span { flex: 1; min-width: 0; }
+body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: none; }
+
 .mcard--neuf { animation: mcardNeuf 2.4s ease-out; }
 
 .m-head    { display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3); }
@@ -1716,7 +1791,7 @@ body[data-import-open="1"] #fab-search { display:none !important; }
 .m-tr, .m-days {
   display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto;
   margin-bottom:var(--sp-3); padding-bottom:2px;
-  scrollbar-width:none; touch-action:pan-x; overscroll-behavior-x:contain;
+  scrollbar-width:none; touch-action:pan-x pinch-zoom; overscroll-behavior-x:contain;
 }
 .m-tr::-webkit-scrollbar, .m-days::-webkit-scrollbar { display:none; }
 .m-tb, .m-jb { flex:0 0 auto; }
@@ -2487,7 +2562,7 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
    panneau quand on arrive en bout de liste, et `pan-y` dit au navigateur
    que le geste vertical appartient a la liste (BL-232). */
 .sugg-pop { position:absolute; z-index:400; display:none; overflow-y:auto;
-            overscroll-behavior:contain; touch-action:pan-y;
+            overscroll-behavior:contain; touch-action:pan-y pinch-zoom;
             -webkit-overflow-scrolling:touch;
             background:var(--c-surface); border:1px solid var(--c-border);
             border-radius:var(--r-md); box-shadow:var(--shadow-2); }
@@ -2882,10 +2957,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 
         <!-- ══ PAGE MENU ═══════════════════════════════════════════════════════ -->
     <div id="page-menu" class="page">
-      <div class="m-hdmenu" id="m-hdmenu" onclick="event.stopPropagation()">
-        <div class="m-hdmenu-item" onclick="mSelAddToCourses();mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></span><span>Ajouter aux courses</span></div>
-        <div class="m-hdmenu-item danger" onclick="mSelExit();mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></span><span>Annuler la sélection</span></div>
-      </div>
       <div class="m-tl" id="m-tl"></div>
     </div>
 
@@ -2910,6 +2981,11 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <!-- ══ PAGE GESTION PRODUITS ════════════════════════════════════════════ -->
     <div id="page-produits" class="page">
       <div id="gp-list" style="padding:12px 14px 80px"></div>
+    </div>
+
+    <!-- ══ PAGE SEMAINES TYPES (BL-270) ═════════════════════════════════════ -->
+    <div id="page-semaines-types" class="page">
+      <div class="smt-liste" id="smt-liste"></div>
     </div>
 
     <!-- ══ PAGE TAGS ════════════════════════════════════════════════════════ -->
@@ -3247,6 +3323,28 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="ev3-bottom-spacer"></div>
     </div>
   </div>
+
+  <!-- Editeur d'une semaine type (BL-270) -->
+  <div class="smt-panel" id="smt-panel">
+    <div class="ing-panel-head">
+      <button class="btn-icon" onclick="smtFermer()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
+      <span class="ing-panel-title" id="smt-titre"></span>
+      <button class="btn btn--primary" onclick="smtAppliquerOuvrir(_smtId)">Appliquer</button>
+    </div>
+    <div class="ing-panel-scroll">
+      <div class="ing-panel-section">
+        <label class="ing-panel-label" for="smt-nom">Nom</label>
+        <input class="ing-panel-input" id="smt-nom" type="text" maxlength="60" onchange="smtNomSauver()">
+      </div>
+      <div class="smt-jours" id="smt-jours"></div>
+    </div>
+  </div>
+
+  <!-- Appliquer une semaine type au Menu (BL-270) -->
+  <div class="sheet-overlay" id="smt-app" onclick="if(event.target===this)smtAppliquerFermer()">
+    <div class="sheet smt-app" id="smt-app-corps"></div>
+  </div>
+  <div class="m-bande" id="m-bande" role="status"><span id="m-bande-txt"></span><button class="btn btn--secondary" id="m-bande-btn">Annuler</button></div>
 
   <!-- Modal "Planifier un repas" (Menu) -->
   <div class="m-modal sheet-overlay" id="m-modal" onclick="if(event.target===this)mClose()">
@@ -3762,6 +3860,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'ingredients','Ingrédients')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-ingredient"></use></svg></div> Ingrédients</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'rayons','Rayons')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-rayon"></use></svg></div> Rayons</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'marchands','Marchands')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-shop"></use></svg></div> Marchands</div>
+      <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'semaines-types','Semaines types')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></div> Semaines types</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'suggestion-config','Suggestions')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-random"></use></svg></div> Suggestions aléatoires</div>
       <div class="drawer-sep"></div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'zones-stock','Zones de stock')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-zones"></use></svg></div> Zones de stock</div>
@@ -3786,6 +3885,14 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   </div>
 
   <!-- MENU ⋮ STOCK (unique, contextuel) -->
+  <!-- Menu ⋮ de la page Menu : hors selection, les semaines types ; en
+       selection, les actions sur les repas coches. -->
+  <div class="m-hdmenu" id="m-hdmenu" onclick="event.stopPropagation()">
+    <div class="m-hdmenu-item m-hd-std" onclick="smtAppliquerOuvrir();mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></span><span>Appliquer une semaine type</span></div>
+    <div class="m-hdmenu-item m-hd-std" onclick="switchPage(null,'semaines-types','Semaines types');mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></span><span>Gérer les semaines types</span></div>
+    <div class="m-hdmenu-item m-hd-sel" onclick="mSelAddToCourses();mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></span><span>Ajouter aux courses</span></div>
+    <div class="m-hdmenu-item m-hd-sel danger" onclick="mSelExit();mHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></span><span>Annuler la sélection</span></div>
+  </div>
   <div class="m-hdmenu" id="stock-main-hdmenu" onclick="event.stopPropagation()">
     <div class="m-hdmenu-item" id="stock-hd-sel-label" style="pointer-events:none;color:var(--grey-d);font-size:.8rem;padding:8px 14px 4px;display:none">0 sélectionné(s)</div>
     <div class="m-hdmenu-item" id="stock-hd-courses" style="display:none" onclick="stockAddSelectedToCourses();stockHideMainHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></span><span>Ajouter aux courses</span></div>
@@ -4389,11 +4496,11 @@ async function _stockLoadZones() {
 
 async function _stockFetchData() {
   await _stockLoadZones();
-  try { const rr = await fetch('/api/rayons'); _RAYONS = rr.ok ? await rr.json() : []; } catch(e) { _RAYONS = []; }
-  try {
-    const r = await fetch('/api/stocks');
-    _stockItems = r.ok ? await r.json() : [];
-  } catch(e) { _stockItems = []; }
+  try { _RAYONS = await _lireApi('/api/rayons'); } catch(e) {}
+  // En cas d'echec on garde ce qu'on avait : vider la liste ferait croire a
+  // un stock vide (BL-314).
+  try { _stockItems = await _lireApi('/api/stocks'); _panneOff('stock'); }
+  catch(e) { _panneOn('stock'); }
 }
 
 async function _stockLoad() {
@@ -4483,7 +4590,7 @@ function _stockFilterItems(items, opts) {
 
 function _stockRender() {
   const el = document.getElementById('stock-content');
-  if (!el) return;
+  if (!el || _panneDans('stock', el)) return;
 
   const baseItems = _stockSortItems(_stockFilterItems(_stockItems));
   const emptyHtml = `<div class="stock-empty"><div class="stock-empty-icon">${ico('stock', 'icon-lg')}</div><div class="stock-empty-title">Stock vide</div><div class="stock-empty-hint">Scanne un produit avec le bouton + pour commencer</div></div>`;
@@ -5485,7 +5592,7 @@ async function _gpLoad() {
 
 function _gpRender() {
   const el = document.getElementById('gp-list');
-  if (!el) return;
+  if (!el || _panneDans('stock', el)) return;
   const items = _stockSortItems(_stockFilterItems(_stockItems, { keepZero: true }));
 
   if (!items.length) {
@@ -5519,15 +5626,14 @@ function zsOpen() {
 
 async function _zsLoad() {
   try {
-    const r = await fetch('/api/zones-stock');
-    _zsZones = r.ok ? await r.json() : [];
-  } catch(e) { _zsZones = []; }
+    _zsZones = await _lireApi('/api/zones-stock'); _panneOff('zones');
+  } catch(e) { _panneOn('zones'); }
   _zsRender();
 }
 
 function _zsRender() {
   const el = document.getElementById('zs-list');
-  if (!el) return;
+  if (!el || _panneDans('zones', el)) return;
   let html = `<div style="font-size:.8rem;color:var(--grey-d);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Zones de stockage</div>`;
   if (_zsZones.length === 0) {
     html += `<div style="color:var(--c-text-3);padding:20px 0;text-align:center">Aucune zone définie</div>`;
@@ -5634,15 +5740,14 @@ let _tagRenaming    = null; // id du tag en cours de renommage inline
 
 async function _tagLoad() {
   try {
-    const r = await fetch('/api/tags');
-    _tagAll = r.ok ? await r.json() : [];
-  } catch(e) { _tagAll = []; }
+    _tagAll = await _lireApi('/api/tags'); _panneOff('tags');
+  } catch(e) { _panneOn('tags'); }
   _tagRender();
 }
 
 function _tagRender() {
   const el = document.getElementById('tag-list');
-  if (!el) return;
+  if (!el || _panneDans('tags', el)) return;
   if (_tagAll.length === 0) {
     el.innerHTML = `<div style="color:var(--c-text-3);padding:40px 0;text-align:center">Aucun tag</div>`;
     return;
@@ -6060,6 +6165,68 @@ function showToast(msg, type = 'ok', action = null) {
   lancer();
 }
 
+// ── Serveur injoignable (BL-314) ─────────────────────────────────────────────
+// Un echec de chargement ne doit JAMAIS ressembler a une liste vide. Chaque
+// chargeur dit ce qui s'est passe (_panneOn / _panneOff) ; le rendu demande
+// _panneDans() avant de dessiner sa liste.
+//   - rien n'a jamais ete lu  -> « Connexion impossible » et « Reessayer » ;
+//   - une lecture a deja reussi -> on GARDE ce qui est affiche.
+// Un seul toast par panne : il se rearme des qu'une lecture reussit.
+const _panne = new Set(), _panneDejaLu = new Set();
+let _panneToastVu = false;
+
+function _panneOn(src) {
+  _panne.add(src);
+  if (_panneToastVu) return;
+  _panneToastVu = true;
+  showToast('Connexion au serveur impossible', 'error');
+}
+function _panneOff(src) { _panne.delete(src); _panneDejaLu.add(src); _panneToastVu = false; }
+
+// Dessine l'ecran de panne dans `el` et rend true si `src` n'a rien a montrer.
+function _panneDans(src, el) {
+  if (!el || !_panne.has(src) || _panneDejaLu.has(src)) return false;
+  el.innerHTML = `<div class="panne" role="alert">${ico('alert', 'icon-lg')}
+    <div class="panne-titre">Connexion impossible</div>
+    <div class="panne-txt">Le serveur ne répond pas. Rien n'est perdu.</div>
+    <button class="btn btn--primary" onclick="_panneReessayer('${src}', this)">Réessayer</button></div>`;
+  return true;
+}
+
+const PANNE_CHARGEURS = {
+  stock:       () => _stockLoad(),
+  courses:     () => _clLoad(),
+  recettes:    () => Promise.all([loadRecettes(), loadTags()]),
+  menu:        () => _mLoad(),
+  ingredients: () => window.__ingLoadData(),
+  rayons:      () => _ryLoad(),
+  marchands:   () => _mchLoad(),
+  zones:       () => _zsLoad(),
+  tags:        () => _tagLoad(),
+  suggestions: () => _sgcLoad(),
+  semaines:    () => _smtLoad(),
+};
+async function _panneReessayer(src, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
+  try { await PANNE_CHARGEURS[src](); } catch (e) { console.warn('[reessayer]', e.message); }
+  if (_panne.has(src)) showToast('Le serveur ne répond toujours pas', 'error');
+}
+
+// Lit une route et leve une erreur pour tout ce qui n'est pas une vraie
+// reponse (coupure, 502 de Home Assistant...). Un serveur muet est abandonne
+// apres 15 s, sauf quand le cache hors-ligne est actif : c'est alors lui qui
+// attend le reseau puis ressort la derniere reponse connue.
+async function _lireApi(url) {
+  const horsLigne = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  const ctl = horsLigne ? null : new AbortController();
+  const minuteur = ctl && setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(minuteur); }
+}
+
 // ── Init zones max-height ────────────────────────────────────────────────────
 document.querySelectorAll('.product-grid').forEach(g => {
   g.style.maxHeight = g.scrollHeight + 500 + 'px';
@@ -6076,6 +6243,7 @@ const PAGE_CONFIG = {
   rayons:               { title: 'Rayons', ico: 'rayon',               fab: true,  search: false, fabIcon: '+', dark: false },
   marchands:            { title: 'Marchands', ico: 'shop',           fab: true,  search: false, fabIcon: '+', dark: false },
   'suggestion-config':  { title: 'Suggestions aléatoires', ico: 'random', fab: true, search: false, fabIcon: '+', dark: false },
+  'semaines-types':     { title: 'Semaines types', ico: 'calendar', fab: true, search: false, fabIcon: '+', dark: false },
   'zones-stock':        { title: 'Zones de stock', ico: 'zones',          fab: false, search: false, fabIcon: '', dark: false },
   'produits':           { title: 'Gestion des produits', ico: 'package',    fab: false, search: false, fabIcon: '', dark: false },
   'backup':             { title: 'Sauvegarde', ico: 'save',              fab: false, search: false, fabIcon: '', dark: false },
@@ -6127,6 +6295,7 @@ const PAGE_ENTREE = {
   rayons:               () => _ryLoad(),
   marchands:            () => _mchLoad(),
   'suggestion-config':  () => { _sgcBarre(true); _sgcLoad(); },
+  'semaines-types':     () => _smtLoad(),
   'zones-stock':        () => _zsLoad(),
   tags:                 () => _tagLoad(),
   personnalisation:     () => _pzLoad(),
@@ -6146,7 +6315,7 @@ const PAGE_RANGEMENT = {
   // remettre en veille normalement (BL-235).
   courses:  () => { clExitSelMode(); clHideSuggestions(); clVeilleOff(true); },
   recettes: () => rvFabDialClose(),
-  menu:     () => { if (_mSelMode) mSelExit(); mHideHdmenu(); },
+  menu:     () => { if (_mSelMode) mSelExit(); mHideHdmenu(); mBandeFermer(); },
   tags:     () => { _tagExitSelectMode(); tagCloseMergeSheet(); },
   backup:   () => _bkReset(),
   'suggestion-config': () => _sgcBarre(false),
@@ -6176,6 +6345,8 @@ const NAV_PANNEAUX = [
   ['#m-modal.on',              () => mClose()],
   ['#m-ing-modal.on',          () => mIngClose()],
   ['#m-free-ing-modal.on',     () => mFreeIngClose()],
+  ['#smt-app.on',              () => smtAppliquerFermer()],
+  ['#smt-panel.open',          () => smtFermer()],
   ['#cl-mmodal.on',            () => clCloseMmodal()],
   ['#mch-modal.open',          () => document.getElementById('mch-modal').classList.remove('open')],
   ['#panel-edit.open',         () => closeEdit()],
@@ -6366,6 +6537,7 @@ function fabAction() {
   if (page === 'rayons')              { _ryOpenModal(); return; }
   if (page === 'marchands')           { _mchOpenModalMarchand(); return; }
   if (page === 'suggestion-config')   { _sgcAddRule(); return; }
+  if (page === 'semaines-types')      { smtCreer(); return; }
   showToast('Bientôt disponible', 'warn');
 }
 
@@ -7608,11 +7780,14 @@ let _clMarchands = [];
 
 async function _clLoad(){
   try {
-    const [rC, rM] = await Promise.all([fetch('/api/courses'), fetch('/api/marchands')]);
-    if (!rC.ok) { clBuildMarchandTabs(); clRender(); return; }
-    const {items, recipes} = await rC.json();
+    // Les articles sont ranges PAR marchand : sans les marchands, une liste
+    // pleine paraitrait vide. Il faut donc les deux reponses (BL-314).
+    let rep;
+    try { rep = await Promise.all([_lireApi('/api/courses'), _lireApi('/api/marchands')]); _panneOff('courses'); }
+    catch (e) { _panneOn('courses'); throw e; }
+    const [{items, recipes}, marchands] = rep;
     _cl = items.map(i=>({...i, id:String(i.id)})); _clRecipes = recipes;
-    if (rM.ok) _clMarchands = await rM.json();
+    _clMarchands = marchands;
     // Migration unique depuis localStorage
     const oldItems   = JSON.parse(localStorage.getItem('kc_courses')||'[]');
     const oldRecipes = JSON.parse(localStorage.getItem('kc_cl_recipes')||'[]');
@@ -7874,7 +8049,7 @@ function clBandeAnnuler() {
 }
 
 function clRenderAll(byM) {
-  const el = document.getElementById('cl-all-list'); if(!el) return;
+  const el = document.getElementById('cl-all-list'); if(!el || _panneDans('courses', el)) return;
   let h = '';
   _clMarchands.forEach(m => {
     const k = String(m.id);
@@ -8023,6 +8198,9 @@ function _clSwPanneauxOter(ligne) {
 
 function _clSwDebut(e) {
   if (_clSelMode) return;                       // en selection, un appui coche
+  // Deuxieme doigt (pincement) ou page agrandie : pas de balayage (BL-317).
+  if (e.isPrimary === false) { if (_clSw) _clSwAnnule(); return; }
+  if (document.body.hasAttribute('data-zoom')) return;
   if (e.pointerType === 'mouse' && e.buttons !== 1) return;
   const ligne = e.target.closest && e.target.closest('.cl-item');
   if (!ligne) return;
@@ -8311,6 +8489,8 @@ document.addEventListener('keydown', e => {
     return null;
   };
   document.addEventListener('touchstart', e => {
+    // Un pincement n'est pas un glissement de fermeture (BL-317).
+    if (e.touches.length > 1 || document.body.hasAttribute('data-zoom')) { depart = null; return; }
     const feuille = e.target.closest && e.target.closest('.sheet, [data-feuille]');
     if (!feuille) return;
     // Le voile est le parent pour une feuille du composant ; pour celles qui
@@ -8856,22 +9036,25 @@ function clSearchFilter(val) {
 async function clFetchSuggestions(q) {
   const e = encodeURIComponent(q);
   const [ings, prods] = await Promise.all([
-    fetch('/api/ingredients/search?q='+e).then(r=>r.ok?r.json():[]).catch(()=>[]),
-    fetch('/api/produits/search?q='+e).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch('/api/ingredients/search?q='+e).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('/api/produits/search?q='+e).then(r=>r.ok?r.json():null).catch(()=>null),
   ]);
+  // Une source en echec ne masque pas l'autre ; les deux en echec, c'est une
+  // panne et pas « rien trouve » (BL-314).
+  if (!ings && !prods) { clShowSuggestions([], q, true); return; }
   // Les deux routes renvoient un `rank` (0 = le plus pertinent, voir searchRank
   // dans server.js). On les fusionne sur ce critere commun au lieu de coller
   // bout a bout ingredients puis produits.
   const items = [
-    ...ings.map(i =>({ type:'ingredient', nom:i.nom, marque:'',           icone:i.icone||'', rayon:i.rayon_nom||'', rank:i.rank ?? 4 })),
-    ...prods.map(p=>({ type:'produit',    nom:p.nom, marque:p.marque||'', icone:p.icone||'', rayon:p.rayon_nom||'', produitId:p.id, rank:p.rank ?? 4 })),
+    ...(ings||[]).map(i =>({ type:'ingredient', nom:i.nom, marque:'',           icone:i.icone||'', rayon:i.rayon_nom||'', rank:i.rank ?? 4 })),
+    ...(prods||[]).map(p=>({ type:'produit',    nom:p.nom, marque:p.marque||'', icone:p.icone||'', rayon:p.rayon_nom||'', produitId:p.id, rank:p.rank ?? 4 })),
   ].sort((a,b) => a.rank - b.rank || a.nom.length - b.nom.length || a.nom.localeCompare(b.nom,'fr'))
    .slice(0, 25);   // la liste defile maintenant : couper a 8 ne cachait plus que des produits (BL-238)
   clShowSuggestions(items, q);
 }
-function clShowSuggestions(items, q) {
+function clShowSuggestions(items, q, panne) {
   const list = document.getElementById('cl-suggest-list'); if(!list) return;
-  if(!items.length){ list.innerHTML='<div class="cl-suggest-empty">Aucun ingrédient ni produit trouvé</div>'; list.classList.add('visible'); _clSuggPlacer(); return; }
+  if(!items.length){ list.innerHTML='<div class="cl-suggest-empty">'+(panne?'Connexion impossible':'Aucun ingrédient ni produit trouvé')+'</div>'; list.classList.add('visible'); _clSuggPlacer(); return; }
   const safe = q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   // Le surlignage comparait le texte BRUT : en cherchant « oeuf », « Œuf » et
   // « œufs de caille » n'étaient pas surlignés alors que ce sont les meilleurs
@@ -9330,6 +9513,11 @@ function _kcAjusterClavier() {
   const vv = window.visualViewport;
   const frame = document.querySelector('.frame');
   if (!vv || !frame) return;
+  // Page agrandie au doigt (BL-317) : le viewport visible retrecit sans qu'il y
+  // ait de clavier. On ne touche a rien ; le retour a 1 relance ce calcul.
+  const agrandi = vv.scale > 1.02;
+  document.body.toggleAttribute('data-zoom', agrandi);
+  if (agrandi) return;
   // Seuil : les barres d'outils du navigateur font varier la hauteur de
   // quelques dizaines de pixels, un clavier en prend bien davantage.
   const manque = document.documentElement.clientHeight - vv.height;
@@ -9417,16 +9605,16 @@ async function _rvEnsureLoaded() {
 }
 async function loadRecettes() {
   try {
-    const res  = await fetch('/api/recettes');
-    const data = await res.json();
+    const data = await _lireApi('/api/recettes');
     _rv = data.map(r => ({ ...r, desc: r.description || '' }));
-    renderList();
-  } catch(e) { showToast && showToast('Erreur chargement recettes', 'error'); }
+    _panneOff('recettes');
+  } catch(e) { _panneOn('recettes'); }
+  renderList();
 }
 
 async function loadTags() {
   try {
-    _allTags = await fetch('/api/tags').then(r => r.json());
+    _allTags = await _lireApi('/api/tags');
     [..._filterTags].forEach(t => { if (!_allTags.some(x => x.nom === t)) _filterTags.delete(t); });
     renderChips();
     if (document.getElementById('panel-edit')?.classList.contains('open')) ev3RenderTags();
@@ -9771,6 +9959,7 @@ function _rvStepThumb(name, iconMap) {
 // ── LISTE ─────────────────────────────────────────────────────────────────────
 function renderList() {
   const el = document.getElementById('rv-list');
+  if (_panneDans('recettes', el)) { document.getElementById('sec-count').textContent = ''; return; }
   const q  = norm(document.getElementById('search-input')?.value.trim()||'');
   const filtered = _rv.filter(r=>{
     const tags = r.tags || [];
@@ -11052,17 +11241,26 @@ function _mMettreEnEvidence(){
   if (!cle) return;
   document.getElementById('mday-'+cle)?.scrollIntoView({behavior:'instant', block:'start'});
   if (idRepas == null) return;
-  const idx = (_md[cle]||[]).findIndex(r => String(r.id) === String(idRepas));
-  if (idx < 0) return;
-  const el = document.getElementById('mc-'+cle+'-'+idx);
-  if (!el) return;
-  el.classList.add('mcard--neuf');
+  // Un repas (ajout depuis une recette) ou plusieurs (semaine type, BL-270).
+  const ids = new Set([].concat(idRepas).map(String));
+  const els = [];
+  Object.keys(_md).forEach(k => _md[k].forEach((r, x) => {
+    const el = ids.has(String(r.id)) && document.getElementById('mc-'+k+'-'+x);
+    if (el) els.push(el);
+  }));
+  if (!els.length) return;
+  els.forEach(el => el.classList.add('mcard--neuf'));
   // Les vignettes de la frise sont en `loading="lazy"` : elles arrivent
   // apres ce defilement et poussent le contenu. On repasse donc un peu plus
   // tard, sur la carte elle-meme et centree. Mesure sans ce second passage :
   // la ligne visee se posait a 288 px au lieu de 60.
-  setTimeout(() => { try { el.scrollIntoView({ block: 'center' }); } catch (_) {} }, 350);
-  setTimeout(() => el.classList.remove('mcard--neuf'), 2400);
+  setTimeout(() => {
+    try {
+      if (ids.size > 1) document.getElementById('mday-'+cle)?.scrollIntoView({ block: 'start' });
+      else els[0].scrollIntoView({ block: 'center' });
+    } catch (_) {}
+  }, 350);
+  setTimeout(() => els.forEach(el => el.classList.remove('mcard--neuf')), 2400);
 }
 
 // Va sur le Menu au jour choisi. `switchPage` est appelee telle quelle.
@@ -11082,9 +11280,8 @@ async function _mLoad(){
   // detail) : sans ce chargement, ouvrir la page Menu en premier laissait _rv vide.
   const _rvReady = (typeof _rvEnsureLoaded === 'function') ? _rvEnsureLoaded() : Promise.resolve();
   try {
-    const r = await fetch('/api/menu');
-    if (!r.ok) { mBuild(); return; }
-    _md = await r.json();
+    try { _md = await _lireApi('/api/menu'); _panneOff('menu'); }
+    catch (e) { _panneOn('menu'); throw e; }
     for (const k of Object.keys(_md)) mSrt(k);
     // Migration unique : si l'API est vide et localStorage a des données
     const old = JSON.parse(localStorage.getItem('kc_menu')||'{}');
@@ -11111,7 +11308,7 @@ function mSavePositions(k){ (_md[k]||[]).forEach((it,i)=>{ if(it.id) fetch('/api
 
 // ── Build ──────────────────────────────────────────────────────────────────
 function mBuild(scrollY){
-  const tl=document.getElementById('m-tl'); if(!tl)return;
+  const tl=document.getElementById('m-tl'); if(!tl||_panneDans('menu',tl))return;
   const now=new Date(); now.setHours(0,0,0,0);
   let h='';
   for(let i=-30;i<=60;i++){
@@ -11194,11 +11391,39 @@ function mBuild(scrollY){
   if(scrollY!==undefined){const ct=document.getElementById('content');setTimeout(()=>{if(ct)ct.scrollTop=scrollY;},30);}else{if(el) setTimeout(()=>el.scrollIntoView({behavior:'instant',block:'start'}),30);}
 }
 
+// La frise garde sa position : sans `scrollY`, mBuild() revient a aujourd'hui.
+function _mScrollY(){ return document.getElementById('content')?.scrollTop || 0; }
+
+// Suppression immediate, mais annulable depuis le message (BL-315).
 async function mDel(k,x){
-  const id=(_md[k]||[])[x]?.id;
-  if(id) { try{ await fetch('/api/menu/'+id,{method:'DELETE'}); }catch(e){ showToast('Erreur réseau','error'); return; } }
-  _md[k].splice(x,1); if(!_md[k].length) delete _md[k];
-  mBuild();
+  const item=(_md[k]||[])[x]; if(!item) return;
+  if(item.id) {
+    try { const r=await fetch('/api/menu/'+item.id,{method:'DELETE'}); if(!r.ok) throw new Error('HTTP '+r.status); }
+    catch(e){ showToast('Repas non retiré : le serveur ne répond pas','error'); return; }
+  }
+  // Par identite et non par `x` : la liste a pu bouger pendant l'appel.
+  const at=(_md[k]||[]).findIndex(r=>r===item||String(r.id)===String(item.id));
+  if(at>=0){ _md[k].splice(at,1); if(!_md[k].length) delete _md[k]; }
+  mBuild(_mScrollY());
+  showToast('Repas retiré','ok',{label:'Annuler',onClick:()=>_mRestaurer(k,x,item)});
+}
+// Recree le repas a l'identique : date, type, portions, note, photo, emoji et
+// lien vers la recette. Seul l'identifiant change.
+async function _mRestaurer(k,x,item){
+  const {id:_ancien,...repas}=item;
+  try {
+    const r=await fetch('/api/menu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:k,...repas})});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const {id}=await r.json();
+    if(!_md[k]) _md[k]=[];
+    _md[k].splice(Math.min(x,_md[k].length),0,{...repas,id});
+    mSrt(k); mSavePositions(k);
+    mBuild(_mScrollY());
+    showToast('Repas remis au menu','ok');
+  } catch(e){
+    // Le bouton est propose a nouveau : sinon un reseau faible perdrait le repas.
+    showToast('Annulation impossible : le serveur ne répond pas','error',{label:'Réessayer',onClick:()=>_mRestaurer(k,x,item)});
+  }
 }
 function mOpenExpiringIng(ingredientId, nom){
   const now = new Date(); now.setHours(0,0,0,0);
@@ -11298,6 +11523,11 @@ function mSetDate(v){
 
 function mOpen(k,l,sansFocus){
   _mKey=k; _mP=null; _mEditIdx=null; _mPortions=2;
+  _mSmtFin();
+  // mEdit() change ces deux libelles : sans cette remise a zero, le panneau
+  // suivant s'ouvrait sur « Modifier le repas ».
+  document.getElementById('m-tt').textContent='Planifier un repas';
+  document.getElementById('m-ok').textContent='Ajouter au menu';
   document.getElementById('m-dt').textContent = l || _mLibelleJour(k);
   _mJoursRender();
   // Bornes du selecteur : la plage de la frise du Menu (-30 / +60). Au-dela,
@@ -11359,6 +11589,7 @@ function mClose(){
   document.getElementById('m-modal').classList.remove('on');
   _mEditIdx=null;
   _mDepuisRecette=false;
+  _mSmtFin();
   // `mAdd()` a deja lu `_mP` quand il appelle `mClose()` : on peut remettre
   // a zero sans risque, et la recette precedente ne clignote plus a la
   // reouverture du panneau.
@@ -11408,7 +11639,7 @@ function mResumeRender(){
   const el=document.getElementById('m-resume'); if(!el) return;
   const jour=(document.getElementById('m-dt')?.textContent||'').trim();
   const type=(document.querySelector('.m-tb.on')?.textContent||'').trim();
-  const bouts=[jour,type];
+  const bouts=_mSmt?[jour]:[jour,type];   // le libelle d'une case dit deja le repas
   if(_mMode!=='ing') bouts.push(_mPortions+' portion'+(_mPortions>1?'s':''));
   el.textContent=bouts.filter(Boolean).join(' \u00b7 ');
 }
@@ -11559,7 +11790,7 @@ async function mRnd(){
     // Jour de la semaine 0=Lun…6=Dim
     const dateStr = _mKey || _dateLocale(new Date());
     const jsDay   = new Date(dateStr).getDay();
-    const day     = (jsDay + 6) % 7;
+    const day     = _mSmt ? _mSmt.jour : (jsDay + 6) % 7;
     const meal    = _mT || 'n';
     const r = await fetch(`/api/suggestion?day=${day}&meal=${encodeURIComponent(meal)}`).then(x=>x.json());
     if (!r) {
@@ -11584,6 +11815,7 @@ async function mAdd(){
   const origE = _mEditIdx !== null ? (_md[_mKey]?.[_mEditIdx]?.e || '📝') : '📝';
   const item={...(_mP||{n:v,e:origE}),t:_mT,portions:_mPortions};
   if(item.rid===undefined) item.rid=null; // explicite : efface le lien si le nom a ete retape
+  if(_mSmt){ await _smtCaseEnregistrer(item); return; }
   if(!_md[_mKey])_md[_mKey]=[];
   try{
     if(_mEditIdx!==null){
@@ -11603,6 +11835,312 @@ async function mAdd(){
     }
   }catch(e){showToast('Erreur réseau','error');}
 }
+
+// ── Semaines types (BL-270) ────────────────────────────────────────────────
+// Un modele de semaine, ancre sur des JOURS (0 = lundi) et jamais des dates.
+// L'appliquer COPIE ses repas dans le Menu ; la regle « ne remplir que les
+// cases vides » est decidee par le serveur, l'apercu lui pose la meme question.
+const SMT_JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const SMT_TYPES = ['p','d','g','n','a'];
+let _smt = [];          // les semaines types, repas compris
+let _smtId = null;      // celle qui est ouverte dans l'editeur
+let _mSmt = null;       // { jour, t } quand le panneau du Menu remplit une case
+let _smtA = null;       // etat de la feuille « Appliquer »
+
+function _smtTrouve(id) { return _smt.find(s => String(s.id) === String(id)) || null; }
+function _smtMaj(s) {
+  const i = _smt.findIndex(x => x.id === s.id);
+  if (i < 0) _smt.push(s); else _smt[i] = s;
+  _smtRender(); _smtEditeurRender();
+}
+// Ecrit, et leve une erreur si le serveur n'a pas dit oui.
+async function _smtEcrire(url, method, corps) {
+  const r = await fetch('/api/semaines-types' + url, { method,
+    headers: { 'Content-Type': 'application/json' }, body: corps ? JSON.stringify(corps) : undefined });
+  if (!r.ok) {
+    let msg = ''; try { msg = (await r.json()).error; } catch (_) {}
+    throw new Error(msg || 'le serveur ne répond pas');
+  }
+  return r.status === 204 ? null : r.json();
+}
+function _smtErreur(quoi, e) {
+  showToast(quoi + ' : ' + (e instanceof TypeError ? 'le serveur ne répond pas' : e.message), 'error');
+}
+
+async function _smtLoad() {
+  try { _smt = await _lireApi('/api/semaines-types'); _panneOff('semaines'); }
+  catch (e) { _panneOn('semaines'); }
+  _smtRender();
+}
+function _smtRender() {
+  const el = document.getElementById('smt-liste');
+  if (!el || _panneDans('semaines', el)) return;
+  if (!_smt.length) {
+    el.innerHTML = `<div class="smt-vide">${ico('calendar','icon-lg')}
+      <div>Aucune semaine type. Créez-en une, par exemple « Rapide », puis appliquez-la au Menu en un geste.</div>
+      <button class="btn btn--primary" onclick="smtCreer()">Créer une semaine type</button></div>`;
+    return;
+  }
+  el.innerHTML = _smt.map(s => `<div class="smt-carte" onclick="smtOuvrir(${s.id})">
+    <div class="smt-nom">${_escTexte(s.nom)}</div>
+    <div class="smt-info">${s.repas.length} repas</div>
+    <div class="smt-carte-acts" onclick="event.stopPropagation()">
+      <button class="btn btn--secondary btn--grow" onclick="smtAppliquerOuvrir(${s.id})">Appliquer</button>
+      <button class="btn-icon" onclick="smtDupliquer(${s.id})" aria-label="Dupliquer" title="Dupliquer">${ico('clipboard')}</button>
+      <button class="btn-icon" onclick="smtSupprimer(${s.id})" aria-label="Supprimer" title="Supprimer">${ico('delete')}</button>
+    </div></div>`).join('');
+}
+
+function _smtNomLibre(base) {
+  const pris = new Set(_smt.map(s => norm(s.nom)));
+  let nom = base, i = 2;
+  while (pris.has(norm(nom))) nom = base + ' ' + i++;
+  return nom;
+}
+async function smtCreer() {
+  if (_panne.has('semaines') && !_panneDejaLu.has('semaines')) { showToast('Le serveur ne répond pas', 'error'); return; }
+  try {
+    const s = await _smtEcrire('', 'POST', { nom: _smtNomLibre('Ma semaine') });
+    _smtMaj(s); smtOuvrir(s.id);
+    const ch = document.getElementById('smt-nom'); ch.focus(); ch.select();
+  } catch (e) { _smtErreur('Semaine non créée', e); }
+}
+async function smtDupliquer(id) {
+  const s = _smtTrouve(id); if (!s) return;
+  try { _smtMaj(await _smtEcrire('', 'POST', { nom: _smtNomLibre(s.nom + ' (copie)'), copie_de: s.id })); showToast('Semaine dupliquée'); }
+  catch (e) { _smtErreur('Semaine non dupliquée', e); }
+}
+function smtSupprimer(id) {
+  const s = _smtTrouve(id); if (!s) return;
+  _mchOpenConfirm('Supprimer « ' + s.nom + ' » ?', 'Les repas déjà ajoutés au Menu ne changent pas.', async () => {
+    try { await _smtEcrire('/' + id, 'DELETE'); _smt = _smt.filter(x => x.id !== s.id); _smtRender(); showToast('Semaine type supprimée'); }
+    catch (e) { _smtErreur('Semaine non supprimée', e); }
+  });
+}
+
+// ── Editeur ──
+function smtOuvrir(id) {
+  const s = _smtTrouve(id); if (!s) return;
+  _smtId = s.id;
+  document.getElementById('smt-nom').value = s.nom;
+  _smtEditeurRender();
+  document.querySelector('#smt-panel .ing-panel-scroll').scrollTop = 0;
+  document.getElementById('smt-panel').classList.add('open');
+  _navPanneauOuvert();
+  _rvEnsureLoaded();       // la recherche de recettes du panneau en a besoin
+}
+function smtFermer() {
+  smtNomSauver();          // le champ peut encore avoir le focus
+  document.getElementById('smt-panel').classList.remove('open');
+}
+async function smtNomSauver() {
+  const s = _smtTrouve(_smtId), ch = document.getElementById('smt-nom'); if (!s) return;
+  const nom = ch.value.trim(), avant = s.nom;
+  if (!nom) { ch.value = s.nom; return; }
+  if (nom === s.nom) return;
+  s.nom = nom; _smtMaj(s); // tout de suite : change + fermeture n'ecrivent qu'une fois
+  try { await _smtEcrire('/' + s.id, 'PATCH', { nom }); }
+  catch (e) { s.nom = avant; ch.value = avant; _smtMaj(s); _smtErreur('Nom non enregistré', e); }
+}
+function _smtEditeurRender() {
+  const s = _smtTrouve(_smtId), el = document.getElementById('smt-jours'); if (!s || !el) return;
+  document.getElementById('smt-titre').textContent = s.nom;
+  el.innerHTML = SMT_JOURS.map((nomJour, j) => {
+    const cases = s.repas.filter(c => c.jour === j);
+    const pleines = cases.map(c => {
+      const m = MC[c.t];
+      return `<div class="smt-case${c.supprimee ? ' supprimee' : ''}" onclick="smtCase(${j},'${c.t}')">
+        <div class="smt-case-b ${m.s}"></div>
+        ${_thumbRecette({ nom: c.n, photo: c.photo })}
+        <div class="smt-case-x"><div class="smt-case-n">${c.supprimee ? 'Recette supprimée' : _escTexte(c.n)}</div>
+          <div class="smt-info">${m.l} · ${c.portions} port.</div></div>
+        <button class="btn-icon" onclick="event.stopPropagation();smtVider(${j},'${c.t}')" aria-label="Vider la case ${nomJour} ${m.l}">${ico('delete')}</button>
+      </div>`;
+    }).join('');
+    const libres = SMT_TYPES.filter(t => !cases.some(c => c.t === t))
+      .map(t => `<button class="smt-libre" onclick="smtCase(${j},'${t}')" aria-label="Ajouter ${nomJour} ${MC[t].l}">${ico('plus','icon-sm')} ${MC[t].l}</button>`).join('');
+    return `<div class="smt-jour"><div class="smt-jour-t">${nomJour}</div>${pleines}${libres ? `<div class="smt-libres">${libres}</div>` : ''}</div>`;
+  }).join('');
+}
+// Remplir une case : le panneau « Planifier un repas » du Menu, sans le choix
+// du jour ni du repas, deja decides par la case.
+function smtCase(jour, t) {
+  const s = _smtTrouve(_smtId); if (!s) return;
+  const c = s.repas.find(x => x.jour === jour && x.t === t && !x.supprimee);
+  mOpen(mdk(new Date()), SMT_JOURS[jour] + ' · ' + MC[t].l, !!c);
+  _mSmt = { jour, t }; _mT = t;
+  document.querySelector('.m-sh').classList.add('semtype');
+  document.getElementById('m-tt').textContent = c ? 'Modifier la case' : 'Remplir la case';
+  document.getElementById('m-ok').textContent = 'Enregistrer';
+  _navPanneauOuvert();
+  if (!c) return;
+  document.getElementById('m-si').value = c.n;
+  _mP = { n: c.n, e: c.e, rid: c.rid, photo: c.photo };
+  _mPortions = c.portions; _mPortRender();
+  mPickRender();
+}
+function _mSmtFin() { _mSmt = null; document.querySelector('.m-sh')?.classList.remove('semtype'); }
+async function _smtCaseEnregistrer(item) {
+  const { jour, t } = _mSmt;
+  try {
+    const s = await _smtEcrire(`/${_smtId}/cases/${jour}/${t}`, 'PUT', { rid: item.rid, n: item.n, e: item.e, portions: item.portions });
+    mClose(); _smtMaj(s);
+  } catch (e) { _smtErreur('Case non enregistrée', e); }   // le panneau reste ouvert
+}
+async function smtVider(jour, t) {
+  const id = _smtId, c = _smtTrouve(id)?.repas.find(x => x.jour === jour && x.t === t); if (!c) return;
+  try { _smtMaj(await _smtEcrire(`/${id}/cases/${jour}/${t}`, 'DELETE')); }
+  catch (e) { _smtErreur('Case non vidée', e); return; }
+  showToast('Case vidée', 'ok', c.supprimee ? null : { label: 'Annuler', onClick: async () => {
+    try { _smtMaj(await _smtEcrire(`/${id}/cases/${jour}/${t}`, 'PUT', { rid: c.rid, n: c.n, e: c.e, portions: c.portions })); }
+    catch (e) { _smtErreur('Annulation impossible', e); }
+  } });
+}
+
+// ── Appliquer au Menu ──
+function _smtPlus(cle, n) { const [a, m, j] = cle.split('-').map(Number); return mdk(new Date(a, m - 1, j + n)); }
+function _smtLundi(cle) { const [a, m, j] = cle.split('-').map(Number); return _smtPlus(cle, -((new Date(a, m - 1, j).getDay() + 6) % 7)); }
+function _smtDateCourte(cle) { const [a, m, j] = cle.split('-').map(Number), d = new Date(a, m - 1, j); return MD[d.getDay()] + ' ' + j + ' ' + MM[m - 1]; }
+
+async function smtAppliquerOuvrir(id) {
+  const auj = mdk(new Date());
+  _smtA = { id: id || null, lundi: _smtPlus(_smtLundi(auj), 7), off: new Set(), detail: null, erreur: false, envoi: false };
+  document.getElementById('smt-app').classList.add('on');
+  _navPanneauOuvert();
+  _smtAppRender();
+  if (!_panneDejaLu.has('semaines')) await _smtLoad();
+  if (!_smtA) return;
+  if (!_smtTrouve(_smtA.id)) _smtA.id = _smt[0]?.id || null;
+  _smtSimuler();
+}
+function smtAppliquerFermer() {
+  if (_smtA && _smtA.envoi) return;       // une ecriture est en cours : on attend sa reponse
+  _smtA = null; document.getElementById('smt-app').classList.remove('on');
+}
+async function _smtSimuler() {
+  const A = _smtA; if (!A) return;
+  A.off.clear(); A.detail = null; A.erreur = false;
+  _smtAppRender();
+  if (!A.id) return;
+  const { id, lundi } = A;
+  let detail = null;
+  try { detail = (await _smtEcrire(`/${id}/appliquer`, 'POST', { lundi, aujourdhui: mdk(new Date()), simuler: true })).detail; } catch (_) {}
+  // Un autre choix a pu etre fait pendant l'appel : sa reponse seule compte.
+  if (_smtA !== A || A.id !== id || A.lundi !== lundi) return;
+  A.detail = detail; A.erreur = !detail;
+  _smtAppRender();
+}
+function smtAppChoix(id) { _smtA.id = id; _smtSimuler(); }
+function smtAppSemaine(cle) { if (cle) { _smtA.lundi = _smtLundi(cle); _smtSimuler(); } }
+function smtAppJour(j) { const o = _smtA.off; o.has(j) ? o.delete(j) : o.add(j); _smtAppRender(); }
+function smtAppCalendrier() {
+  const ch = document.getElementById('smt-date');
+  try { if (ch.showPicker) { ch.showPicker(); return; } } catch (_) {}
+  ch.click();
+}
+const SMT_MOTIFS = { occupe: 'déjà planifié', passe: 'jour passé', supprimee: 'recette supprimée', non_gere: 'non géré' };
+function _smtBilan(detail, off) {
+  const n = s => detail.filter(c => !off.has(c.jour) && c.statut === s).length;
+  const ajout = n('ajoute'), bouts = [ajout + ' repas à ajouter'];
+  if (n('occupe'))    bouts.push(n('occupe') + (n('occupe') > 1 ? ' ignorés car déjà planifiés' : ' ignoré car déjà planifié'));
+  if (n('passe'))     bouts.push(n('passe') + (n('passe') > 1 ? ' ignorés car le jour est passé' : ' ignoré car le jour est passé'));
+  if (n('supprimee')) bouts.push(n('supprimee') + (n('supprimee') > 1 ? ' ignorés car la recette est supprimée' : ' ignoré car la recette est supprimée'));
+  return { ajout, texte: bouts.join(', ') };
+}
+function _smtAppRender() {
+  const A = _smtA, el = document.getElementById('smt-app-corps'); if (!A) return;
+  const defil = el.querySelector('.smt-apercu')?.scrollTop || 0;
+  const rangs = [...el.querySelectorAll('.m-days')].map(r => r.scrollLeft);
+  const titre = '<div class="smt-app-t">Appliquer une semaine type</div>';
+  if (_panneDans('semaines', el)) { const b = el.querySelector('button'); b.onclick = null; b.setAttribute('onclick', 'smtAppliquerOuvrir(' + (A.id || '') + ')'); return; }
+  if (!_panneDejaLu.has('semaines')) { el.innerHTML = titre + '<div class="smt-vide">Chargement…</div>'; return; }
+  if (!_smt.length) {
+    el.innerHTML = titre + `<div class="smt-vide">Aucune semaine type pour l'instant.<br>
+      <button class="btn btn--primary" onclick="smtAppliquerFermer();switchPage(null,'semaines-types','Semaines types');smtCreer()">Créer une semaine type</button></div>`;
+    return;
+  }
+  const auj = mdk(new Date()), lundi0 = _smtLundi(auj);
+  const semaines = [['Cette semaine', 0], ['Semaine prochaine', 7], ['Dans 2 semaines', 14], ['Dans 3 semaines', 21]]
+    .map(([l, n]) => [l, _smtPlus(lundi0, n)]);
+  if (!semaines.some(s => s[1] === A.lundi)) semaines.unshift(['Sem. du ' + _smtDateCourte(A.lundi), A.lundi]);
+  const past = (on, act, lib) => `<button class="m-jb${on ? ' on' : ''}" onclick="${act}" aria-pressed="${on}">${lib}</button>`;
+
+  let apercu, bilan = { ajout: 0, texte: '' };
+  if (A.erreur) apercu = '<div class="smt-vide">Le serveur ne répond pas.<br><button class="btn btn--secondary" onclick="_smtSimuler()">Réessayer</button></div>';
+  else if (!A.detail) apercu = '<div class="smt-vide">Aperçu…</div>';
+  else if (!A.detail.length) apercu = '<div class="smt-vide">Cette semaine type est vide.</div>';
+  else {
+    bilan = _smtBilan(A.detail, A.off);
+    apercu = SMT_JOURS.map((_, j) => {
+      const l = A.detail.filter(c => c.jour === j); if (!l.length) return '';
+      const fige = !l.some(c => c.statut === 'ajoute'), off = A.off.has(j);
+      return `<div class="smt-aj${fige ? ' fige' : ''}${off ? ' off' : ''}"${fige ? '' : ` onclick="smtAppJour(${j})" role="checkbox" aria-checked="${!off}"`}>
+        <div class="smt-aj-c${off ? '' : ' on'}">${ico('check','icon-sm')}</div>
+        <div class="smt-aj-l"><div class="smt-aj-d">${_smtDateCourte(l[0].date)}</div>${l.map(c =>
+          `<div class="smt-aj-r${c.statut === 'ajoute' ? '' : ' non'}">${MC[c.t].l} · ${_escTexte(c.n)}${c.statut === 'ajoute' ? '' : ` <i>(${SMT_MOTIFS[c.statut] || c.statut})</i>`}</div>`).join('')}</div>
+      </div>`;
+    }).join('');
+  }
+  el.innerHTML = titre
+    + `<div class="m-days">${_smt.map(s => past(s.id === A.id, `smtAppChoix(${s.id})`, _escTexte(s.nom))).join('')}</div>`
+    + `<div class="smt-app-l">Du ${_smtDateCourte(A.lundi)} au ${_smtDateCourte(_smtPlus(A.lundi, 6))}</div>`
+    + `<div class="m-days">${semaines.map(([l, k]) => past(k === A.lundi, `smtAppSemaine('${k}')`, l)).join('')}
+        <button class="m-jb m-jb-autre" onclick="smtAppCalendrier()" aria-label="Choisir une autre semaine">${ico('calendar','icon-sm')}</button></div>`
+    // La frise du Menu s'arrete a +60 jours : au-dela, les repas seraient
+    // enregistres sans qu'on puisse les voir.
+    + `<input type="date" id="smt-date" class="m-date-input" value="${A.lundi}" min="${lundi0}" max="${_smtPlus(auj, 54)}" onchange="smtAppSemaine(this.value)" tabindex="-1" aria-hidden="true">`
+    + `<div class="smt-apercu">${apercu}</div>`
+    + (bilan.texte ? `<div class="smt-bilan">${bilan.texte}</div>` : '')
+    + `<button class="btn btn--primary btn--block" onclick="smtAppliquer()"${bilan.ajout && !A.envoi ? '' : ' disabled'}>${A.envoi ? 'Ajout en cours…' : 'Ajouter au menu'}</button>`;
+  el.querySelector('.smt-apercu').scrollTop = defil;
+  el.querySelectorAll('.m-days').forEach((r, i) => { r.scrollLeft = rangs[i] || 0; });
+}
+async function smtAppliquer() {
+  const A = _smtA; if (!A || A.envoi || !A.detail) return;
+  A.envoi = true; _smtAppRender();
+  let rep;
+  try {
+    rep = await _smtEcrire(`/${A.id}/appliquer`, 'POST', { lundi: A.lundi, aujourdhui: mdk(new Date()),
+      jours: SMT_JOURS.map((_, j) => j).filter(j => !A.off.has(j)) });
+  } catch (e) {
+    A.envoi = false; _smtAppRender();
+    // Si seule la reponse s'est perdue, recommencer ne double rien : les cases
+    // deja remplies seront ignorees.
+    showToast('Pas de réponse du serveur. Vous pouvez réessayer, sans risque de doublon.', 'error');
+    return;
+  }
+  A.envoi = false; smtAppliquerFermer();
+  document.getElementById('smt-panel').classList.remove('open');
+  if (!rep.ajoutes.length) { showToast('Rien à ajouter : tout est déjà planifié', 'warn'); return; }
+  const premier = rep.detail.find(c => c.statut === 'ajoute').date;
+  _mAllerAuRepas(premier, rep.ajoutes);
+  const n = rep.ajoutes.length, ign = rep.detail.filter(c => c.statut !== 'ajoute' && c.statut !== 'decoche').length;
+  mBande(`${n} repas ajouté${n > 1 ? 's' : ''}${ign ? `, ${ign} ignoré${ign > 1 ? 's' : ''}` : ''}`, () => _smtAnnuler(rep.ajoutes, premier));
+}
+async function _smtAnnuler(ids, cle) {
+  try {
+    const r = await fetch('/api/menu/retirer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+    if (!r.ok) throw new Error();
+  } catch (_) {
+    showToast('Annulation impossible : le serveur ne répond pas', 'error');
+    mBande('Repas toujours au menu', () => _smtAnnuler(ids, cle));
+    return;
+  }
+  _mJourCible = cle; _mRepasCible = null;
+  await _mLoad();
+  showToast('Semaine type retirée du menu');
+}
+
+// Bande d'annulation du Menu : fixe au-dessus de la barre du bas, 8 secondes.
+let _mBandeMinuteur = null;
+function mBande(txt, annuler) {
+  mBandeFermer();
+  document.getElementById('m-bande-txt').textContent = txt;
+  document.getElementById('m-bande-btn').onclick = () => { mBandeFermer(); annuler(); };
+  document.getElementById('m-bande').classList.add('on');
+  _mBandeMinuteur = setTimeout(mBandeFermer, 8000);
+}
+function mBandeFermer() { clearTimeout(_mBandeMinuteur); document.getElementById('m-bande')?.classList.remove('on'); }
 
 // En vue colonnes (tablette), la colonne survolee determine le type de repas :
 // deposer une card dans une autre colonne la fait changer de repas. Renvoie null
@@ -11727,7 +12265,7 @@ function mHeaderDotsClick(){
     if(m) m.classList.toggle('on');
     return;
   }
-  if(_mSelMode){
+  if(page === 'menu'){
     const m = document.getElementById('m-hdmenu');
     if(m) m.classList.toggle('on');
   }
@@ -12166,7 +12704,7 @@ const _ING_RECIPES_KEY = 'kc_recettes';
 
 let _ingRayons = []; // chargé depuis /api/rayons
 async function _ingLoadRayons() {
-  try { _ingRayons = await fetch('/api/rayons').then(r => r.json()); _ingRayonRankMap = null; } catch(_) {}
+  try { _ingRayons = await _lireApi('/api/rayons'); _ingRayonRankMap = null; } catch(_) {}
 }
 
 
@@ -12331,19 +12869,15 @@ function _ingNormalize(name) {
   return norm(String(name == null ? '' : name).replace(/%/g,''));
 }
 
-function _ingToast(msg) {
-  // Réutilise le showToast global de ui.html (signature: msg, type='ok')
-  if (typeof showToast === 'function') showToast(msg, 'ok');
-}
+// Le type se donne a l'appel : une erreur sortait en vert, avec une coche.
+function _ingToast(msg, type = 'ok') { showToast(msg, type); }
 
 // ─── Data layer ───
 async function _ingLoadData() {
   await _ingLoadRayons();
   await _ingChargerDoublonsIgnores();
   try {
-    const res = await fetch('/api/ingredients');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await _lireApi('/api/ingredients');
     if (!Array.isArray(data)) throw new Error('Réponse API invalide (non-tableau)');
     _ingAll = data.map(a => {
       const iconeIsUrl = a.icone && (a.icone.startsWith('http') || a.icone.startsWith('/') || a.icone.startsWith('data:'));
@@ -12371,10 +12905,8 @@ async function _ingLoadData() {
       const recipeIds = usedInMap[ing._dbId] || [];
       ing.usedIn = [...new Set(recipeIds)];
     });
-  } catch(e) {
-    _ingToast('Erreur chargement ingrédients');
-    return;
-  }
+    _panneOff('ingredients');
+  } catch(e) { _panneOn('ingredients'); }
   // Hors du try : les erreurs de rendu ne masquent plus un échec réseau
   _ingRender();
 }
@@ -12457,8 +12989,9 @@ function ingPeriodeTout() {
 
 function _ingRender() {
   if (!document.getElementById('ing-ingredientsGrid')) return;
-  _ingUpdateStats();
   const grid = document.getElementById('ing-ingredientsGrid');
+  if (_panneDans('ingredients', grid)) { document.getElementById('ing-statsRow').style.display = 'none'; return; }
+  _ingUpdateStats();
 
   if (_ingFDoublons) {
     document.getElementById('ing-statsRow').style.display = 'none';
@@ -12739,7 +13272,7 @@ async function _ingSetParent(childId, parentId) {
     const node = _ingAll.find(i => i.id === id);
     return node && node.parent_id ? (node.parent_id === targetId || isDesc(node.parent_id, targetId, visited)) : false;
   };
-  if (isDesc(parentId, childId)) { _ingToast('Impossible : créerait une boucle'); return; }
+  if (isDesc(parentId, childId)) { _ingToast('Impossible : créerait une boucle', 'error'); return; }
   // Un glissement mal assuré suffisait à créer un lien, sans retour en arrière
   // possible autre que le bouton Dissocier du panneau d'édition (BL-182).
   if (!confirm(`Rattacher « ${child.name} » à « ${parent.name} » ?`)) return;
@@ -12748,10 +13281,10 @@ async function _ingSetParent(childId, parentId) {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ parent_id: parent._dbId })
     });
-    if (!r.ok) { const d = await r.json(); _ingToast(d.error || 'Erreur'); return; }
+    if (!r.ok) { const d = await r.json(); _ingToast(d.error || 'Erreur', 'error'); return; }
     _ingToast('Lien créé');
     await _ingLoadData();
-  } catch(_) { _ingToast('Erreur réseau'); }
+  } catch(_) { _ingToast('Erreur réseau', 'error'); }
 }
 
 // Contenu de l'avatar d'un doublon : photo de l'ingrédient (ou héritée du parent),
@@ -13303,7 +13836,7 @@ async function _ingPantryToggleDetail(){
       btn.innerHTML = ico(ing.toujours_dispo ? 'check' : 'pantry', 'icon-sm') + ' Toujours en cuisine';
       btn.classList.toggle('on', !!ing.toujours_dispo);
     }
-    _ingToast('Erreur réseau — choix non enregistré');
+    _ingToast('Erreur réseau — choix non enregistré', 'error');
     return;
   }
   ing.toujours_dispo = veut;   // sans ca, le clic suivant repart d'un etat perime
@@ -13385,7 +13918,7 @@ function _ingAddAlias() {
   // Vérifie doublon local
   const already = _ingAliasesLoaded.some(a => a.alias.toLowerCase() === val.toLowerCase())
     || _ingAliasesToAdd.some(a => a.toLowerCase() === val.toLowerCase());
-  if (already) { _ingToast('Alias déjà présent'); return; }
+  if (already) { _ingToast('Alias déjà présent', 'warn'); return; }
   _ingAliasesToAdd.push(val);
   inp.value = '';
   _ingRenderAliasChips();
@@ -13473,8 +14006,8 @@ function _ingAddConversion() {
   if (!uInp || !gInp) return;
   const unite   = uInp.value.trim() || ING_CONV_UNITE_DEFAUT;
   const grammes = parseFloat((gInp.value || '').replace(',', '.'));
-  if (!isFinite(grammes) || grammes <= 0) { _ingToast('Indiquer un poids en grammes'); gInp.focus(); return; }
-  if (_ingConvVisible().some(c => _ingNormalize(c.unite) === _ingNormalize(unite))) { _ingToast('Unité déjà convertie'); return; }
+  if (!isFinite(grammes) || grammes <= 0) { _ingToast('Indiquer un poids en grammes', 'warn'); gInp.focus(); return; }
+  if (_ingConvVisible().some(c => _ingNormalize(c.unite) === _ingNormalize(unite))) { _ingToast('Unité déjà convertie', 'warn'); return; }
   _ingConvToAdd.push({ unite, grammes });
   uInp.value = ''; gInp.value = '';
   _ingRenderConvRows();
@@ -13661,7 +14194,7 @@ async function _ingSaveIngredient() {
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({ base64, mime: _ingPendingPhotoFile.type || 'image/jpeg' })
       });
-      if (!upRes.ok) { _ingToast('Erreur upload photo'); return; }
+      if (!upRes.ok) { _ingToast('Erreur upload photo', 'error'); return; }
       const { url } = await upRes.json();
       imageUrl = url;
       _ingPendingPhotoFile = null;
@@ -13676,7 +14209,7 @@ async function _ingSaveIngredient() {
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify(body)
     });
-    if (!res.ok) { const d=await res.json(); _ingToast(d.error||'Erreur'); return; }
+    if (!res.ok) { const d=await res.json(); _ingToast(d.error||'Erreur', 'error'); return; }
 
     // Sauvegarder les aliases (suppressions puis ajouts)
     const aliasBase = '/api/ingredients/' + ing._dbId + '/aliases';
@@ -13686,7 +14219,7 @@ async function _ingSaveIngredient() {
     for (const alias of _ingAliasesToAdd) {
       try {
         const ar = await fetch(aliasBase, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ alias }) });
-        if (!ar.ok) { const d = await ar.json(); _ingToast(d.error || 'Alias non ajouté'); }
+        if (!ar.ok) { const d = await ar.json(); _ingToast(d.error || 'Alias non ajouté', 'error'); }
       } catch(_) {}
     }
 
@@ -13698,7 +14231,7 @@ async function _ingSaveIngredient() {
     for (const conv of _ingConvToAdd) {
       try {
         const cr = await fetch(convBase, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(conv) });
-        if (!cr.ok) { const d = await cr.json(); _ingToast(d.error || 'Conversion non ajoutée'); }
+        if (!cr.ok) { const d = await cr.json(); _ingToast(d.error || 'Conversion non ajoutée', 'error'); }
       } catch(_) {}
     }
     _ingConvToDelete = []; _ingConvToAdd = [];
@@ -13706,7 +14239,7 @@ async function _ingSaveIngredient() {
     await _ingLoadData();
     _ingCloseEditPanel();
     _ingToast('Ingrédient mis à jour');
-  } catch(e) { _ingToast('Erreur sauvegarde'); }
+  } catch(e) { _ingToast('Erreur sauvegarde', 'error'); }
 }
 
 async function _ingDissociateParent() {
@@ -13718,12 +14251,12 @@ async function _ingDissociateParent() {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ parent_id: null })
     });
-    if (!r.ok) { _ingToast('Erreur'); return; }
+    if (!r.ok) { _ingToast('Erreur', 'error'); return; }
     ing.parent_id = null;
     document.getElementById('ing-editParentSection').style.display = 'none';
     _ingToast('Lien supprimé');
     await _ingLoadData();
-  } catch(_) { _ingToast('Erreur réseau'); }
+  } catch(_) { _ingToast('Erreur réseau', 'error'); }
 }
 
 async function _ingDeleteIngredient() {
@@ -13735,11 +14268,11 @@ async function _ingDeleteIngredient() {
   if (!confirm(`Supprimer "${ing.name}" ?${warn}`)) return;
   try {
     const res = await fetch('/api/ingredients/'+ing._dbId, { method:'DELETE' });
-    if (res.status === 409) { const d=await res.json(); _ingToast(d.error||'Impossible de supprimer'); return; }
+    if (res.status === 409) { const d=await res.json(); _ingToast(d.error||'Impossible de supprimer', 'error'); return; }
     await _ingLoadData();
     _ingCloseEditPanel();
     _ingToast('Ingrédient supprimé');
-  } catch(e) { _ingToast('Erreur suppression'); }
+  } catch(e) { _ingToast('Erreur suppression', 'error'); }
 }
 
 function _ingTriggerImageUpload() {
@@ -13756,7 +14289,7 @@ function _ingSearchImage() {
   const saisi = (document.getElementById('ing-editName').value || '').trim();
   const ing   = _ingAll.find(i => i.id === _ingEditingId);
   const nom   = saisi || (ing ? ing.name : '');
-  if (!nom) { _ingToast('Donner un nom d\'abord'); return; }
+  if (!nom) { _ingToast('Donner un nom d\'abord', 'warn'); return; }
   window.open(_googleSearchUrl(nom + ' fond blanc stock', true), '_blank', 'noopener');
 }
 
@@ -13849,7 +14382,7 @@ async function _ingConfirmMerge() {
   const activeOption = document.querySelector('#ing-mergeNameOptions .name-option.active');
   const canonicalName = customName || (activeOption ? activeOption.dataset.name : null);
 
-  if (!canonicalName) { _ingToast('Choisir un nom'); return; }
+  if (!canonicalName) { _ingToast('Choisir un nom', 'warn'); return; }
 
   const idsToMerge = [..._ingSelectedIds];
   const canonical = _ingAll.find(i => i.name === canonicalName && idsToMerge.includes(i.id))
@@ -13868,13 +14401,13 @@ async function _ingConfirmMerge() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ keep_id: canonical._dbId, merge_ids: mergeIds, name: canonicalName })
     });
-    if (!res.ok) { const d = await res.json(); _ingToast(d.error || 'Erreur fusion'); return; }
+    if (!res.ok) { const d = await res.json(); _ingToast(d.error || 'Erreur fusion', 'error'); return; }
     _ingSelectedIds.clear();
     await _ingLoadData();
     _ingUpdateSelectModeUI();
     _ingCloseMergeSheet();
     _ingToast(`Fusionné en "${canonicalName}"`);
-  } catch(e) { _ingToast('Erreur lors de la fusion'); }
+  } catch(e) { _ingToast('Erreur lors de la fusion', 'error'); }
 }
 
 function _ingCloseMergeSheet() { _ingHideSheet('ing-mergeSheet'); }
@@ -13903,7 +14436,7 @@ async function _ingDeleteSelected() {
   await _ingLoadData();
   _ingSelectedIds.clear();
   _ingUpdateSelectModeUI();
-  if (blocked > 0) _ingToast(`${ok} supprimé(s), ${blocked} lié(s) à des produits — ignoré(s)`);
+  if (blocked > 0) _ingToast(`${ok} supprimé(s), ${blocked} lié(s) à des produits — ignoré(s)`, 'warn');
   else _ingToast(`${ok} ingrédient(s) supprimé(s)`);
 }
 
@@ -13921,7 +14454,7 @@ function _ingCloseRayonSheet() { _ingHideSheet('ing-rayonSheet'); }
 
 async function _ingApplyRayonSelected() {
   const newRayon = _ingGetSelectedRayon('ing-rayonSheetGrid');
-  if (!newRayon) { _ingToast('Choisir un rayon'); return; }
+  if (!newRayon) { _ingToast('Choisir un rayon', 'warn'); return; }
   const ids = [..._ingSelectedIds];
   let ok = 0;
   for (const id of ids) {
@@ -14040,7 +14573,7 @@ async function _ingApplySaisonSelected() {
 // ─── Créer ingrédient depuis la recherche ───
 async function _ingCreateFromSearch() {
   const nom = _ingSearchQuery.trim();
-  if (!nom) { _ingToast('Saisis un nom dans la barre de recherche'); return; }
+  if (!nom) { _ingToast('Saisis un nom dans la barre de recherche', 'warn'); return; }
   try {
     const res = await fetch('/api/ingredients', {
       method: 'POST',
@@ -14049,13 +14582,13 @@ async function _ingCreateFromSearch() {
     });
     if (!res.ok) {
       const d = await res.json();
-      _ingToast(d.error || 'Erreur création');
+      _ingToast(d.error || 'Erreur création', 'error');
       return;
     }
     _ingCloseSearch(null);
     await _ingLoadData();
     _ingToast(`« ${nom} » créé`);
-  } catch(e) { _ingToast('Erreur création'); }
+  } catch(e) { _ingToast('Erreur création', 'error'); }
 }
 
 // Avant, ce bouton ne faisait que griser le groupe : tout revenait au
@@ -14074,7 +14607,7 @@ async function _ingIgnoreDupGroup(btn, ids) {
     _ingToast('Ne sera plus propose comme doublon');
   } catch (e) {
     if (g) { g.style.opacity = ''; g.style.pointerEvents = ''; }
-    _ingToast('Erreur : ' + e.message);
+    _ingToast('Erreur : ' + e.message, 'error');
   }
 }
 
@@ -14412,10 +14945,9 @@ let _ryImgUrl = null;      // URL existante en BDD
 // ── Chargement ────────────────────────────────────────────────────────────────
 async function _ryLoad() {
   try {
-    const r = await fetch('/api/rayons');
-    _ryData = await r.json();
-    _ryRender();
-  } catch(e) { showToast('Erreur chargement rayons', 'err'); }
+    _ryData = await _lireApi('/api/rayons'); _panneOff('rayons');
+  } catch(e) { _panneOn('rayons'); }
+  _ryRender();
 }
 
 // ── Rendu liste hiérarchique ──────────────────────────────────────────────────
@@ -14444,6 +14976,7 @@ function _ryCardHTML(r, level, hasChildren, collapsed) {
 function _ryRender() {
   const container = document.getElementById('ry-list');
   if (!container) return;
+  if (_panneDans('rayons', container)) return;
   const parents = _ryData.filter(r => !r.parent_id).sort((a,b) => (a.position||0)-(b.position||0));
   if (!parents.length) {
     container.innerHTML = `<div style="text-align:center;padding:48px 16px;color:var(--text2);font-weight:700">Aucun rayon — appuie sur + pour commencer</div>`;
@@ -14927,12 +15460,12 @@ async function _mchLoad() {
   _mchLoading = true;
   document.getElementById('mch-content').innerHTML = `<div class="mch-empty"><div class="mch-empty-ico">${ico('wait','icon-lg')}</div><div class="mch-empty-txt">Chargement…</div></div>`;
   try {
-    const r = await fetch('/api/marchands');
-    if (!r.ok) throw new Error(await r.text());
-    _mchData = await r.json();
+    _mchData = await _lireApi('/api/marchands'); _panneOff('marchands');
     _mchRender();
   } catch(e) {
-    showToast('Erreur chargement marchands', 'err');
+    _panneOn('marchands');
+    if (_panneDejaLu.has('marchands')) { _mchRender(); return; }
+    if (_panneDans('marchands', document.getElementById('mch-content'))) return;
     document.getElementById('mch-content').innerHTML = `<div class="mch-empty"><div class="mch-empty-ico">${ico('alert','icon-lg')}</div><div class="mch-empty-txt">Erreur de chargement</div></div>`;
   } finally {
     _mchLoading = false;
@@ -15424,10 +15957,16 @@ let _sgcRules = [], _sgcNextId = 1, _sgcTags = [];
 window._sgcLoad = async function() {
   try { _sgcTags = (await fetch('/api/tags').then(r=>r.json())).map(t=>t.nom||t); } catch(_){}
   try {
-    const data = await fetch('/api/suggestion-rules').then(r=>r.json());
-    _sgcRules = data;
+    _sgcRules = await _lireApi('/api/suggestion-rules');
     _sgcNextId = (_sgcRules.reduce((m,r)=>Math.max(m,r.id||0),0))+1;
-  } catch(_) { _sgcRules = []; }
+    _panneOff('suggestions');
+    if (document.getElementById('page-suggestion-config').classList.contains('active')) _sgcBarre(true);
+  } catch(_) {
+    _panneOn('suggestions');
+    // « Enregistrer » REMPLACE toutes les regles : sur une liste jamais lue,
+    // il effacerait celles de la base. La barre disparait donc avec la liste.
+    if (_panneDans('suggestions', document.getElementById('sgc-list'))) { _sgcBarre(false); return; }
+  }
   _sgcSortOnce();
   _sgcRender();
 };
@@ -15518,7 +16057,7 @@ function _sgcRuleHtml(rule, idx) {
   </div>`;
 }
 
-window._sgcAddRule      = function() { _sgcRules.push({ id:_sgcNextId++, name:'Nouvelle règle', active:true, days:[...SGC_ALL_DAYS], meals:[...SGC_ALL_MEALS], conditions:[], _open:true }); _sgcRender(); setTimeout(()=>{ const cards=document.querySelectorAll('.sgc-card'); cards[cards.length-1]?.scrollIntoView({behavior:'smooth',block:'start'}); },50); };
+window._sgcAddRule      = function() { if (_panne.has('suggestions') && !_panneDejaLu.has('suggestions')) { showToast('Le serveur ne répond pas', 'error'); return; } _sgcRules.push({ id:_sgcNextId++, name:'Nouvelle règle', active:true, days:[...SGC_ALL_DAYS], meals:[...SGC_ALL_MEALS], conditions:[], _open:true }); _sgcRender(); setTimeout(()=>{ const cards=document.querySelectorAll('.sgc-card'); cards[cards.length-1]?.scrollIntoView({behavior:'smooth',block:'start'}); },50); };
 window._sgcDelRule      = function(idx) { if(!confirm(`Supprimer "${_sgcRules[idx].name}" ?`)) return; _sgcRules.splice(idx,1); _sgcRender(); };
 window._sgcToggleActive = function(idx) { _sgcRules[idx].active=!_sgcRules[idx].active; _sgcRender(); };
 window._sgcToggleOpen   = function(idx) { _sgcRules[idx]._open=_sgcRules[idx]._open===false; _sgcRender(); };

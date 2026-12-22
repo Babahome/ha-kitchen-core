@@ -208,6 +208,7 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 2. Suppression : confirmation en sheet, ou suppression immédiate + toast « Annuler » de 5 s. Jamais silencieuse.
 3. Retour d'action : toast court au-dessus de la nav quand l'écran ne change pas visiblement. Un toast **passif** ne capte pas le doigt (`pointer-events: none`) ; un toast **qui porte un bouton** le capte (`pointer-events: auto` sur le toast et sur le bouton), sinon l'appui traverse et déclenche ce qu'il y a dessous. Son bouton fait 44 px de haut, et le compte à rebours **s'arrête tant que le doigt est posé**.
 4. Chargement : squelette ou indicateur local, jamais d'écran bloqué sans signe de vie.
+4 bis. Serveur injoignable : « Connexion impossible » et un bouton « Réessayer » à la place du contenu, **jamais** le message d'une liste vide. Des données déjà chargées restent affichées. Un seul toast par panne.
 5. Erreurs : langage clair, en `--c-danger`, à côté du champ, avec quoi faire.
 6. **Champs de saisie** : aucun champ ne doit déclencher le bandeau de mots de passe du téléphone. Les signaux (`autocomplete`, `autocapitalize`, `autocorrect`, `spellcheck`, `data-lpignore`, `data-1p-ignore`, `data-bwignore`, `data-form-type`, et un `name` neutre) sont posés **par le code, en un seul endroit**, jamais balise par balise : un champ créé en JS doit les recevoir aussi. Un champ qui cherche vraiment est en `type="search"`, le signal le plus fort.
 6. Cibles tactiles : 44 × 44 px minimum, 8 px entre deux cibles.

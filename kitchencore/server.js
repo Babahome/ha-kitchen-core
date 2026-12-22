@@ -336,6 +336,32 @@ try { db.exec(`CREATE TABLE IF NOT EXISTS reglages (
   valeur TEXT
 )`); } catch(_) {}
 
+// ── Semaines types (BL-270) ──────────────────────────────────────────
+// Un modele de semaine : un nom, et au plus un repas par couple (jour, type).
+// jour : 0 = lundi ... 6 = dimanche. Ancre sur des jours, jamais sur des dates.
+// `nature` dit ce que la case contient : 'recette', 'libre' (note), et plus
+// tard 'regle' (tirage aleatoire, decrit en JSON dans `regle`). Sans elle, une
+// recette supprimee (recette_id remis a NULL) ressemblerait a une note libre.
+// `nom` est une copie de secours : l'affichage prend le nom actuel de la recette.
+db.exec(`CREATE TABLE IF NOT EXISTS semaines_types (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom     TEXT NOT NULL,
+  cree_le TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS semaine_type_repas (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  semaine_type_id INTEGER NOT NULL REFERENCES semaines_types(id) ON DELETE CASCADE,
+  jour            INTEGER NOT NULL,
+  type            TEXT NOT NULL DEFAULT 'n',
+  nature          TEXT NOT NULL DEFAULT 'recette',
+  recette_id      INTEGER REFERENCES recettes(id) ON DELETE SET NULL,
+  nom             TEXT DEFAULT '',
+  emoji           TEXT DEFAULT '',
+  portions        INTEGER DEFAULT 2,
+  regle           TEXT,
+  UNIQUE (semaine_type_id, jour, type)
+);`);
+
 try { db.exec(`ALTER TABLE produits ADD COLUMN ingredient_id INTEGER REFERENCES ingredients(id)`); } catch(_) {}
 try { db.exec(`ALTER TABLE produits ADD COLUMN icone TEXT`); } catch(_) {}
 try { db.exec(`ALTER TABLE produits ADD COLUMN pourcentage INTEGER`); } catch(_) {}
@@ -1772,7 +1798,13 @@ app.patch('/api/recettes/:id', (req, res) => {
 app.delete('/api/recettes/:id', (req, res) => {
   const used = db.prepare('SELECT COUNT(*) as n FROM recette_ingredients WHERE sous_recette_id=?').get(req.params.id).n;
   if (used > 0) return res.status(409).json({ error: `Utilisée comme sous-recette dans ${used} recette(s).` });
-  db.prepare('DELETE FROM recettes WHERE id=?').run(req.params.id);
+  // Un repas planifie garde son nom mais perd son lien : `menu.recette_id` n'a
+  // pas de ON DELETE, la suppression echouait donc (erreur 500) des que la
+  // recette figurait au Menu.
+  db.transaction(() => {
+    db.prepare('UPDATE menu SET recette_id=NULL WHERE recette_id=?').run(req.params.id);
+    db.prepare('DELETE FROM recettes WHERE id=?').run(req.params.id);
+  })();
   res.status(204).end();
 });
 
@@ -1877,6 +1909,16 @@ app.post('/api/menu/recaler-dates', (_req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Retire d'un coup les repas ajoutes par une semaine type (« Annuler »).
+// Uniquement les identifiants recus : rien d'autre n'est touche.
+app.post('/api/menu/retirer', (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(Number).filter(Number.isInteger) : [];
+  const del = db.prepare('DELETE FROM menu WHERE id=?');
+  let n = 0;
+  db.transaction(() => { ids.forEach(id => { n += del.run(id).changes; }); })();
+  res.json({ ok: true, retires: n });
+});
+
 app.put('/api/menu/:id', (req, res) => {
   const { date, n, t, portions, e, note, photo, position, rid } = req.body;
   const fields = [], vals = [];
@@ -1898,6 +1940,126 @@ app.put('/api/menu/:id', (req, res) => {
 app.delete('/api/menu/:id', (req, res) => {
   db.prepare('DELETE FROM menu WHERE id=?').run(req.params.id);
   res.status(204).end();
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SEMAINES TYPES (BL-270)
+// ══════════════════════════════════════════════════════════════════════════════
+const REPAS_TYPES = ['p', 'd', 'g', 'n', 'a'];   // ordre d'affichage dans la journee
+
+function semaineTypeRepas(id) {
+  return db.prepare(`
+    SELECT s.jour, s.type AS t, s.nature, s.portions, s.emoji AS e, s.recette_id AS rid,
+           COALESCE(r.nom, s.nom) AS n, r.photo
+    FROM semaine_type_repas s LEFT JOIN recettes r ON r.id = s.recette_id
+    WHERE s.semaine_type_id=?`).all(id)
+    .map(c => ({ ...c, supprimee: c.nature === 'recette' && !c.rid }))
+    .sort((a, b) => a.jour - b.jour || REPAS_TYPES.indexOf(a.t) - REPAS_TYPES.indexOf(b.t));
+}
+function semaineType(id) {
+  const s = db.prepare('SELECT id, nom FROM semaines_types WHERE id=?').get(id);
+  return s ? { ...s, repas: semaineTypeRepas(s.id) } : null;
+}
+function caseValide(jour, t) {
+  return Number.isInteger(jour) && jour >= 0 && jour <= 6 && REPAS_TYPES.includes(t);
+}
+
+app.get('/api/semaines-types', (_req, res) => {
+  res.json(db.prepare('SELECT id FROM semaines_types ORDER BY NORM(nom), id').all().map(s => semaineType(s.id)));
+});
+
+// `copie_de` : duplique une semaine existante, cases comprises.
+app.post('/api/semaines-types', (req, res) => {
+  const nom = String(req.body.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom requis' });
+  const source = req.body.copie_de;
+  if (source && !semaineType(source)) return res.status(404).json({ error: 'Semaine type introuvable' });
+  let id;
+  db.transaction(() => {
+    id = db.prepare('INSERT INTO semaines_types(nom) VALUES(?)').run(nom).lastInsertRowid;
+    if (source) db.prepare(`INSERT INTO semaine_type_repas
+      (semaine_type_id,jour,type,nature,recette_id,nom,emoji,portions,regle)
+      SELECT ?,jour,type,nature,recette_id,nom,emoji,portions,regle
+      FROM semaine_type_repas WHERE semaine_type_id=?`).run(id, source);
+  })();
+  res.status(201).json(semaineType(id));
+});
+
+app.patch('/api/semaines-types/:id', (req, res) => {
+  const nom = String(req.body.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom requis' });
+  const r = db.prepare('UPDATE semaines_types SET nom=? WHERE id=?').run(nom, req.params.id);
+  if (!r.changes) return res.status(404).json({ error: 'Semaine type introuvable' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/semaines-types/:id', (req, res) => {
+  db.prepare('DELETE FROM semaines_types WHERE id=?').run(req.params.id);
+  res.status(204).end();
+});
+
+// Remplit (ou remplace) une case.
+app.put('/api/semaines-types/:id/cases/:jour/:t', (req, res) => {
+  const jour = Number(req.params.jour), t = req.params.t;
+  if (!caseValide(jour, t)) return res.status(400).json({ error: 'case invalide' });
+  if (!semaineType(req.params.id)) return res.status(404).json({ error: 'Semaine type introuvable' });
+  const rid = req.body.rid || null, n = String(req.body.n || '').trim();
+  if (!n) return res.status(400).json({ error: 'recette ou note requise' });
+  if (rid && !db.prepare('SELECT 1 FROM recettes WHERE id=?').get(rid)) return res.status(400).json({ error: 'Recette introuvable' });
+  const portions = Math.max(1, Math.min(20, parseInt(req.body.portions, 10) || 2));
+  db.prepare(`INSERT INTO semaine_type_repas (semaine_type_id,jour,type,nature,recette_id,nom,emoji,portions)
+    VALUES (?,?,?,?,?,?,?,?)
+    ON CONFLICT(semaine_type_id,jour,type) DO UPDATE SET
+      nature=excluded.nature, recette_id=excluded.recette_id, nom=excluded.nom,
+      emoji=excluded.emoji, portions=excluded.portions, regle=NULL`)
+    .run(req.params.id, jour, t, rid ? 'recette' : 'libre', rid, n, req.body.e || '', portions);
+  res.json(semaineType(req.params.id));
+});
+
+app.delete('/api/semaines-types/:id/cases/:jour/:t', (req, res) => {
+  db.prepare('DELETE FROM semaine_type_repas WHERE semaine_type_id=? AND jour=? AND type=?')
+    .run(req.params.id, Number(req.params.jour), req.params.t);
+  res.json(semaineType(req.params.id));
+});
+
+// Copie une semaine type dans le Menu, en UNE transaction : tout ou rien.
+// La regle « ne remplir que les cases vides » est decidee ICI et non dans le
+// navigateur, pour rester juste si deux appareils appliquent en meme temps.
+// Avec `simuler`, le meme calcul est rendu sans rien ecrire : l'apercu ne peut
+// donc pas annoncer autre chose que ce qui sera fait.
+//   lundi       : 'AAAA-MM-JJ', le lundi de la semaine visee
+//   aujourdhui  : la date du telephone (le conteneur peut etre en UTC)
+//   jours       : jours retenus (0 a 6) ; absent = tous
+app.post('/api/semaines-types/:id/appliquer', (req, res) => {
+  const { lundi, aujourdhui, jours, simuler } = req.body;
+  const estDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+  if (!estDate(lundi) || !estDate(aujourdhui)) return res.status(400).json({ error: 'date invalide' });
+  const [a, m, j] = lundi.split('-').map(Number);
+  // UTC de bout en bout : on ne fait qu'ajouter des jours, aucune heure d'ete.
+  const jourDe = i => new Date(Date.UTC(a, m - 1, j + i));
+  if (jourDe(0).getUTCDay() !== 1) return res.status(400).json({ error: 'la semaine doit commencer un lundi' });
+  const semaine = semaineType(req.params.id);
+  if (!semaine) return res.status(404).json({ error: 'Semaine type introuvable' });
+
+  const detail = [], ids = [];
+  const occupe = db.prepare('SELECT 1 FROM menu WHERE date=? AND type=?');
+  const ins = db.prepare('INSERT INTO menu (date,nom,type,portions,emoji,note,photo,recette_id) VALUES (?,?,?,?,?,?,NULL,?)');
+  db.transaction(() => {
+    semaine.repas.forEach(c => {
+      const date = jourDe(c.jour).toISOString().slice(0, 10);
+      const statut = Array.isArray(jours) && !jours.includes(c.jour) ? 'decoche'
+        : date < aujourdhui       ? 'passe'
+        : c.supprimee             ? 'supprimee'
+        : c.nature === 'regle'    ? 'non_gere'
+        : occupe.get(date, c.t)   ? 'occupe'
+        : 'ajoute';
+      detail.push({ jour: c.jour, date, t: c.t, n: c.n, statut });
+      if (statut === 'ajoute' && !simuler) {
+        ids.push(ins.run(date, c.n, c.t, c.portions, c.e || '🍽️', '', c.rid).lastInsertRowid);
+      }
+    });
+  })();
+  res.json({ ajoutes: ids, detail });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -2463,6 +2625,7 @@ const BACKUP_TABLES = [
   'ingredients', 'ingredient_aliases', 'conversions', 'produits', 'stocks', 'mouvements',
   'recettes', 'recette_ingredients', 'recette_etapes', 'menu',
   'courses_recipes', 'courses_items', 'suggestion_rules',
+  'semaines_types', 'semaine_type_repas',
 ];
 const BACKUP_PHOTO_COLS = [
   ['recettes', 'photo'], ['ingredients', 'icone'], ['produits', 'icone'],
@@ -2670,6 +2833,22 @@ function importMerge(tables) {
     db.prepare('INSERT INTO menu(date,nom,type,portions,emoji,note,photo,position,recette_id) VALUES(?,?,?,?,?,?,?,?,?)')
       .run(m.date, m.nom, m.type, m.portions, m.emoji, m.note, m.photo, m.position || 0, recetteId);
     counts.menu++;
+  });
+
+  // Une semaine type deja presente sous le meme nom est gardee telle quelle :
+  // y verser les cases de l'autre melangerait deux semaines differentes.
+  rowsOf('semaines_types').forEach(s => {
+    if (db.prepare('SELECT 1 FROM semaines_types WHERE NORM(nom)=NORM(?)').get(s.nom)) return;
+    idMap.semaines_types[s.id] = db.prepare('INSERT INTO semaines_types(nom,cree_le) VALUES(?,?)').run(s.nom, s.cree_le).lastInsertRowid;
+    counts.semaines_types++;
+  });
+  rowsOf('semaine_type_repas').forEach(c => {
+    const semaineId = idMap.semaines_types[c.semaine_type_id];
+    if (!semaineId) return;
+    db.prepare(`INSERT INTO semaine_type_repas
+      (semaine_type_id,jour,type,nature,recette_id,nom,emoji,portions,regle) VALUES(?,?,?,?,?,?,?,?,?)`)
+      .run(semaineId, c.jour, c.type, c.nature, c.recette_id ? (idMap.recettes[c.recette_id] || null) : null, c.nom, c.emoji, c.portions, c.regle);
+    counts.semaine_type_repas++;
   });
 
   rowsOf('courses_recipes').forEach(cr => {

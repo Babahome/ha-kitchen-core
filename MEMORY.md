@@ -9,7 +9,7 @@ qui n'a accès ni aux mémoires locales de la machine de Baptiste ni à son Noti
 **À lire au début de toute session**, avec [CLAUDE.md](CLAUDE.md) (règles de code, historique
 détaillé des versions) et [DESIGN.md](DESIGN.md) (charte visuelle, tokens CSS).
 
-Dernière mise à jour : 30 octobre 2026 — v0.10.324.
+Dernière mise à jour : 22 décembre 2026 — v0.10.335.
 
 ---
 
@@ -92,12 +92,15 @@ Ne pas s'y fier pour dire ce qui reste à faire.
 
 ## 5. Ce que l'environnement permet de vérifier — et ce qu'il ne permet pas
 
-**Il n'y a pas de Node.js sur la machine de Baptiste** : le serveur ne tourne que dans le
-container Docker de Home Assistant. On ne peut donc **pas** lancer l'app avec sa vraie base
-depuis un poste de dev.
+**Node.js est installé sur la machine de Baptiste** (v24, vérifié le 22 décembre 2026). On peut
+donc lancer `server.js` en local, sur une base **jetable** (`DATA_PATH` vers un dossier temporaire,
+`PORT=8099`), et l'ouvrir dans un navigateur. Sa vraie base reste dans le container Home Assistant :
+ne jamais lancer un test qui écrit contre l'instance en service. Une session cloud, elle, ne voit
+que ce dépôt.
 
 Ce qui reste faisable, et qui doit être fait avant d'annoncer qu'une feature marche :
 
+- `node tests/test-*.js http://localhost:8099` contre ce serveur local
 - `node --check` sur le JavaScript extrait de `ui.html` (erreurs de syntaxe)
 - compter les définitions de `switchPage` et `fabAction` : **exactement 1 chacune** (`grep`)
 - valider une nouvelle page dans un fichier HTML isolé avant de l'intégrer
