@@ -581,7 +581,7 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
 }
 /* Derniere unite : le « − » devient une corbeille (BL-185), sans changer
    d'apparence (BL-208). Seul le diametre est propre a la tuile Stock. */
-.qty-btn { --btn-round-size: 20px; }
+.qty-btn { --btn-round-size: 28px; position: relative; }
 /* La barre de niveau EST le curseur, et reste toujours visible (BL-185).
    touch-action:pan-y laisse le defilement vertical de la liste passer : seul un
    geste horizontal deplace le curseur. */
@@ -1294,10 +1294,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .chips::-webkit-scrollbar{ display:none; }
 .chip  { display:inline-flex;align-items:center;gap:5px;background:var(--c-surface);border:1.5px solid var(--grey);border-radius:var(--r-pill);padding:6px 13px;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--text2);white-space:nowrap;cursor:pointer;flex-shrink:0;transition:all .15s; }
 .chip.on{ background:var(--c-primary-soft);border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary);color:var(--c-text);font-weight:var(--fw-heavy); }
-.rv-tagbar { display:flex;align-items:center;background:var(--c-surface);border-bottom:1px solid var(--grey);flex-shrink:0; }
-.rv-tagbar .chips { border-bottom:none;flex:1;min-width:0;padding-left:8px; }
-.rv-tag-search { width:96px;flex-shrink:0;margin-left:14px;border:1.5px solid var(--grey);border-radius:var(--r-pill);
-                 padding:6px 11px;font-family:inherit;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--text);background:var(--grey-l);
+/* Recherche d'un tag, dans la feuille Trier & Filtrer des Recettes. */
+.rv-tag-search { width:100%;margin-bottom:var(--sp-3);border:1.5px solid var(--grey);border-radius:var(--r-pill);
+                 padding:10px 14px;font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--text);background:var(--grey-l);
                  outline:none;-webkit-appearance:none;appearance:none; }
 .rv-tag-search:focus { border-color:var(--orange);background:var(--c-surface); }
 .chip-mode { border-style:dashed;color:var(--c-text);border-color:var(--orange); }
@@ -1317,10 +1316,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .rcard-desc { font-size:var(--fs-xs);color:var(--text2);line-height:1.4;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
 .rcard-foot { display:flex;align-items:center;gap:6px;margin-top:8px; }
 .rcard-stars{ display:flex;gap:2px; }
+.rcard-info { font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--text2);margin-top:var(--sp-1); }
 .rstar { font-size:var(--fs-xs);color:var(--grey); }
 .rstar.on{ color:var(--orange); }
 .rcard-fav  { font-size:var(--fs-sm);margin-left:auto; }
-.rcard-more { width:28px;height:28px;border-radius:50%;background:var(--c-primary-soft);display:grid;place-items:center;font-size:var(--fs-xs);color:var(--orange);cursor:pointer;flex-shrink:0; }
+.rcard-more { position:relative;width:28px;height:28px;border-radius:50%;background:var(--c-primary-soft);display:grid;place-items:center;font-size:var(--fs-xs);color:var(--orange);cursor:pointer;flex-shrink:0; }
 
 .ctx-menu { position:absolute;right:14px;background:var(--c-surface);border-radius:var(--r-md);border:1px solid var(--grey);z-index:80;min-width:200px;overflow:hidden;box-shadow:var(--shadow-2);display:none; }
 .ctx-menu.open{ display:block; }
@@ -1399,6 +1399,14 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .d-step-thumb img{ width:100%;height:100%;object-fit:cover; }
 .d-step-txt { font-size:var(--fs-sm);color:var(--text2);line-height:1.5; }
 .d-step-txt strong{ color:var(--text); }
+/* Ingredient dont la quantite s'affiche au toucher (BL-343). Le padding d'un
+   element en ligne agrandit la zone d'appui sans deplacer les lignes. */
+.d-qte { cursor:pointer; padding:8px 2px; text-decoration:underline dotted var(--c-primary); text-underline-offset:3px;
+         -webkit-tap-highlight-color:transparent; }
+.d-bulle { position:absolute; z-index:70; display:none; max-width:calc(100% - 16px); pointer-events:none;
+           background:var(--c-scrim-dark); color:var(--c-on-primary); border-radius:var(--r-sm); padding:var(--sp-2) var(--sp-3);
+           font-size:var(--fs-md); font-weight:var(--fw-heavy); box-shadow:var(--shadow-1); }
+.d-bulle.on { display:block; }
 .d-timer    { display:inline-flex;align-items:center;gap:4px;margin-top:5px;background:var(--orange-l);color:var(--c-text);border-radius:var(--r-pill);padding:3px 10px;font-size:var(--fs-xs);font-weight:var(--fw-bold);cursor:pointer;border:none;font-family:var(--font); }.zs-card.drag-over  { border-top:3px solid var(--orange); }
 .zs-card.dragging   { opacity:.4; }
 
@@ -1471,11 +1479,16 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-nom-input { font-size:var(--fs-2xl); font-weight:var(--fw-heavy); line-height:1.2; border:none; border-bottom:2px solid transparent; width:100%; background:transparent; font-family:var(--font); color:var(--text); outline:none; padding:0 0 4px; transition:border-color .15s; }
 .ev3-nom-input:focus { border-bottom-color:var(--orange); }
 .ev3-nom-input::placeholder { color:var(--grey-d); font-weight:var(--fw-bold); }
-.ev3-tags-row { display:flex; gap:6px; flex-wrap:wrap; padding:10px 0 12px; }
-.ev3-tag { background:var(--orange-l); color:var(--c-text); border:1px solid var(--c-primary-soft); border-radius:var(--r-pill); padding:3px 10px; font-size:var(--fs-xs); font-weight:var(--fw-bold); cursor:pointer; font-family:var(--font); transition:all .15s; }
-.ev3-tag.off { background:var(--c-surface); color:var(--text2); border-color:var(--grey); }
-.ev3-tag-create-row { display:flex;align-items:center;gap:6px;width:100%;margin-top:6px; }
-.ev3-tag-create-input { flex:1;min-width:0;border:none;border-bottom:1.5px solid var(--orange);outline:none;font-family:var(--font);font-size:var(--fs-xs);padding:3px 4px;background:transparent; }
+.ev3-tags-row { display:flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center; padding:var(--sp-3) 0; }
+.ev3-tag { position:relative; display:inline-flex; align-items:center; gap:var(--sp-1); min-height:36px; background:var(--c-primary-soft); color:var(--c-text); border:1px solid var(--c-primary-soft); border-radius:var(--r-pill); padding:0 var(--sp-3); font-size:var(--fs-sm); font-weight:var(--fw-bold); cursor:pointer; font-family:var(--font); }
+.ev3-tag.off { background:var(--c-surface); color:var(--c-text-2); border-color:var(--c-border); }
+.ev3-tag.plus { --btn-round-size:36px; }
+/* Ajout d'un tag : ouvert par le « + », ferme le reste du temps (BL-335). */
+.ev3-tag-add { display:none; padding-bottom:var(--sp-3); }
+.ev3-tag-add.on { display:block; }
+.ev3-tag-input { width:100%; border:1.5px solid var(--c-border); border-radius:var(--r-pill); outline:none; font-family:var(--font); font-size:var(--fs-md); color:var(--c-text); padding:10px 14px; background:var(--c-bg); }
+.ev3-tag-input:focus { border-color:var(--c-primary); }
+.ev3-tag-list { display:flex; flex-wrap:wrap; gap:var(--sp-2); max-height:148px; overflow-y:auto; overscroll-behavior:contain; padding:var(--sp-3) 0 var(--sp-1); }
 .rcard-tags { display:flex;gap:4px;flex-wrap:wrap;margin-top:4px; }
 .rcard-tag  { background:var(--orange-l);color:var(--c-text);border-radius:var(--r-pill);padding:2px 8px;font-size:var(--fs-xs);font-weight:var(--fw-bold); }
 .ev3-infos { display:flex; border-top:1px solid var(--grey-l); border-bottom:1px solid var(--grey-l); }
@@ -1510,7 +1523,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-ingr-row.dragging { opacity:.4; }
 .ev3-ingr-row.drag-over { border-top:2px solid var(--orange); }
 .ev3-drag-handle { flex-shrink:0; width:18px; height:32px; display:grid; place-items:center; cursor:grab; color:var(--grey-d); font-size:12px; touch-action:none; user-select:none; }
-.ev3-type-btn  { width:24px; height:24px; border-radius:50%; background:var(--orange-l); border:none; display:grid; place-items:center; cursor:pointer; font-size:var(--fs-xs); flex-shrink:0; }
+.ev3-type-btn  { position:relative; width:24px; height:24px; border-radius:50%; background:var(--orange-l); border:none; display:grid; place-items:center; cursor:pointer; font-size:var(--fs-xs); flex-shrink:0; }
 .ev3-type-btn.sub { background:var(--c-info-soft); }
 /* Vignette ingrédient dans l'éditeur de recette : image du catalogue, initiales,
    ou pastille orange en pointillés = ingrédient inconnu qui sera créé à l'enregistrement */
@@ -1529,7 +1542,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-ingr-name { flex:1; font-size:var(--fs-sm); font-weight:var(--fw-regular); border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); outline:none; transition:border-color .15s; color:var(--text); min-width:0; }
 .ev3-ingr-name:focus { border-bottom-color:var(--orange); }
 .ev3-ingr-name::placeholder { color:var(--grey-d); }
-.ev3-row-del   { width:22px; height:22px; border-radius:50%; border:none; background:transparent; cursor:pointer; font-size:var(--fs-xs); color:var(--grey-d); flex-shrink:0; display:grid; place-items:center; transition:all .15s; }
+.ev3-row-del   { position:relative; width:22px; height:22px; border-radius:50%; border:none; background:transparent; cursor:pointer; font-size:var(--fs-xs); color:var(--grey-d); flex-shrink:0; display:grid; place-items:center; transition:all .15s; }
 .ev3-row-del:active { background:var(--c-danger-soft); color:var(--c-danger); }
 .ev3-note-input { font-size:var(--fs-xs); color:var(--text2); font-style:italic; border:none; border-bottom:1px dashed transparent; background:transparent; font-family:var(--font); outline:none; width:100%; margin-top:2px; padding:0; transition:border-color .15s; }
 .ev3-note-input:focus { border-bottom-color:var(--grey-d); }
@@ -1594,7 +1607,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .m-day.tod .m-dot { background:var(--orange);box-shadow:0 0 0 3px var(--c-primary-soft); }
 .m-dlbl    { font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--text2);flex:1; }
 .m-day.tod .m-dlbl { color:var(--c-text);font-weight:var(--fw-heavy);font-size:var(--fs-sm); }
-.m-dadd    { width:28px;height:28px;border-radius:50%;border:2px dashed var(--grey);display:grid;place-items:center;cursor:pointer;font-size:var(--fs-lg);color:var(--grey-d);background:none;font-family:var(--font);transition:all .15s;flex-shrink:0; }
+.m-dadd    { position:relative;width:28px;height:28px;border-radius:50%;border:2px dashed var(--grey);display:grid;place-items:center;cursor:pointer;font-size:var(--fs-lg);color:var(--grey-d);background:none;font-family:var(--font);transition:all .15s;flex-shrink:0; }
 .m-dadd:active { border-color:var(--orange);color:var(--orange);background:var(--orange-l); }
 .m-dlc-btns { display:flex;align-items:center;gap:4px;flex-shrink:0; }
 .m-dlc-btn  { width:28px;height:28px;border-radius:50%;border:2.5px solid var(--c-danger);background:var(--c-surface);overflow:hidden;cursor:pointer;flex-shrink:0;position:relative;padding:0;transition:transform .15s,box-shadow .15s; }
@@ -1611,7 +1624,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    La contrainte de hauteur exclut les telephones en paysage (~430 px de haut),
    ou 4 colonnes seraient illisibles ; l'iPad passe dans les deux orientations. */
 @media (min-width: 768px) and (min-height: 600px) {
-  .m-zone  { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-flow:row dense;
+  .m-zone  { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-flow:row dense;
              gap:8px; align-items:start; padding-left:0; }
   .m-colhd { display:block; grid-row:1; font-size:var(--fs-xs); font-weight:var(--fw-heavy); color:var(--grey-d);
              text-transform:uppercase; letter-spacing:.05em; padding:2px 4px 6px;
@@ -1622,6 +1635,13 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   .mcard[data-t="g"] { grid-column:3 } .mcard[data-t="n"] { grid-column:4 }
   .mcard[data-t="a"] { grid-column:1 / -1 }   /* « Autre » : pleine largeur sous les colonnes */
   .m-empty { grid-column:1 / -1; }
+  /* La colonne dit deja le repas (BL-319). « Autre » n'a pas de colonne. */
+  .mcard:not([data-t="a"]) .m-tg-l { display:none; }
+  .mcard:not([data-t="a"]) .m-port { margin-left:0; }
+  /* Colonne etroite : les boutons passent sous les portions au lieu d'elargir la
+     carte, ce qui poussait le diner hors de l'ecran. */
+  .mcard:not([data-t="a"]) .m-top-row { flex-wrap:wrap; }
+  .mcard:not([data-t="a"]) .m-tg { flex:1 0 auto; }
 }
 .m-empty   { font-size:var(--fs-xs);color:var(--grey-d);font-style:italic;padding:4px 0; }
 .mcard     { background:var(--c-surface);border-radius:var(--r-md);border:1px solid var(--grey);box-shadow:var(--shadow-1);display:flex;align-items:stretch;min-height:64px;transition:opacity .15s,transform .15s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none; }
@@ -1632,13 +1652,28 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .sp{background:var(--c-meal-breakfast)}.sd{background:var(--c-meal-lunch)}.sg2{background:var(--c-meal-snack)}.sn{background:var(--orange)}.sa{background:var(--grey-d)}
 .m-bd      { flex:1;padding:7px 8px 7px 10px;display:flex;flex-direction:column;justify-content:center;min-width:0; }
 .m-top-row { display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:3px; }
-.m-tg      { font-size:var(--fs-xs);font-weight:var(--fw-heavy);text-transform:uppercase;letter-spacing:.07em;flex:1;min-width:0; }
-.m-port    { font-weight:var(--fw-bold);color:var(--grey-d);text-transform:none;letter-spacing:.02em;margin-left:6px; }
+.m-tg      { font-size:var(--fs-xs);font-weight:var(--fw-heavy);text-transform:uppercase;letter-spacing:.03em;flex:1;min-width:0; }
+.m-port    { font-weight:var(--fw-bold);color:var(--grey-d);text-transform:none;letter-spacing:.02em;margin-left:4px;white-space:nowrap; }
 .tp{color:var(--c-meal-breakfast-text)}.td{color:var(--c-meal-lunch-text)}.tg2{color:var(--c-meal-snack)}.tn{color:var(--c-text)}.ta{color:var(--grey-d)}
 .m-nm      { font-size:var(--fs-sm);font-weight:var(--fw-heavy);color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
 .m-nt      { font-size:var(--fs-xs);color:var(--grey-d);margin-top:1px; }
-.m-bts     { display:flex;flex-direction:row;align-items:center;gap:3px;flex-shrink:0; }
-.m-bt      { --btn-round-size: 24px; font-size: var(--fs-xs); }
+.m-bts     { --m-bts-gap:6px; display:flex;flex-direction:row;align-items:center;gap:var(--m-bts-gap);flex-shrink:0; }
+.m-bt      { --btn-round-size: 24px; font-size: var(--fs-xs); position:relative; }
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 600px) {
+  .mcard:not([data-t="a"]) .m-bts { --m-bts-gap:3px; }
+}
+/* Zones d'appui agrandies sans grossir le dessin (BL-318) : chaque calque
+   s'arrete a mi-chemin du voisin, donc aucun ne vole l'appui d'un autre. */
+.m-bt::after, .m-dadd::after, .rcard-more::after, .qty-btn::after, .ev3-row-del::after, .ev3-type-btn::after,
+.ev3-tag::after { content:''; position:absolute; }
+.m-bt::after         { inset:-10px calc(var(--m-bts-gap) / -2); }
+.m-dadd::after       { inset:-10px; }
+.rcard-more::after   { inset:-8px; }
+.ev3-row-del::after  { inset:-11px; }
+.ev3-type-btn::after { inset:-10px -3px; }
+.ev3-tag::after      { inset:-4px; }
+/* Jamais vers le HAUT : la barre de niveau est juste au-dessus (BL-190). */
+.qty-btn::after      { inset:0 -4px -6px; }
 /* « Ajouter aux courses » reste teinte : c'est l'action principale de la carte. */
 .m-bt-cart { background: var(--c-primary-soft); border-color: var(--c-primary-soft); color: var(--c-primary); }
 .m-bar     { height:3px;background:var(--orange);border-radius:var(--r-pill);margin:1px 0;pointer-events:none; }
@@ -2587,6 +2622,16 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .bk-radio input { margin-top: 3px; flex-shrink: 0; }
 .bk-radio .t { font-size:var(--fs-sm); font-weight:var(--fw-bold); }
 .bk-radio .s { font-size:var(--fs-xs); color: var(--text2); display: block; margin-top: 2px; line-height: 1.35; }
+/* Section repliee de la page Sauvegarde (BL-336). */
+.bk-maint summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); margin: calc(-1 * var(--sp-2)) 0; font-weight: var(--fw-heavy); font-size: var(--fs-md); cursor: pointer; list-style: none; }
+.bk-maint summary::-webkit-details-marker { display: none; }
+.bk-maint[open] summary { margin-bottom: 0; }
+.bk-fleche { margin-left: auto; transition: transform .15s; }
+.bk-maint[open] .bk-fleche { transform: rotate(180deg); }
+.bk-outil { border-top: 1px solid var(--c-border); padding: var(--sp-4) 0; }
+.bk-outil:last-child { padding-bottom: 0; }
+.bk-fait { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text); }
+.bk-fait .icon { color: var(--c-success); }
 .bk-sep { height: 1px; background: var(--grey-l); margin: 12px 0; }
 .bk-result { font-size:var(--fs-sm); background: var(--orange-l); color: var(--c-text); border-radius:var(--r-md); padding: 10px 12px; margin-top: 12px; line-height: 1.4; }
 /* ── Page Rayons ── */
@@ -2830,6 +2875,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <button class="tag-header-btn" id="tag-selectBtn" onclick="tagToggleSelectMode()">Sélectionner</button>
     </div>
     <div class="header-icon" id="stock-sf-header-btn" style="display:grid" onclick="stockSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
+    <div class="header-icon" id="rv-sf-header-btn" style="display:none" onclick="rvSfOpen()" role="button" aria-label="Trier et filtrer"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
     <div class="header-icon" id="ing-sf-header-btn" style="display:none" onclick="ingSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
     <!-- Mode courses (ecran allume) : toujours visible sur la page Courses,
          un appui l'allume ou l'eteint (BL-347). -->
@@ -2914,12 +2960,10 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <!-- ══ PAGE RECETTES ═══════════════════════════════════════════════════ -->
     <div id="page-recettes" class="page" style="background:var(--grey-l)">
 
-      <div class="rv-tagbar">
-        <input id="rv-tag-search" class="rv-tag-search" type="search" placeholder="Tag…" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"
-               oninput="rvTagSearch(this.value)" aria-label="Rechercher un tag">
-        <div id="rv-chips" class="chips">
-          <div class="chip on" onclick="setFilter(this)">Tout</div>
-        </div>
+      <!-- Raccourcis ; le tri et tous les filtres sont dans la feuille
+           « Trier & Filtrer » de l'en-tete, comme sur Stock (BL-341). -->
+      <div id="rv-chips" class="chips">
+        <div class="chip on" onclick="setFilter(this)">Tout</div>
       </div>
 
       <div class="sec-head">
@@ -3062,48 +3106,40 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <div id="bk-result" style="display:none" class="bk-result"></div>
         </div>
 
-        <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-merge"></use></svg> Unités des recettes</div>
-          <div class="bk-desc">Les recettes importées apportent leur propre écriture des unités
-            (« c.à.soupe », « cuillère à soupe », « tbsp »…). Cette liste montre ce qui est écrit
-            dans vos recettes et ce que ça deviendrait. <strong>Rien n'est modifié tant que vous
-            n'appuyez pas sur le bouton</strong> — et téléchargez d'abord une sauvegarde ci-dessus.</div>
-          <button class="btn btn--secondary btn--block" onclick="unVoir()">Voir mes unités</button>
-          <div id="un-liste" class="bk-file-summary" style="display:none"></div>
-          <button class="btn btn--primary btn--block" id="un-appliquer" style="display:none;margin-top:8px" onclick="unAppliquer()">Harmoniser</button>
-        </div>
-
-        <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg> Dates du menu</div>
-          <div class="bk-desc">Jusqu'à la v0.10.318, un repas planifié était enregistré avec
-            <strong>un jour de retard</strong> (vous planifiez le jeudi, la base écrivait mercredi).
-            À l'écran ça ne se voyait pas, mais la date était fausse. Le calcul est corrigé ;
-            cette reprise recale les repas déjà enregistrés pour qu'ils restent au bon jour.
-            <strong>À ne lancer qu'une seule fois</strong>, et téléchargez d'abord une sauvegarde ci-dessus.</div>
-          <button class="btn btn--secondary btn--block" onclick="mdVoir()">Vérifier mes dates</button>
-          <div id="md-liste" class="bk-file-summary" style="display:none"></div>
-          <button class="btn btn--primary btn--block" id="md-appliquer" style="display:none;margin-top:8px" onclick="mdAppliquer()">Recaler d'un jour</button>
-        </div>
-
-        <div class="bk-card" id="sw-card" style="display:none">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Cache hors-ligne</div>
-          <div class="bk-desc">Les photos déjà vues s'affichent sans réseau, ce qui rend la
-            deuxième ouverture beaucoup plus rapide en 4G. Le reste (vos données, la page)
-            passe toujours par le réseau quand il répond. <strong>Si l'application se comporte
-            bizarrement après une mise à jour</strong>, désactivez-le : tout repart du réseau.</div>
-          <button class="btn btn--secondary btn--block" onclick="swDesactiver()">Désactiver le cache hors-ligne</button>
-        </div>
-
-        <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"></use></svg> Photos déjà enregistrées</div>
-          <div class="bk-desc">Les photos ajoutées avant la mise à jour sont restées à leur taille
-            d'origine. Les réduire allège l'application sur réseau faible et crée au passage la
-            petite version utilisée dans les listes. <strong>Rien n'est modifié tant que vous
-            n'appuyez pas sur le bouton</strong> — et téléchargez d'abord une sauvegarde ci-dessus.</div>
-          <button class="btn btn--secondary btn--block" onclick="phVoir()">Voir mes photos</button>
-          <div id="ph-liste" class="bk-file-summary" style="display:none"></div>
-          <button class="btn btn--primary btn--block" id="ph-appliquer" style="display:none;margin-top:8px" onclick="phAppliquer()">Réduire</button>
-        </div>
+        <!-- Outils ponctuels, replies : on n'en a presque jamais besoin (BL-336). -->
+        <details class="bk-card bk-maint" id="bk-maint" ontoggle="if(this.open)bkMaintEtat()">
+          <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg> Maintenance <svg class="icon bk-fleche" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="bk-desc">Des corrections à faire une fois. Téléchargez une sauvegarde avant.</div>
+          <div class="bk-outil">
+            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-merge"></use></svg> Unités des recettes</div>
+            <div class="bk-desc">Écrit chaque unité d’une seule façon : « cuillère à soupe » devient « c.à.s ».</div>
+            <div class="bk-fait" id="un-fait" style="display:none"></div>
+            <button class="btn btn--secondary btn--block" id="un-voir" onclick="unVoir()">Voir mes unités</button>
+            <div id="un-liste" class="bk-file-summary" style="display:none"></div>
+            <button class="btn btn--primary btn--block" id="un-appliquer" style="display:none;margin-top:8px" onclick="unAppliquer()">Harmoniser</button>
+          </div>
+          <div class="bk-outil">
+            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg> Dates du menu</div>
+            <div class="bk-desc">Les anciens repas étaient enregistrés un jour trop tôt. Les remet au bon jour.</div>
+            <div class="bk-fait" id="md-fait" style="display:none"></div>
+            <button class="btn btn--secondary btn--block" id="md-voir" onclick="mdVoir()">Vérifier mes dates</button>
+            <div id="md-liste" class="bk-file-summary" style="display:none"></div>
+            <button class="btn btn--primary btn--block" id="md-appliquer" style="display:none;margin-top:8px" onclick="mdAppliquer()">Recaler d'un jour</button>
+          </div>
+          <div class="bk-outil">
+            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"></use></svg> Anciennes photos</div>
+            <div class="bk-desc">Les réduit, pour que l’application s’ouvre plus vite.</div>
+            <div class="bk-fait" id="ph-fait" style="display:none"></div>
+            <button class="btn btn--secondary btn--block" id="ph-voir" onclick="phVoir()">Voir mes photos</button>
+            <div id="ph-liste" class="bk-file-summary" style="display:none"></div>
+            <button class="btn btn--primary btn--block" id="ph-appliquer" style="display:none;margin-top:8px" onclick="phAppliquer()">Réduire</button>
+          </div>
+          <div class="bk-outil" id="sw-card" style="display:none">
+            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Cache hors-ligne</div>
+            <div class="bk-desc">À désactiver si l’application se comporte bizarrement après une mise à jour.</div>
+            <button class="btn btn--secondary btn--block" onclick="swDesactiver()">Désactiver le cache</button>
+          </div>
+        </details>
 
       </div>
     </div>
@@ -3213,7 +3249,8 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="ctx-item" onclick="copyDetailJson()"><span><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg></span> Copier le JSON</div>
       <div class="ctx-item" onclick="exportDetailJson()"><span><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></span> Exporter (.json)</div>
     </div>
-    <div class="p-scroll" id="detail-body"></div>
+    <div class="p-scroll" id="detail-body" onscroll="rvBulleFermer()"></div>
+    <div class="d-bulle" id="d-bulle" role="status"></div>
     <button class="ev3-save-fab" onclick="openEdit(_currentId)" aria-label="Modifier" title="Modifier"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-edit"></use></svg></button>
   </div>
 
@@ -3259,6 +3296,13 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="ev3-meta">
         <input class="ev3-nom-input" id="e-nom" placeholder="Nom de la recette…">
         <div class="ev3-tags-row" id="ev3-tags-row"></div>
+        <div class="ev3-tag-add" id="ev3-tag-add">
+          <input class="ev3-tag-input" id="ev3-tag-input" placeholder="Chercher ou créer un tag…" aria-label="Chercher ou créer un tag"
+                 oninput="ev3TagListe()" onkeydown="if(event.key==='Enter'){event.preventDefault();ev3TagValider()}">
+          <!-- mousedown annule : la liste ne doit pas voler le focus au champ,
+               sinon le clavier se ferme a chaque tag choisi. -->
+          <div class="ev3-tag-list" id="ev3-tag-list" onmousedown="event.preventDefault()"></div>
+        </div>
         <div class="ev3-infos">
           <div class="ev3-info-block">
             <span class="ev3-info-icon"><svg class="icon" aria-hidden="true"><use href="#i-portions"></use></svg></span>
@@ -3484,6 +3528,67 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
     </button>
     <button class="stock-sf-fab-apply" onclick="stockSfApply()" title="Appliquer" aria-label="Appliquer">
+      <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+    </button>
+  </div>
+
+  <!-- RECETTES TRI/FILTRE (meme feuille que Stock et Ingredients, BL-341) -->
+  <div class="stock-sf-overlay" id="rv-sf-overlay" data-voile onclick="rvSfClose()"></div>
+  <div class="stock-sf-sheet" id="rv-sf-sheet" data-feuille="rv-sf-overlay">
+    <div class="stock-sf-scrollable">
+      <div class="sheet-handle"></div>
+      <div class="stock-sf-header">
+        <div class="stock-sf-title">Trier &amp; Filtrer</div>
+        <button class="stock-sf-close" onclick="rvSfClose()" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="stock-sf-tabs">
+        <div class="stock-sf-tab active" id="rv-sf-tab-sort" onclick="rvSfSwitchTab('sort')">Trier</div>
+        <div class="stock-sf-tab" id="rv-sf-tab-filter" onclick="rvSfSwitchTab('filter')">Filtrer <span id="rv-sf-filter-badge" style="display:none" class="stock-sf-badge">0</span></div>
+      </div>
+      <div class="stock-sf-pane active" id="rv-sf-pane-sort">
+        <div class="stock-sf-section">
+          <div class="stock-sf-label">Trier par</div>
+          <div class="stock-sf-options">
+            <div class="stock-sf-opt" data-rvsort="modif" onclick="rvSfPickSort('modif')">Dernière modification</div>
+            <div class="stock-sf-opt" data-rvsort="ajout" onclick="rvSfPickSort('ajout')">Date d'ajout</div>
+            <div class="stock-sf-opt" data-rvsort="cuisinee" onclick="rvSfPickSort('cuisinee')">Fois cuisinée</div>
+            <div class="stock-sf-opt" data-rvsort="nom" onclick="rvSfPickSort('nom')">Nom (A-Z)</div>
+          </div>
+        </div>
+        <div class="stock-sf-section">
+          <div class="stock-sf-label">Ordre</div>
+          <div class="stock-sf-options">
+            <div class="stock-sf-opt" data-rvorder="asc" onclick="rvSfPickOrder('asc')">Croissant</div>
+            <div class="stock-sf-opt" data-rvorder="desc" onclick="rvSfPickOrder('desc')">Décroissant</div>
+          </div>
+        </div>
+      </div>
+      <div class="stock-sf-pane" id="rv-sf-pane-filter">
+        <div class="stock-sf-section">
+          <div class="stock-sf-label">Afficher seulement</div>
+          <div class="stock-sf-options">
+            <div class="stock-sf-opt" data-rvetat="favori" onclick="rvSfToggleEtat('favori')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fav"></use></svg> Favoris</div>
+            <div class="stock-sf-opt" data-rvetat="jamais" onclick="rvSfToggleEtat('jamais')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-new"></use></svg> Jamais cuisinées</div>
+          </div>
+        </div>
+        <div class="stock-sf-section">
+          <div class="stock-sf-label">Tags</div>
+          <input id="rv-tag-search" class="rv-tag-search" type="search" placeholder="Chercher un tag…" oninput="rvTagSearch(this.value)" aria-label="Rechercher un tag">
+          <div class="stock-sf-options" id="rv-sf-f-tags"></div>
+        </div>
+        <div class="stock-sf-section" id="rv-sf-mode">
+          <div class="stock-sf-label">Avec plusieurs tags</div>
+          <div class="stock-sf-options">
+            <div class="stock-sf-opt" data-rvmode="all" onclick="rvSfPickMode('all')">Tous ces tags</div>
+            <div class="stock-sf-opt" data-rvmode="any" onclick="rvSfPickMode('any')">Un de ces tags</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="stock-sf-fab-reset" onclick="rvSfReset()" title="Réinitialiser" aria-label="Réinitialiser">
+      <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
+    </button>
+    <button class="stock-sf-fab-apply" onclick="rvSfClose()" title="Appliquer" aria-label="Appliquer">
       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
     </button>
   </div>
@@ -6453,7 +6558,7 @@ const PAGE_RANGEMENT = {
   // Le mode courses ne survit pas au depart de la page : l'ecran doit se
   // remettre en veille normalement (BL-235).
   courses:  () => { clExitSelMode(); clHideSuggestions(); clVeilleOff(true); },
-  recettes: () => rvFabDialClose(),
+  recettes: () => { rvFabDialClose(); if (_rvSfOuverte()) rvSfClose(); },
   menu:     () => { if (_mSelMode) mSelExit(); mHideHdmenu(); mBandeFermer(); },
   tags:     () => { _tagExitSelectMode(); tagCloseMergeSheet(); },
   backup:   () => _bkReset(),
@@ -6748,6 +6853,8 @@ function switchPage(tab, page, title) {
   // Bouton tri/filtre stock (partagé avec la page Gestion des produits)
   const sfHdrBtn = document.getElementById('stock-sf-header-btn');
   if (sfHdrBtn) sfHdrBtn.style.display = (page === 'stock' || page === 'produits') ? 'grid' : 'none';
+  const rvSfBtn = document.getElementById('rv-sf-header-btn');
+  if (rvSfBtn) rvSfBtn.style.display = page === 'recettes' ? 'grid' : 'none';
   // fab-search stock (partagé avec la page Gestion des produits)
   const stFs = document.getElementById('st-fab-search');
   if (stFs) {
@@ -8250,6 +8357,8 @@ function clItemHTML(item) {
   const introPill = intro
     ? `<span class="cl-intro-pill">Introuvable${item.introuvableChez ? ` <span class="cl-intro-chez">chez ${_escTexte(item.introuvableChez)}</span>` : ''}</span>`
     : '';
+  // « manuel » n'apprenait rien (BL-319) : seule une vraie origine s'affiche.
+  const origine = introPill || (item.origin && item.origin !== 'manuel' ? _escTexte(item.origin) : '');
   return `<div class="cl-item${item.done?' done':''}${intro?' intro':''}${isSel?' sel-checked':''}" id="cli-${item.id}" ${_clSelMode?`onclick="clToggleSel('${item.id}')"`:''}>
     ${_clSelMode
       ? `<div class="cl-sel-chk${isSel?' on':''}" onclick="clToggleSel('${item.id}')">${isSel?ico('check','icon-sm'):''}</div>`
@@ -8258,7 +8367,7 @@ function clItemHTML(item) {
     <div class="cl-emoji">${icoContent}</div>
     <div class="cl-body">
       <div class="cl-name">${_escTexte(item.n)}</div>
-      <div class="cl-origin">${introPill || _escTexte(item.origin||'manuel')}</div>
+      ${origine ? `<div class="cl-origin">${origine}</div>` : ''}
     </div>
     <div class="cl-actions">
       ${badge}
@@ -9155,7 +9264,7 @@ async function swDesactiver() {
     }
     showToast('Cache hors-ligne désactivé, rechargement…', 'ok');
     setTimeout(() => location.reload(), 900);
-  } catch (e) { showToast('Erreur : ' + e.message, 'err'); }
+  } catch (_) { showToast('Le cache n\'a pas pu être désactivé', 'error'); }
 }
 
 // ── Photos déjà enregistrées (BL-221) ───────────────────────────
@@ -9166,14 +9275,39 @@ let _phInv = null;
 
 function _phKo(o) { return (o / 1024).toFixed(0) + ' Ko'; }
 
+// ── Maintenance : un outil deja passe affiche « Fait » et perd son bouton ──
+const _LECTURE_KO = 'Lecture impossible : le serveur ne répond pas. Réessayez dans un instant.';
+function _bkFait(p, texte) {
+  const fait = document.getElementById(p + '-fait');
+  fait.innerHTML = texte ? ico('check', 'icon-sm') + ' <span></span>' : '';
+  if (texte) fait.lastElementChild.textContent = texte;
+  fait.style.display = texte ? '' : 'none';
+  document.getElementById(p + '-voir').style.display = texte ? 'none' : '';
+  if (texte) ['-liste', '-appliquer'].forEach(s => { document.getElementById(p + s).style.display = 'none'; });
+}
+// Une photo sans petite version n'est pas encore passee par l'outil.
+function _phRestantes(inv) { return (inv.aTraiter || []).filter(p => !p.vignette); }
+// Un outil dont l'etat ne se lit pas garde simplement son bouton.
+async function bkMaintEtat() {
+  const lire = (url, fn) => _lireApi(url).then(fn).catch(() => {});
+  await Promise.all([
+    lire('/api/unites/inventaire', l => {
+      const inconnues = l.filter(x => !x.connue).length;
+      _bkFait('un', l.some(x => x.change) ? '' : 'Fait' + (inconnues ? ` (${inconnues} unité${inconnues > 1 ? 's' : ''} inconnue${inconnues > 1 ? 's' : ''}, non modifiée${inconnues > 1 ? 's' : ''})` : ''));
+    }),
+    lire('/api/menu/inventaire-dates', d => _bkFait('md', d.deja_fait
+      ? 'Fait le ' + new Date(d.deja_fait + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '')),
+    lire('/api/photos/inventaire', i => _bkFait('ph', _phRestantes(i).length ? '' : 'Fait')),
+  ]);
+}
+
 async function phVoir() {
   const div = document.getElementById('ph-liste');
   const btn = document.getElementById('ph-appliquer');
   div.style.display = 'block';
   div.textContent = 'Lecture…';
   try {
-    _phInv = await (await fetch('/api/photos/inventaire')).json();
-    if (_phInv.error) throw new Error(_phInv.error);
+    _phInv = await _lireApi('/api/photos/inventaire');
     if (!_phInv.fichiers) { div.textContent = 'Aucune photo enregistrée.'; btn.style.display = 'none'; return; }
     let h = '<div style="font-weight:800;margin-bottom:6px">' + _phInv.fichiers + ' photo(s), ' +
             (_phInv.octets / 1048576).toFixed(1) + ' Mo au total</div>';
@@ -9186,17 +9320,17 @@ async function phVoir() {
     h += _phInv.plusLourdes.map(p => '<div>' + _phKo(p.octets) + ' — ' + _escTexte(p.nom) +
          (p.vignette ? '' : ' <span style="color:var(--c-warning)">(sans petite version)</span>') + '</div>').join('');
     div.innerHTML = h;
-    const n = (_phInv.aTraiter || []).length;
+    const n = _phRestantes(_phInv).length;
     btn.style.display = n ? '' : 'none';
     btn.textContent = 'Réduire ' + n + ' photo(s)';
-  } catch (e) { div.textContent = 'Erreur de lecture : ' + e.message; }
+  } catch (e) { div.textContent = _LECTURE_KO; }
 }
 
 async function phAppliquer() {
   if (!_phInv) return;
   const div = document.getElementById('ph-liste');
   const btn = document.getElementById('ph-appliquer');
-  const liste = _phInv.aTraiter || [];
+  const liste = _phRestantes(_phInv);
   btn.disabled = true;
   let faites = 0, gagne = 0, rates = 0;
   for (let i = 0; i < liste.length; i++) {
@@ -9229,6 +9363,7 @@ async function phAppliquer() {
             (rates ? ' — ' + rates + ' ignorée(s)' : ''), rates ? 'warn' : 'ok');
   btn.disabled = false;
   await phVoir();
+  await bkMaintEtat();
 }
 
 // Le fetch de l'app est enveloppé pour réduire les photos à l'envoi ; ici on
@@ -9253,13 +9388,8 @@ async function mdVoir() {
   boite.textContent = 'Lecture\u2026';
   bouton.style.display = 'none';
   try {
-    const d = await fetch('/api/menu/inventaire-dates').then(r => r.json());
-    if (d.error) throw new Error(d.error);
-    if (d.deja_fait) {
-      boite.innerHTML = '<strong>D\u00e9j\u00e0 fait le ' + _escTexte(d.deja_fait) + '.</strong><br>'
-        + 'Rien \u00e0 refaire : les dates sont \u00e0 jour.';
-      return;
-    }
+    const d = await _lireApi('/api/menu/inventaire-dates');
+    if (d.deja_fait) { await bkMaintEtat(); return; }
     if (!d.total) { boite.textContent = 'Aucun repas planifi\u00e9 : rien \u00e0 recaler.'; return; }
     let h = '<strong>' + d.total + ' repas</strong> sur ' + d.jours + ' jour(s), du '
           + _escTexte(d.premier) + ' au ' + _escTexte(d.dernier) + '.<br>'
@@ -9270,7 +9400,7 @@ async function mdVoir() {
     if (d.illisibles?.length) h += '<br>Ignor\u00e9es (date illisible) : ' + d.illisibles.length;
     boite.innerHTML = h;
     bouton.style.display = '';
-  } catch (e) { boite.textContent = 'Erreur : ' + e.message; }
+  } catch (e) { boite.textContent = _LECTURE_KO; }
 }
 
 async function mdAppliquer() {
@@ -9279,16 +9409,14 @@ async function mdAppliquer() {
   bouton.disabled = true;
   boite.textContent = 'Recalage\u2026';
   try {
-    const r = await fetch('/api/menu/recaler-dates', { method: 'POST' });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'erreur');
+    const d = await _ecrireApi('/api/menu/recaler-dates', 'POST');
     showToast(d.corrigees + ' repas recal\u00e9s', 'ok');
     bouton.style.display = 'none';
     await mdVoir();
     if (typeof _mLoad === 'function') { try { await _mLoad(); } catch (_) {} }
   } catch (e) {
-    boite.textContent = 'Erreur : ' + e.message;
-    showToast('Erreur : ' + e.message, 'error');
+    boite.textContent = 'Dates non recalées : ' + e.message + '.';
+    _echec('Dates non recalées', e);
   } finally { bouton.disabled = false; }
 }
 
@@ -9298,7 +9426,7 @@ async function unVoir() {
   div.style.display = 'block';
   div.textContent = 'Lecture…';
   try {
-    const l = await (await fetch('/api/unites/inventaire')).json();
+    const l = await _lireApi('/api/unites/inventaire');
     if (!l.length) { div.textContent = 'Aucune unité utilisée dans vos recettes.'; btn.style.display = 'none'; return; }
     const aChanger = l.filter(x => x.change);
     const inconnues = l.filter(x => !x.connue);
@@ -9313,18 +9441,18 @@ async function unVoir() {
     div.innerHTML = html;
     btn.style.display = aChanger.length ? '' : 'none';
     btn.textContent = aChanger.length ? ('Harmoniser ' + aChanger.reduce((t, x) => t + x.n, 0) + ' ligne(s)') : 'Harmoniser';
-  } catch (e) { div.textContent = 'Erreur de lecture : ' + e.message; }
+  } catch (e) { div.textContent = _LECTURE_KO; }
 }
 
 async function unAppliquer() {
   const btn = document.getElementById('un-appliquer');
   btn.disabled = true;
   try {
-    const r = await (await fetch('/api/unites/normaliser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
-    if (r.error) throw new Error(r.error);
+    const r = await _ecrireApi('/api/unites/normaliser', 'POST', {});
     showToast(r.corrigees + ' ligne(s) harmonisée(s)', 'ok');
     await unVoir();
-  } catch (e) { showToast('Erreur : ' + e.message, 'err'); }
+    await bkMaintEtat();
+  } catch (e) { _echec('Unités non modifiées', e); }
   btn.disabled = false;
 }
 
@@ -9914,6 +10042,11 @@ let _eSteps    = [];
 let _filterTags = new Set();
 let _filterMode = 'all';
 let _tagSearch  = '';
+// Tri et filtres de la feuille « Trier & Filtrer » (BL-341). `modif` est l'ordre
+// que renvoie le serveur, donc celui d'avant.
+let _rvSort = 'modif', _rvOrder = 'desc', _rvSfTab = 'sort';
+let _rvFEtat = new Set();             // 'favori', 'jamais'
+const RV_ETATS = { favori: 'Favoris', jamais: 'Jamais cuisinées' };
 let _chipsSig   = ''; // selection au dernier rendu des pastilles (voir renderChips)
 let _searchOpen= false;
 
@@ -9969,14 +10102,12 @@ function renderChips() {
   const el = document.getElementById('rv-chips');
   if (!el) return;
   const scroll = el.scrollLeft;
-  const q = norm(_tagSearch.trim());
-  // Les tags coches passent toujours en tete, recherche ou non : dans une longue
-  // rangee, un tag coche loin a droite restait hors de vue et la liste semblait
-  // filtree sans raison. En recherche, ils restent aussi affiches meme s'ils ne
-  // correspondent pas, sinon impossible de les decocher sans effacer la recherche.
+  // Les tags coches passent toujours en tete : dans une longue rangee, un tag
+  // coche loin a droite restait hors de vue et la liste semblait filtree sans
+  // raison.
   const visibles = [
     ..._allTags.filter(t => _filterTags.has(t.nom)),
-    ..._allTags.filter(t => !_filterTags.has(t.nom) && (!q || norm(t.nom).includes(q))),
+    ..._allTags.filter(t => !_filterTags.has(t.nom)),
   ];
   // Le nom passe par un data-attribut plutot que dans le onclick : un tag avec
   // une apostrophe (« l'ete ») cassait l'ancien setFilter(this,'...').
@@ -9985,14 +10116,14 @@ function renderChips() {
     ? `<div class="chip chip-mode" onclick="rvTagModeToggle()" title="Changer la règle de combinaison">${_filterMode === 'all' ? 'Tous ces tags' : 'Un de ces tags'} ${ico('swap','icon-sm')}</div>`
     : '';
   el.innerHTML =
-    `<div class="chip${_filterTags.size ? '' : ' on'}" onclick="setFilter(this)">Tout</div>` +
+    `<div class="chip${_filterTags.size || _rvFEtat.size ? '' : ' on'}" onclick="setFilter(this)">Tout</div>` +
+    [..._rvFEtat].map(e => `<div class="chip on" onclick="rvEtatRetirer('${e}')">${RV_ETATS[e]}</div>`).join('') +
     mode +
-    visibles.map(chip).join('') +
-    (q && !visibles.some(t => norm(t.nom).includes(q)) ? `<div class="chip static">Aucun tag</div>` : '');
+    visibles.map(chip).join('');
   // Selection modifiee : on revient au debut pour la montrer. Sinon (simple
   // re-rendu) la rangee garde sa position.
-  const sig = [..._filterTags].sort().join('');
-  el.scrollLeft = (q || sig !== _chipsSig) ? 0 : scroll;
+  const sig = [..._rvFEtat, ..._filterTags].sort().join('');
+  el.scrollLeft = sig !== _chipsSig ? 0 : scroll;
   _chipsSig = sig;
 }
 function save() { /* données sauvegardées via API */ }
@@ -10251,6 +10382,7 @@ function _rvNormMap(s) {
     let pieces;
     if (ch === 'œ') pieces = ['o', 'e'];
     else if (ch === 'æ') pieces = ['a', 'e'];
+    else if (ch === '’' || ch === '‘') pieces = ["'"]; // apostrophe du clavier de téléphone
     else pieces = [...ch.normalize('NFD').replace(/[̀-ͯ]/g, '')];
     for (const p of pieces) { out += p; map.push(i); }
   }
@@ -10260,7 +10392,8 @@ function _rvEscHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/
 // candidates : [{ name, key }] — name = forme à chercher (singulier ou pluriel), key = valeur
 // retournée dans matchedNames (le nom "canonique" de l'ingrédient, pour regrouper singulier/pluriel
 // sur une seule vignette).
-function _rvStepHighlight(text, candidates) {
+// `attrs(key)` (facultatif) : attributs a poser sur le nom en gras.
+function _rvStepHighlight(text, candidates, attrs) {
   text = String(text || '');
   if (!text || !candidates || !candidates.length) return { html: _rvEscHtml(text), matchedNames: [] };
   const { norm: normText, map } = _rvNormMap(text);
@@ -10277,7 +10410,7 @@ function _rvStepHighlight(text, candidates) {
     while ((m = re.exec(normText))) {
       const oStart = map[m.index], oEnd = map[m.index + m[0].length - 1] + 1;
       if (ranges.some(r => oStart < r.end && oEnd > r.start)) continue; // chevauchement : on garde le premier match trouvé
-      ranges.push({ start: oStart, end: oEnd });
+      ranges.push({ start: oStart, end: oEnd, key: c.key });
       matchedNames.add(c.key);
     }
   }
@@ -10285,7 +10418,7 @@ function _rvStepHighlight(text, candidates) {
   let html = '', cursor = 0;
   for (const r of ranges) {
     html += _rvEscHtml(text.slice(cursor, r.start));
-    html += '<strong>' + _rvEscHtml(text.slice(r.start, r.end)) + '</strong>';
+    html += '<strong' + (attrs ? attrs(r.key) : '') + '>' + _rvEscHtml(text.slice(r.start, r.end)) + '</strong>';
     cursor = r.end;
   }
   html += _rvEscHtml(text.slice(cursor));
@@ -10301,6 +10434,80 @@ function _rvStepThumb(name, iconMap) {
 }
 
 // ── LISTE ─────────────────────────────────────────────────────────────────────
+// A egalite (deux recettes cuisinees 3 fois), ordre alphabetique ; une date
+// inconnue passe toujours en dernier.
+function _rvTrier(liste) {
+  const sens = _rvOrder === 'asc' ? 1 : -1;
+  const parNom = (a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' });
+  const cle = { modif: 'updated_at', ajout: 'created_at' }[_rvSort];
+  liste.sort((a, b) => {
+    if (_rvSort === 'nom') return sens * parNom(a, b);
+    if (_rvSort === 'cuisinee') return sens * ((a.nb_cuisinee || 0) - (b.nb_cuisinee || 0)) || parNom(a, b);
+    const x = a[cle] || '', y = b[cle] || '';
+    if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1) || parNom(a, b);
+    return x === y ? parNom(a, b) : sens * (x < y ? -1 : 1);
+  });
+}
+// Ce sur quoi on trie se lit sur la carte.
+function _rvInfoTri(r) {
+  if (_rvSort === 'cuisinee') return r.nb_cuisinee ? `Cuisinée ${r.nb_cuisinee} fois` : 'Jamais cuisinée';
+  if (_rvSort !== 'ajout' || !r.created_at) return '';
+  // SQLite ecrit en UTC : on le dit, sinon la date bascule d'un jour le soir.
+  const d = new Date(r.created_at.replace(' ', 'T') + 'Z');
+  return isNaN(d) ? '' : 'Ajoutée le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// ── Feuille « Trier & Filtrer » ──────────────────────────────────────────────
+function _rvSfOuverte() { return document.getElementById('rv-sf-sheet').classList.contains('open'); }
+function _rvSfMaj() {
+  const actif = (attr, vrai) => document.querySelectorAll(`#rv-sf-sheet [data-${attr}]`)
+    .forEach(o => o.classList.toggle('active', vrai(o.dataset[attr])));
+  actif('rvsort', v => v === _rvSort);
+  actif('rvorder', v => v === _rvOrder);
+  actif('rvetat', v => _rvFEtat.has(v));
+  actif('rvmode', v => v === _filterMode);
+  document.getElementById('rv-sf-mode').style.display = _filterTags.size >= 2 ? '' : 'none';
+  const q = norm(_tagSearch.trim());
+  const tags = _allTags.filter(t => _filterTags.has(t.nom) || !q || norm(t.nom).includes(q));
+  document.getElementById('rv-sf-f-tags').innerHTML = tags.length
+    ? tags.map(t => `<div class="stock-sf-opt${_filterTags.has(t.nom) ? ' active' : ''}" data-tag="${ev3Esc(t.nom)}" onclick="rvSfToggleTag(this)">${ev3Esc(t.nom)}</div>`).join('')
+    : `<div class="chip static">Aucun tag</div>`;
+  const n = _filterTags.size + _rvFEtat.size;
+  const badge = document.getElementById('rv-sf-filter-badge');
+  badge.textContent = n; badge.style.display = n ? 'inline-flex' : 'none';
+  document.getElementById('rv-sf-header-btn').style.opacity = n || _rvSort !== 'modif' || _rvOrder !== 'desc' ? '1' : '0.7';
+}
+function rvSfOpen() {
+  rvTagSearch('', true);
+  rvSfSwitchTab(_rvSfTab);
+  document.getElementById('rv-sf-overlay').classList.add('open');
+  document.getElementById('rv-sf-sheet').classList.add('open');
+}
+// Fermer applique : ce qui est coche dans la feuille est ce que montre la liste.
+function rvSfClose() {
+  document.getElementById('rv-sf-overlay').classList.remove('open');
+  document.getElementById('rv-sf-sheet').classList.remove('open');
+  renderChips(); renderList(); _rvSfMaj();
+}
+function rvSfSwitchTab(tab) {
+  _rvSfTab = tab;
+  ['sort', 'filter'].forEach(t => {
+    document.getElementById('rv-sf-tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('rv-sf-pane-' + t).classList.toggle('active', t === tab);
+  });
+}
+function rvSfPickSort(v)   { _rvSort = v; _rvOrder = v === 'nom' ? 'asc' : 'desc'; _rvSfMaj(); }
+function rvSfPickOrder(v)  { _rvOrder = v; _rvSfMaj(); }
+function rvSfPickMode(v)   { _filterMode = v; _rvSfMaj(); }
+function rvSfToggleEtat(v) { _rvFEtat.has(v) ? _rvFEtat.delete(v) : _rvFEtat.add(v); _rvSfMaj(); }
+function rvSfToggleTag(el) { const t = el.dataset.tag; _filterTags.has(t) ? _filterTags.delete(t) : _filterTags.add(t); _rvSfMaj(); }
+function rvEtatRetirer(v)  { _rvFEtat.delete(v); renderChips(); renderList(); _rvSfMaj(); }
+function rvSfReset() {
+  _rvSort = 'modif'; _rvOrder = 'desc'; _filterMode = 'all';
+  _filterTags.clear(); _rvFEtat.clear();
+  rvSfClose();
+}
+
 function renderList() {
   const el = document.getElementById('rv-list');
   if (_panneDans('recettes', el)) { document.getElementById('sec-count').textContent = ''; return; }
@@ -10311,8 +10518,10 @@ function renderList() {
       ? [..._filterTags].every(t => tags.includes(t))
       : tags.some(t => _filterTags.has(t)));
     const matchQ   = !q || norm(r.nom).includes(q) || norm(r.ingredients_text).includes(q);
-    return matchTag && matchQ;
+    const matchEtat = (!_rvFEtat.has('favori') || r.favori) && (!_rvFEtat.has('jamais') || !r.nb_cuisinee);
+    return matchTag && matchQ && matchEtat;
   });
+  _rvTrier(filtered);
   document.getElementById('sec-count').textContent = filtered.length+' recette'+(filtered.length>1?'s':'');
   if(!filtered.length) {
     el.innerHTML = _rv.length
@@ -10337,6 +10546,7 @@ function renderList() {
         <div class="rcard-title">${_escTexte(r.nom)}</div>
         ${tagsHtml}
         <div class="rcard-desc">${_escTexte(r.desc)}</div>
+        ${_rvInfoTri(r) ? `<div class="rcard-info">${_rvInfoTri(r)}</div>` : ''}
         <div class="rcard-foot">
           <div class="rcard-stars">${[1,2,3,4,5].map(i=>`<span class="rstar${i<=(r.note||0)?' on':''}">${ico('star','icon-sm')}</span>`).join('')}</div>
           <span class="rcard-fav${r.favori?' on':''}">${ico(r.favori?'fav-on':'fav','icon-sm')}</span>
@@ -10351,9 +10561,7 @@ function setFilter(chip) {
   const tag = chip && chip.dataset ? chip.dataset.tag : undefined;
   if (tag === undefined) {
     _filterTags.clear();
-    _tagSearch = '';
-    const inp = document.getElementById('rv-tag-search');
-    if (inp) inp.value = '';
+    _rvFEtat.clear();
   } else if (_filterTags.has(tag)) {
     _filterTags.delete(tag);
   } else {
@@ -10361,15 +10569,17 @@ function setFilter(chip) {
   }
   renderChips();
   renderList();
+  _rvSfMaj();
 }
 function rvToutAfficher() {
   if (_searchOpen) toggleSearch();
   const inp = document.getElementById('search-input'); if (inp) inp.value = '';
-  setFilter(null);   // vide les tags choisis et redessine
+  setFilter(null);   // vide les tags et filtres choisis, garde le tri
 }
-function rvTagSearch(v) {
+function rvTagSearch(v, vider) {
   _tagSearch = v || '';
-  renderChips();
+  if (vider) document.getElementById('rv-tag-search').value = '';
+  _rvSfMaj();
 }
 function rvTagModeToggle() {
   _filterMode = _filterMode === 'all' ? 'any' : 'all';
@@ -10473,6 +10683,47 @@ function fmtGrammesApprox(n) {
   return v.toString().replace('.', ',');
 }
 
+// Quantite lisible d'une ligne d'ingredient, et son poids estime.
+function _rvQuantite(i) {
+  const qtyNum = parseFloat(i.qty);
+  const nb = (!isNaN(qtyNum) && qtyNum !== 0) ? String(i.qty) : '';
+  return {
+    qtyNum,
+    qtyTxt: [nb, abbrevUnit(i.unite)].filter(Boolean).join(' '),
+    grammes: (i.conversion_grammes && qtyNum > 0) ? `≈ ${fmtGrammesApprox(qtyNum * i.conversion_grammes)} g` : '',
+  };
+}
+
+// ── Bulle « quantite » dans la preparation (BL-343) ─────────────────────────
+let _rvBulles = [], _rvBulleSur = null;
+function rvBulleFermer() {
+  _rvBulleSur = null;
+  document.getElementById('d-bulle')?.classList.remove('on');
+}
+function _rvBulleOuvrir(el, y) {
+  const b = document.getElementById('d-bulle');
+  if (_rvBulleSur === el) { rvBulleFermer(); return; }
+  _rvBulleSur = el;
+  b.textContent = _rvBulles[el.dataset.q];
+  b.classList.add('on');
+  // Un nom coupe sur deux lignes a deux boites : on vise celle du doigt.
+  const boites = [...el.getClientRects()];
+  const r = boites.find(x => y >= x.top && y <= x.bottom) || boites[0];
+  const p = document.getElementById('panel-detail').getBoundingClientRect();
+  const haut = document.getElementById('detail-body').getBoundingClientRect().top;
+  const place = r.top - b.offsetHeight >= haut;
+  b.style.top  = Math.round((place ? r.top - b.offsetHeight : r.bottom) - p.top) + 'px';
+  b.style.left = Math.round(Math.max(8, Math.min(p.width - b.offsetWidth - 8,
+                   r.left + r.width / 2 - b.offsetWidth / 2 - p.left))) + 'px';
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest?.('.d-qte');
+  if (el) _rvBulleOuvrir(el, e.clientY); else if (_rvBulleSur) rvBulleFermer();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches?.('.d-qte')) _rvBulleOuvrir(e.target, -1);
+});
+
 // ── DETAIL ────────────────────────────────────────────────────────────────────
 // Rouverte sur elle-meme (note, favori, apres une modification), la fiche a deja
 // son entree d'historique.
@@ -10510,17 +10761,14 @@ async function openDetail(id, sansEntree) {
         ? `<div class="d-ingr-photo"><img loading="lazy" decoding="async" src="${icone}" onerror="this.parentNode.textContent='${(i.nom||'?').slice(0,2).toUpperCase()}'"></div>`
         : `<div class="d-ingr-photo">${(i.nom||'?').slice(0,2).toUpperCase()}</div>`;
     }
-    const qtyNum = parseFloat(i.qty);
-    const qtyDisplay = (!isNaN(qtyNum) && qtyNum !== 0) ? String(i.qty) : '';
-    const qtyTxt = [qtyDisplay, abbrevUnit(i.unite)].filter(Boolean).join(' ');
+    const { qtyNum, qtyTxt, grammes } = _rvQuantite(i);
     // Utilise le nom pluriel si quantité > 1 et nom_pluriel disponible
     const displayNom = (i.nom_pluriel && !isNaN(qtyNum) && qtyNum > 1) ? i.nom_pluriel : i.nom;
     const rowClick = (isSub && subRecId) ? `onclick="window.open('?recipe=${subRecId}','_blank')"` : '';
     const rowCls   = (isSub && subRecId) ? ' link' : '';
     const linkIcon = (isSub && subRecId) ? `<span class="d-sub-link">${ico('external','icon-sm')}</span>` : '';
     // Conversion unité → grammes (informatif) : "2 tomates  ≈ 100 g"
-    const convG = (!isSub && i.conversion_grammes && !isNaN(qtyNum) && qtyNum > 0)
-      ? `<span class="d-ingr-conv">≈ ${fmtGrammesApprox(qtyNum * i.conversion_grammes)} g</span>` : '';
+    const convG = (!isSub && grammes) ? `<span class="d-ingr-conv">${grammes}</span>` : '';
     return `
     <div class="d-ingr-row${rowCls}" ${rowClick}>
       <span class="d-ingr-qty">${qtyTxt}</span>
@@ -10542,9 +10790,21 @@ async function openDetail(id, sansEntree) {
     if (i.nom_pluriel?.trim() && norm(i.nom_pluriel) !== norm(i.nom)) _rvStepCandidates.push({ name: i.nom_pluriel, key: i.nom });
   });
   const _rvStepIconMap  = new Map((r.ingredients||[]).map(i=>[i.nom, i.ingredient_icone||'']));
+  // Quantites par nom, pour la bulle ; un ingredient present sur deux lignes
+  // affiche les deux. Les noms portent un INDEX, pas le texte.
+  _rvBulles = []; const _bulleDe = new Map();
+  (r.ingredients||[]).forEach(i => {
+    const { qtyTxt, grammes } = _rvQuantite(i);
+    if (!i.nom?.trim() || !qtyTxt) return;
+    const t = [qtyTxt, i.type === 'sous_recette' ? '' : grammes].filter(Boolean).join(' ');
+    if (_bulleDe.has(i.nom)) _rvBulles[_bulleDe.get(i.nom)] += ' + ' + t;
+    else { _bulleDe.set(i.nom, _rvBulles.length); _rvBulles.push(t); }
+  });
+  const _bulleAttrs = nom => _bulleDe.has(nom)
+    ? ` class="d-qte" role="button" tabindex="0" data-q="${_bulleDe.get(nom)}"` : '';
   const steps = (r.etapes||[]).map((s,n)=>{
-    const hTtl = s.titre ? _rvStepHighlight(s.titre, _rvStepCandidates) : { html:'', matchedNames:[] };
-    const hTxt = _rvStepHighlight(s.texte||'', _rvStepCandidates);
+    const hTtl = s.titre ? _rvStepHighlight(s.titre, _rvStepCandidates, _bulleAttrs) : { html:'', matchedNames:[] };
+    const hTxt = _rvStepHighlight(s.texte||'', _rvStepCandidates, _bulleAttrs);
     const matched = [...new Set([...hTtl.matchedNames, ...hTxt.matchedNames])];
     const thumbs = matched.map(n=>_rvStepThumb(n, _rvStepIconMap)).join('');
     return `
@@ -10561,6 +10821,7 @@ async function openDetail(id, sansEntree) {
     </div>`;
   }).join('');
 
+  rvBulleFermer();
   document.getElementById('detail-body').innerHTML = `
     <div class="d-hero">
       ${r.photo
@@ -10734,6 +10995,7 @@ function _cookModeRender(){
   if(l) l.textContent = _cookMode ? 'Écran allumé' : 'Mode cuisine';
 }
 function closeDetail() {
+  rvBulleFermer();
   detailMenuClose(); cookModeOff(true);
   document.getElementById('panel-detail').classList.remove('open');
   _currentId = null;
@@ -10852,7 +11114,7 @@ function buildFormV3(r) {
 
   // Tags
   _eSelTags = r ? [...(r.tags||[])] : [];
-  ev3RenderTags();
+  ev3TagOuvrir(false);
 
   renderIngrs(); renderSteps();
 }
@@ -10916,36 +11178,56 @@ function ev3ClearPhoto() {
 }
 
 // ── Tags v3 ──────────────────────────────────────────────────────────────────
+// Seuls les tags choisis s'affichent ; le « + » ouvre la recherche (BL-335).
 function ev3RenderTags() {
+  const ouvert = document.getElementById('ev3-tag-add').classList.contains('on');
   document.getElementById('ev3-tags-row').innerHTML =
-    _allTags.map(t =>
-      `<button class="ev3-tag${_eSelTags.includes(t.nom)?'':' off'}" onclick="ev3ToggleTag(this,'${ev3Esc(t.nom)}')">${t.nom}</button>`
+    _eSelTags.map(t =>
+      `<button class="ev3-tag" data-tag="${ev3Esc(t)}" onclick="ev3ToggleTag(this.dataset.tag)" aria-label="Retirer le tag ${ev3Esc(t)}">${ev3Esc(t)} ${ico('close','icon-sm')}</button>`
     ).join('') +
-    `<div class="ev3-tag-create-row">
-      <input class="ev3-tag-create-input" id="ev3-tag-input" placeholder="Nouveau tag…"
-        onkeydown="if(event.key==='Enter'){event.preventDefault();ev3CreateTag()}"
-        onclick="event.stopPropagation()">
-      <button class="btn btn--primary" onclick="ev3CreateTag()">+ Ajouter</button>
-    </div>`;
+    `<button class="ev3-tag plus btn-icon--round" onclick="ev3TagOuvrir()" aria-expanded="${ouvert}" aria-label="${ouvert ? 'Fermer la recherche de tag' : 'Ajouter un tag'}">${ico(ouvert ? 'chevron-up' : 'plus')}</button>`
+    + (_eSelTags.length || ouvert ? '' : '<span class="ev3-info-lbl">Ajouter un tag</span>');
+  ev3TagListe();
 }
-function ev3ToggleTag(btn, t) {
+function ev3TagOuvrir(ouvrir) {
+  const zone = document.getElementById('ev3-tag-add'), ch = document.getElementById('ev3-tag-input');
+  if (ouvrir === undefined) ouvrir = !zone.classList.contains('on');
+  zone.classList.toggle('on', ouvrir);
+  ch.value = '';
+  ev3RenderTags();
+  if (ouvrir) ch.focus();
+}
+function ev3TagListe() {
+  const q = document.getElementById('ev3-tag-input').value.trim();
+  const libres = _allTags.filter(t => !_eSelTags.includes(t.nom) && normMatch(t.nom, q));
+  const connu = _allTags.some(t => norm(t.nom) === norm(q));
+  document.getElementById('ev3-tag-list').innerHTML =
+    libres.map(t => `<button class="ev3-tag off" data-tag="${ev3Esc(t.nom)}" onclick="ev3ToggleTag(this.dataset.tag)">${ev3Esc(t.nom)}</button>`).join('') +
+    (q && !connu ? `<button class="ev3-tag off" onclick="ev3CreateTag()">${ico('plus','icon-sm')} Créer « ${ev3Esc(q.toLowerCase())} »</button>` : '') ||
+    `<span class="ev3-info-lbl">${q ? 'Ce tag est déjà choisi' : 'Tapez un nom pour créer un tag'}</span>`;
+}
+function ev3ToggleTag(t) {
   _eSelTags = _eSelTags.includes(t) ? _eSelTags.filter(x=>x!==t) : [..._eSelTags, t];
-  btn.classList.toggle('off', !_eSelTags.includes(t));
+  document.getElementById('ev3-tag-input').value = '';
+  ev3RenderTags();
+}
+// Entree : le tag s'il existe deja (accents ignores), sinon on le cree.
+function ev3TagValider() {
+  const q = norm(document.getElementById('ev3-tag-input').value); if (!q) return;
+  const t = _allTags.find(x => norm(x.nom) === q);
+  if (!t) ev3CreateTag();
+  else if (!_eSelTags.includes(t.nom)) ev3ToggleTag(t.nom);
 }
 async function ev3CreateTag() {
-  const inp = document.getElementById('ev3-tag-input');
-  if (!inp) return;
-  const nom = inp.value.trim().toLowerCase();
+  const nom = document.getElementById('ev3-tag-input').value.trim().toLowerCase();
   if (!nom) return;
   try {
-    const res = await fetch('/api/tags', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom}) });
-    const tag = await res.json();
+    const tag = await _ecrireApi('/api/tags', 'POST', { nom });
     if (!_allTags.find(t => t.id === tag.id)) _allTags.push(tag);
     _allTags.sort((a,b) => a.nom.localeCompare(b.nom));
-    if (!_eSelTags.includes(tag.nom)) _eSelTags.push(tag.nom);
-    ev3RenderTags();
+    if (!_eSelTags.includes(tag.nom)) ev3ToggleTag(tag.nom);
     renderChips();
-  } catch(e) { showToast('Erreur création tag','error'); }
+  } catch(e) { _echec('Tag non créé', e); }
 }
 
 // ── Drag & drop générique ev3 ────────────────────────────────────────────────
@@ -11696,7 +11978,7 @@ function mBuild(scrollY){
         ${thumbHtml}
         <div class="m-bd">
           <div class="m-top-row">
-            <div class="m-tg ${tCls}">${c.l}${portStr}</div>
+            <div class="m-tg ${tCls}"><span class="m-tg-l">${c.l}</span>${portStr}</div>
             <div class="m-bts">
               <button class="m-bt m-bt-cart" data-act="courses" aria-label="Ajouter aux courses">${ico('cart','icon-sm')}</button>
               <button class="m-bt m-bt-edit" data-act="edit" aria-label="Modifier">${ico('edit','icon-sm')}</button>
@@ -16528,13 +16810,7 @@ window.bkImport = async function() {
   const original = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = ico('wait', 'icon-sm') + ' Import des données…';
   try {
-    const res = await fetch('/api/backup/import', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, tables: _bkPendingImport.tables }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erreur import');
+    const data = await _ecrireApi('/api/backup/import', 'POST', { mode, tables: _bkPendingImport.tables });
     const total = Object.values(data.counts || {}).reduce((a, b) => a + b, 0);
 
     // Photos envoyées à part, par petits lots, pour rester sous la limite de l'ingress HA (16 Mo/requête)
@@ -16561,7 +16837,7 @@ window.bkImport = async function() {
     showToast('Import réussi', 'ok');
     setTimeout(() => location.reload(), 1500);
   } catch(e) {
-    showToast('Erreur : ' + e.message, 'err');
+    _echec('Import non effectué', e);
     btn.disabled = false; btn.innerHTML = original;
   }
 };

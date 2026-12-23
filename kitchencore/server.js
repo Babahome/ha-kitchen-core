@@ -1793,7 +1793,19 @@ app.get('/api/recettes', (_req, res) => {
     LEFT JOIN recette_etapes      re ON re.recette_id=r.id
     GROUP BY r.id ORDER BY r.updated_at DESC
   `).all();
-  rows.forEach(r => { r.tags = JSON.parse(r.tags||'[]'); r.favori = !!r.favori; });
+  // « Fois cuisinee » (BL-341) : les repas du Menu dont la date est passee.
+  // Lien par id ; par nom pour les repas planifies avant `recette_id`.
+  const parId = new Map(), parNom = new Map();
+  db.prepare(`SELECT recette_id AS rid, NORM(nom) AS nom, COUNT(*) AS n FROM menu
+              WHERE date < date('now','localtime') GROUP BY recette_id, NORM(nom)`).all()
+    .forEach(m => {
+      const [map, cle] = m.rid ? [parId, m.rid] : [parNom, m.nom];
+      map.set(cle, (map.get(cle) || 0) + m.n);
+    });
+  rows.forEach(r => {
+    r.tags = JSON.parse(r.tags||'[]'); r.favori = !!r.favori;
+    r.nb_cuisinee = (parId.get(r.id) || 0) + (parNom.get(norm(r.nom)) || 0);
+  });
   res.json(rows);
 });
 
