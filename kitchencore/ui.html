@@ -1048,7 +1048,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 
 /* ══ COURSES v2 ════════════════════════════════════════════════════════════ */
 .cl-header    { background:var(--c-surface);border-bottom:1px solid var(--grey);position:sticky;top:0;z-index:10; }
-.scan-item-rename { flex:1;min-width:0;border:1.5px solid var(--orange);border-radius:var(--r-sm);padding:5px 8px;
+.scan-item-rename { display:block;width:100%;border:1.5px solid var(--orange);border-radius:var(--r-sm);padding:5px 8px;
                     font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-bold);background:var(--c-surface);color:var(--c-text); }
 .cl-tabs      { display:flex;overflow-x:auto;scrollbar-width:none;padding:8px 14px 0; }
 .cl-tabs::-webkit-scrollbar{display:none}
@@ -3682,7 +3682,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 
     <!-- Header -->
     <div class="scanner-header">
-      <div class="scanner-close" onclick="closeScanner()" role="button" aria-label="Fermer le scanner"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></div>
+      <div class="scanner-close" onclick="scannerQuitter()" role="button" aria-label="Fermer le scanner"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></div>
       <div class="scanner-title">Scanner un produit</div>
       <div class="scanner-mode-btn" id="scanner-mode-btn" onclick="toggleScannerMode()" style="display:none" title="Changer de moteur de scan">NATIVE</div>
       <div class="scanner-torch" id="flip-btn" onclick="flipCamera()" title="Changer de caméra" role="button" aria-label="Changer de caméra"><svg class="icon" aria-hidden="true"><use href="#i-camera-flip"></use></svg></div>
@@ -6393,7 +6393,7 @@ let _navRetourEnCours = false;   // true pendant une navigation declenchee par l
 // ferme le premier trouve ouvert. Une fermeture deja faite est sans effet, donc
 // l'ordre suffit, pas besoin de suivre l'ordre d'ouverture reel.
 const NAV_PANNEAUX = [
-  ['#scanner-modal.open',      () => closeScanner()],
+  ['#scanner-modal.open',      () => scannerQuitter(true)],
   ['#rv-import-overlay.open',  () => rvImportClose()],
   ['#m-modal.on',              () => mClose()],
   ['#m-ing-modal.on',          () => mIngClose()],
@@ -6658,7 +6658,6 @@ let _confirmCount = 0;
 const _CONFIRM_NEEDED = 2;  // lectures ZXing requises (fallback uniquement)
 let _stockScanSearchMode = false;   // true = scanner recherche dans le stock (pas ajout)
 let _scanTarget = 'stock';          // 'stock' | 'courses' — destination des produits scannés
-let _stockScanSearchLastId = null;  // dernier produit_id trouvé en mode recherche
 
 async function _stopScanner() {
   if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
@@ -6690,13 +6689,38 @@ function toggleScannerMode() {
   _startScanner();
 }
 
-async function openScanner() {
+// Ce que chaque usage du scanner affiche. Le mode est posé AVANT de demander la
+// caméra : la demande d'autorisation peut rester à l'écran, et un code tapé
+// pendant ce temps partait au stock au lieu des Courses (BL-328).
+const _SCAN_MODES = {
+  stock:     { titre: 'Scanner un produit',       aide: 'Placez le code-barres dans le cadre', zone: true,  liste: true },
+  courses:   { titre: 'Ajouter aux courses',      aide: 'Placez le code-barres dans le cadre', zone: false, liste: true },
+  recherche: { titre: 'Rechercher dans le stock', aide: 'Scannez un produit pour le trouver dans votre stock', zone: false, liste: false },
+};
+const _SCAN_SAISIE = 'Saisir manuellement…';
+let _scanMode = 'stock';
+let _scanSession = 0;   // change à chaque ouverture et fermeture
+
+function _scanPoserMode(mode) {
+  _scanMode = mode;
+  _scanTarget = mode === 'courses' ? 'courses' : 'stock';
+  _stockScanSearchMode = mode === 'recherche';
+  const m = _SCAN_MODES[mode];
+  document.querySelector('#scanner-modal .scanner-title').textContent = m.titre;
+  document.querySelector('.scanner-zone-bar').style.display = m.zone ? '' : 'none';
+  document.querySelector('.scan-list-area').style.display = m.liste ? '' : 'none';
+  document.getElementById('scan-validate-fab').style.display = m.liste ? '' : 'none';
+  _setHint(m.aide);
+}
+
+async function openScanner(mode = 'stock') {
   _navPanneauOuvert();
+  const session = ++_scanSession;
   document.getElementById('scanner-modal').classList.add('open');
   _scanList = [];
   _scanCooldown = {};
   _scanTargetZone = null;
-  _scanTarget = 'stock';
+  _scanPoserMode(mode);
   _renderScanList();
   _videoDevices = []; // empêche resetScan() de lancer _startScanner() prématurément
   resetScan();
@@ -6714,6 +6738,7 @@ async function openScanner() {
     first.getTracks().forEach(t => t.stop());
 
     const all = await navigator.mediaDevices.enumerateDevices();
+    if (session !== _scanSession) return;   // fermé pendant la demande d'autorisation
     _videoDevices = all.filter(d => d.kind === 'videoinput');
 
     const savedId = localStorage.getItem('kc_scanner_camera');
@@ -6731,7 +6756,8 @@ async function openScanner() {
 
     await _startScanner();
   } catch(err) {
-    document.querySelector('.scanner-hint').textContent = 'Caméra non disponible — saisir le code ci-dessous';
+    if (session !== _scanSession) return;
+    _setHint('Caméra non disponible — saisir le code ci-dessous');
     console.warn('Scanner error:', err.message);
   }
 }
@@ -6741,25 +6767,12 @@ async function stockOpenScanSearch() {
   // Le clavier est ouvert puisqu'on part de la barre de recherche : sans ce
   // `blur()`, il resterait par-dessus l'image de la camera (BL-228).
   try { document.getElementById('st-search-input')?.blur(); } catch (_) {}
-  await openScanner();
-  // Passer en mode recherche après l'init du scanner
-  _stockScanSearchMode = true;
-  document.querySelector('#scanner-modal .scanner-title').textContent = 'Rechercher dans le stock';
-  document.querySelector('.scan-list-area').style.display = 'none';
-  document.getElementById('scan-validate-fab').style.display = 'none';
-  document.querySelector('.scanner-zone-bar').style.display = 'none';
-  document.querySelector('.scanner-manual').style.display = 'none';
-  document.querySelector('.scanner-hint').textContent = 'Scannez un produit pour le trouver dans votre stock';
+  await openScanner('recherche');
 }
 
 // Ouvre le scanner en mode « ajouter à la liste de courses » (bouton de la page Courses).
-// La zone de rangement ne concerne que le stock : on la masque.
 async function clOpenScan() {
-  await openScanner();
-  _scanTarget = 'courses';
-  document.querySelector('#scanner-modal .scanner-title').textContent = 'Ajouter aux courses';
-  document.querySelector('.scanner-zone-bar').style.display = 'none';
-  _renderScanList();
+  await openScanner('courses');
 }
 
 // Démarre le flux vidéo avec focus continu, retourne le stream
@@ -6841,12 +6854,9 @@ function _calcSharpness(video) {
   return (sum2 / n) - mean * mean; // variance du Laplacien
 }
 
-let _lastHint = '';
 function _setHint(text) {
-  if (text === _lastHint) return;
-  _lastHint = text;
   const el = document.querySelector('.scanner-hint');
-  if (el) el.textContent = text;
+  if (el && el.textContent !== text) el.textContent = text;
 }
 
 async function _startScanner() {
@@ -6855,6 +6865,7 @@ async function _startScanner() {
   _lastCode = null;
   _confirmCount = 0;
 
+  const session = _scanSession;
   const deviceId = _videoDevices[_videoDeviceIndex]?.deviceId;
   const video = document.getElementById('scanner-video');
 
@@ -6872,11 +6883,14 @@ async function _startScanner() {
 
       _nativeDetector = new BarcodeDetector({ formats: formats.length ? formats : supported });
 
-      _nativeStream = await _startVideoStream(deviceId);
+      const flux = await _startVideoStream(deviceId);
+      // Scanner fermé entre-temps : sans ça la caméra resterait allumée.
+      if (session !== _scanSession) { flux.getTracks().forEach(t => t.stop()); return; }
+      _nativeStream = flux;
       video.srcObject = _nativeStream;
       await video.play();
 
-      document.querySelector('.scanner-hint').textContent = 'Placez le code-barres dans le cadre';
+      _setHint(_SCAN_MODES[_scanMode].aide);
 
       const loop = async () => {
         if (!_nativeDetector) return;
@@ -6887,7 +6901,7 @@ async function _startScanner() {
             _rafId = requestAnimationFrame(loop);
             return;
           }
-          _setHint('Placez le code-barres dans le cadre');
+          _setHint(_SCAN_MODES[_scanMode].aide);
           try {
             const results = await _nativeDetector.detect(video);
             if (results.length && !_scanDone) {
@@ -6919,7 +6933,7 @@ async function _startScanner() {
 
   // ── Fallback : ZXing + prétraitement canvas ──
   if (!window.ZXing) {
-    document.querySelector('.scanner-hint').textContent = 'Scanner non disponible — saisir le code manuellement';
+    _setHint('Scanner non disponible — saisir le code manuellement');
     return;
   }
 
@@ -6944,7 +6958,7 @@ async function _startScanner() {
   video.srcObject = _nativeStream;
   await video.play();
 
-  document.querySelector('.scanner-hint').textContent = 'Placez le code-barres dans le cadre';
+  _setHint(_SCAN_MODES[_scanMode].aide);
 
   const _ppCanvas = document.createElement('canvas');
   const _ppCtx = _ppCanvas.getContext('2d', { willReadFrequently: true });
@@ -6975,7 +6989,7 @@ async function _startScanner() {
         _rafId = requestAnimationFrame(_zxingLoop);
         return;
       }
-      _setHint('Placez le code-barres dans le cadre');
+      _setHint(_SCAN_MODES[_scanMode].aide);
       _ppCanvas.width  = video.videoWidth;
       _ppCanvas.height = video.videoHeight;
 
@@ -7027,10 +7041,13 @@ function _captureFrame() {
   } catch(e) { return null; }
 }
 
-async function onCodeDetected(code) {
+// `manuel` : code tapé dans le champ, et non lu par la caméra.
+async function onCodeDetected(code, manuel = false) {
+  // La liste est en cours d'envoi : une unité ajoutée maintenant se perdrait.
+  if (_scanEnvoi) { _scanDone = false; return; }
   // Cooldown : même code ignoré pendant _SCAN_COOLDOWN_MS
   const now = Date.now();
-  if (_scanCooldown[code] && now - _scanCooldown[code] < _SCAN_COOLDOWN_MS) {
+  if (!manuel && _scanCooldown[code] && now - _scanCooldown[code] < _SCAN_COOLDOWN_MS) {
     _scanDone = false; return;
   }
   _scanCooldown[code] = now;
@@ -7082,7 +7099,9 @@ async function onCodeDetected(code) {
   }
   if (navigator.vibrate) navigator.vibrate(80);
 
-  document.getElementById('manual-barcode').value = code;
+  // Le code lu par la caméra s'affiche en texte indicatif, jamais dans le champ :
+  // un code tapé ensuite s'y collait et donnait 26 chiffres (BL-327).
+  document.getElementById('manual-barcode').placeholder = manuel ? _SCAN_SAISIE : code;
 
   // Déjà dans la liste → incrémenter la quantité
   const existing = _scanList.find(i => _codeCle(i.code) === _codeCle(code));
@@ -7091,6 +7110,7 @@ async function onCodeDetected(code) {
     // Vérification échouée : rescanner veut dire « réessaie », pas « un de plus »
     if (existing.status === 'erreur') { _scanReessayer(); return; }
     existing.qty++;
+    existing.echec = '';
     _renderScanList();
     return;
   }
@@ -7153,8 +7173,9 @@ async function _scanChercher(item) {
     if (p.icone && (p.icone.startsWith('http') || p.icone.startsWith('/'))) item.photo = p.icone;
     item.status = 'known';
   } else if (etat === 'inconnu') {
-    item.status = 'unknown';
-    _lookupOFF(item); // enrichissement en arrière-plan
+    // La ligne reste en « recherche… » tant qu'OpenFoodFacts n'a pas répondu :
+    // on ne demande un nom que si personne ne le connaît.
+    await _lookupOFF(item);
   } else {
     item.status = 'erreur';
   }
@@ -7181,8 +7202,11 @@ async function _scanToutVerifie() {
 }
 
 async function _lookupOFF(item) {
+  let etat = 'unknown';
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), _SCAN_DELAI_MS);
   try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${item.code}?fields=product_name,product_name_fr,generic_name,generic_name_fr,brands,quantity,image_front_small_url`);
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${item.code}?fields=product_name,product_name_fr,generic_name,generic_name_fr,brands,quantity,image_front_small_url`, { signal: arret.signal });
     const data = await r.json();
     if (data.status === 1 && data.product) {
       const p = data.product;
@@ -7193,11 +7217,11 @@ async function _lookupOFF(item) {
       if (p.image_front_small_url) item.photoOFF = p.image_front_small_url;
       const parsedQty = _parseQtyOFF(p.quantity);
       if (parsedQty) { item.contenance = parsedQty.contenance; item.unite = parsedQty.unite; }
-      item.status = 'new'; // connu OFF, nouveau dans notre stock
+      if (nom) etat = 'new'; // connu OFF, nouveau dans notre stock
     }
-    // sinon status reste 'unknown' : vraiment inconnu
   } catch(e) {}
-  _renderScanList();
+  clearTimeout(minuteur);
+  item.status = etat;
 }
 
 function _flashFrame() {
@@ -7209,6 +7233,11 @@ function _flashFrame() {
 
 function _renderScanList() {
   const list = document.getElementById('scan-list');
+  // Une réponse du serveur redessine la liste : on garde le curseur dans le nom
+  // en cours de saisie.
+  const actif = document.activeElement;
+  const saisie = actif && actif.classList.contains('scan-item-rename')
+    ? { code: actif.dataset.code, d: actif.selectionStart, f: actif.selectionEnd } : null;
   const fab  = document.getElementById('scan-validate-fab');
   const empty = document.getElementById('scan-list-empty');
   if (!list) return;
@@ -7221,12 +7250,13 @@ function _renderScanList() {
   }
   empty.style.display = 'none';
 
-  const readyItems = _scanList.filter(i => i.status !== 'loading');
-  const totalQty   = readyItems.reduce((s, i) => s + i.qty, 0);
-  fab.classList.toggle('visible', readyItems.length > 0);
-  fab.textContent = _scanTarget === 'courses'
-    ? `Ajouter ${totalQty} aux courses`
-    : `Ajouter ${totalQty} au stock`;
+  const totalQty  = _scanList.reduce((s, i) => s + i.qty, 0);
+  const recherche = _scanList.some(i => i.status === 'loading');
+  fab.classList.add('visible');
+  fab.disabled = _scanEnvoi || recherche;
+  if (_scanEnvoi)     fab.innerHTML = ico('wait', 'icon-sm') + ' En cours…';
+  else if (recherche) fab.innerHTML = ico('wait', 'icon-sm') + ' Recherche en cours…';
+  else fab.textContent = `Ajouter ${totalQty} ${_scanTarget === 'courses' ? 'aux courses' : 'au stock'}`;
 
   list.innerHTML = _scanList.map((item, idx) => {
     const photoSrc = item.photoOFF || (item.photo && (item.photo.startsWith('http') || item.photo.startsWith('/') || item.photo.startsWith('data:')) ? item.photo : null);
@@ -7234,17 +7264,10 @@ function _renderScanList() {
       ? `<img loading="lazy" decoding="async" src="${photoSrc}">`
       : ico('package','icon-lg');
 
-    // En destination « courses » on ne crée aucun produit : on range par rayon, pas par zone
-    const toCourses = _scanTarget === 'courses';
-    const detail = toCourses ? (item.rayon || '') : (item.zone || '');
-    const sub = item.status === 'loading' ? `<span style="color:var(--c-text-3)">recherche…</span>`
-      : item.status === 'erreur'  ? `<span style="color:var(--c-danger);font-weight:700">${ico('alert','icon-sm')} Vérification impossible</span>`
-      : item.status === 'unknown' ? `<span style="color:var(--c-danger);font-weight:700">${ico('unknown','icon-sm')} Inconnu</span>`
-      : item.status === 'new'     ? `<span style="color:var(--c-warning);font-weight:700">${ico('new','icon-sm')} ${toCourses ? 'Nouveau produit' : 'Nouveau — sera créé'}</span>`
-      : `<span>${item.marque || ''}${item.marque && detail ? ' · ' : ''}${detail}</span>`;
+    const sub = _scanSousTitre(item);
 
-    const qtyHtml = item.status === 'erreur'
-      ? `<button class="btn btn--ghost" onclick="event.stopPropagation();_scanReessayer()">Réessayer</button>`
+    const qtyHtml = item.status === 'erreur' || item.echec
+      ? `<button class="btn btn--ghost" onclick="event.stopPropagation();${item.echec ? `validateScanList(${idx})` : '_scanReessayer()'}">Réessayer</button>`
       : item.status !== 'loading' ? `
       <div class="scan-item-qty">
         <button class="scan-qty-btn" onclick="event.stopPropagation();_scanQty(${idx},-1)">−</button>
@@ -7253,11 +7276,15 @@ function _renderScanList() {
       </div>` : '';
 
     const isNew = item.status === 'new' || item.status === 'unknown';
-    // Vers les courses, « 3017620422003 » ne veut rien dire dans la liste :
-    // tant que le nom vaut le code-barres, on affiche un champ de saisie.
-    const nameHtml = (toCourses && item.status !== 'loading' && item.status !== 'erreur' && item.nom === item.code)
-      ? `<input class="scan-item-rename" placeholder="Nom du produit…" onclick="event.stopPropagation()" onchange="_scanRename(${idx}, this.value)">`
-      : item.nom;
+    // « 3017620422003 » n'est pas un nom de produit : tant que personne ne le
+    // connaît, on affiche un champ, au stock comme aux courses (BL-326). Il reste
+    // là une fois rempli, pour pouvoir corriger. C'est un <textarea> d'une ligne
+    // comme les autres champs de l'app (BL-224).
+    const aNommer = item.status !== 'loading' && item.status !== 'erreur' && (item.aNommer || item.nom === item.code);
+    if (aNommer) item.aNommer = true;
+    const nameHtml = aNommer
+      ? `<textarea class="scan-item-rename" rows="1" data-kc-champ="1" data-code="${_escTexte(item.code).replace(/"/g, '&quot;')}" name="kc-nom-scan-${idx}" autocomplete="off" enterkeyhint="done" aria-label="Nom du produit" placeholder="Nom du produit…" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" oninput="_scanRename(${idx}, this)">${item.nom === item.code ? '' : _escTexte(item.nom)}</textarea>`
+      : _escTexte(item.nom);
     return `<div class="scan-item${isNew ? ' unknown' : ''}">
       <div class="scan-item-photo">${photoHtml}</div>
       <div class="scan-item-info">
@@ -7268,21 +7295,47 @@ function _renderScanList() {
       <span class="scan-item-del btn-del" onclick="event.stopPropagation();_scanRemove(${idx})" aria-label="Retirer de la liste">${ico('delete','icon-sm')}</span>
     </div>`;
   }).join('');
+
+  if (saisie) {
+    const champ = [...list.querySelectorAll('.scan-item-rename')].find(c => c.dataset.code === saisie.code);
+    if (champ) { champ.focus({ preventScroll: true }); champ.setSelectionRange(saisie.d, saisie.f); }
+  }
 }
 
-function _scanRename(idx, val) {
-  if (!_scanList[idx]) return;
-  _scanList[idx].nom = String(val || '').trim() || _scanList[idx].code;
-  _renderScanList();
+// Seconde ligne d'un produit scanné : son état, ou sa marque et son rangement.
+function _scanSousTitre(item) {
+  const courses = _scanTarget === 'courses';
+  const etat = (couleur, icone, texte) =>
+    `<span style="color:var(--c-${couleur});font-weight:var(--fw-bold)">${ico(icone,'icon-sm')} ${texte}</span>`;
+  if (item.status === 'loading') return `<span style="color:var(--c-text-3)">recherche…</span>`;
+  if (item.status === 'erreur')  return etat('danger', 'alert', 'Vérification impossible');
+  if (item.echec)                return etat('danger', 'alert', _escTexte(item.echec));
+  if (item.status !== 'known')   return item.nom === item.code
+    ? etat('danger', 'unknown', 'Inconnu : donnez-lui un nom')
+    : etat('warning', 'new', courses ? 'Nouveau produit' : 'Nouveau — sera créé');
+  // Vers les courses on range par rayon, pas par zone
+  const detail = (courses ? item.rayon : item.zone) || '';
+  return `<span>${_escTexte([item.marque, detail].filter(Boolean).join(' · '))}</span>`;
+}
+
+// Appelée à chaque lettre : on met à jour la ligne sans redessiner la liste,
+// sinon le clavier se refermerait et l'appui suivant serait perdu.
+function _scanRename(idx, champ) {
+  const item = _scanList[idx];
+  if (!item) return;
+  item.nom = champ.value.trim() || item.code;
+  const sub = champ.closest('.scan-item-info')?.querySelector('.scan-item-sub');
+  if (sub) sub.innerHTML = _scanSousTitre(item);
 }
 
 function _scanQty(idx, delta) {
-  if (!_scanList[idx]) return;
+  if (_scanEnvoi || !_scanList[idx]) return;
   _scanList[idx].qty = Math.max(1, _scanList[idx].qty + delta);
   _renderScanList();
 }
 
 function _scanRemove(idx) {
+  if (_scanEnvoi) return;
   _scanList.splice(idx, 1);
   _renderScanList();
 }
@@ -7299,7 +7352,7 @@ async function _scanCreerProduit(item, zone) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      nom: item.nom !== item.code ? item.nom : `Produit ${item.code}`,
+      nom: item.nom,
       marque: item.marque || null,
       code_barres: item.code,
       zone: zone || 'À définir',
@@ -7316,10 +7369,10 @@ async function _scanCreerProduit(item, zone) {
     // Code-barres deja pris : le produit existe, on le reprend au lieu
     // d'echouer (deux scans du meme code, ou creation depuis un autre appareil).
     const r = await fetch(`/api/produits/barcode/${encodeURIComponent(item.code)}`);
-    if (!r.ok) throw new Error('produit existant introuvable');
+    if (!r.ok) throw new Error('Produit existant introuvable');
     produit = await r.json();
   } else {
-    throw new Error('creation produit HTTP ' + rp.status);
+    throw new Error('Création du produit refusée');
   }
   item.produitId = produit.id;
   item.status = 'known';
@@ -7338,112 +7391,141 @@ async function _scanCreerProduit(item, zone) {
   return produit;
 }
 
-async function validateScanList() {
-  if (!(await _scanToutVerifie())) return;
-  if (_scanTarget === 'courses') return _validateScanToCourses();
-  const items = _scanList.filter(i => i.status !== 'loading');
-  if (!items.length) { showToast('Liste vide', 'warn'); return; }
+let _scanEnvoi = false;   // true pendant l'enregistrement de la liste
 
-  const fab = document.getElementById('scan-validate-fab');
-  fab.innerHTML = ico('wait', 'icon-sm') + ' En cours…';
-  fab.disabled = true;
-
-  let ok = 0, err = 0;
-  for (const item of items) {
-    try {
-      // Produits inconnus/nouveaux : créer d'abord automatiquement
-      if (item.status !== 'known') {
-        try { await _scanCreerProduit(item, _scanTargetZone); }
-        catch(e) { err++; continue; }
-      }
-      // Mettre à jour la zone si une zone cible est sélectionnée
-      if (_scanTargetZone) {
-        await fetch(`/api/produits/${item.produitId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ zone: _scanTargetZone })
-        });
-      }
-      // Ajouter au stock
-      const r = await fetch(`/api/stocks/${item.produitId}/ajouter`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packs: item.qty })
-      });
-      if (r.ok) ok += item.qty; else err++;
-    } catch(e) { err++; }
-  }
-
-  fab.disabled = false;
-  _scanList = [];
-  _renderScanList();
-  closeScanner();
-  switchPage(document.querySelector('.nav-tab'), 'stock', 'Stock Cuisine');
-
-  showToast(
-    `${ok} ajout${ok > 1 ? 's' : ''} effectué${ok > 1 ? 's' : ''}` + (err ? ` · ${err} erreur${err > 1 ? 's' : ''}` : ''),
-    err ? 'warn' : 'ok'
-  );
+// Une ligne n'est retirée de la liste que si le serveur a confirmé (BL-320).
+// Au-delà du délai on ne sait pas si l'ajout a eu lieu : on le dit, plutôt que
+// de laisser rajouter en double.
+const _SCAN_ENVOI_MS = 15000;
+function _scanAttendre(promesse) {
+  let minuteur;
+  const limite = new Promise((_, non) => {
+    minuteur = setTimeout(() => non(Object.assign(new Error('Sans réponse : vérifiez avant de réessayer'), { coupure: true })), _SCAN_ENVOI_MS);
+  });
+  return Promise.race([promesse, limite]).finally(() => clearTimeout(minuteur));
+}
+async function _scanPoster(url, method, corps) {
+  const r = await _scanAttendre(fetch(url, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps)
+  }));
+  if (!r.ok) throw new Error('Refusé par le serveur');
+  return r.json().catch(() => null);
 }
 
-// Ajoute les produits scannés à la liste de courses.
-// On ne crée volontairement PAS le produit en catalogue : POST /api/produits ouvre
-// aussi une ligne de stocks, le produit apparaîtrait à 0 sur la page Stock alors
-// qu'il n'y a jamais été rangé.
-async function _validateScanToCourses() {
-  const items = _scanList.filter(i => i.status !== 'loading');
-  if (!items.length) { showToast('Liste vide', 'warn'); return; }
-  if (items.some(i => i.nom === i.code)) { showToast('Nommez les produits inconnus avant de valider', 'warn'); return; }
+async function _scanVersStock(item) {
+  // Produits inconnus/nouveaux : créer d'abord automatiquement
+  if (item.status !== 'known') await _scanAttendre(_scanCreerProduit(item, _scanTargetZone));
+  if (_scanTargetZone) await _scanPoster(`/api/produits/${item.produitId}`, 'PATCH', { zone: _scanTargetZone });
+  // La route répond 200 sans contenu si le produit n'a pas de ligne de stock.
+  if (!(await _scanPoster(`/api/stocks/${item.produitId}/ajouter`, 'POST', { packs: item.qty }))) {
+    throw new Error('Produit introuvable au stock');
+  }
+}
 
-  const fab = document.getElementById('scan-validate-fab');
-  fab.innerHTML = ico('wait', 'icon-sm') + ' En cours…';
-  fab.disabled = true;
-
+async function _scanVersCourses(item) {
   // Marchand = onglet actif de la page Courses, repli sur le premier marchand
   const tabM = document.querySelector('#cl-tabs .cl-tab.on')?.dataset.m;
   const marchand = (tabM && tabM !== 'all') ? tabM : (_clMarchands[0] ? String(_clMarchands[0].id) : '0');
+  // Produit inconnu du catalogue : on l'y crée, même si on ne l'ajoute pas au
+  // stock. Sans ça il n'apparaissait pas en Gestion des produits et n'était
+  // pas retrouvable par l'autocomplétion au prochain achat (BL-179). La ligne
+  // de stocks ouverte reste à 0, donc invisible sur la page Stock.
+  if (item.status !== 'known') {
+    try { await _scanAttendre(_scanCreerProduit(item, 'À définir')); }
+    catch(e) { /* le catalogue n'a pas voulu : on ajoute quand même aux courses */ }
+  }
+  // La marque aide à retrouver le produit en rayon, sauf si le nom la contient déjà
+  let nom = item.nom;
+  if (item.marque && !clNorm(nom).includes(clNorm(item.marque))) nom += ' ' + item.marque;
+  // Jamais de data URI en base : seule une URL de photo est conservée
+  const icone = item.photoOFF || (item.photo && (item.photo.startsWith('http') || item.photo.startsWith('/')) ? item.photo : null);
+  await _scanAttendre(clAddOrBump({ n: nom, icone, m: marchand, r: item.rayon || 'Autre', qty: item.qty,
+                                    done: false, origin: 'manuel', produitId: item.produitId || null }));
+}
 
-  let ok = 0, err = 0;
-  for (const item of items) {
-    // Produit inconnu du catalogue : on l'y crée, même si on ne l'ajoute pas au
-    // stock. Sans ça il n'apparaissait pas en Gestion des produits et n'était
-    // pas retrouvable par l'autocomplétion au prochain achat (BL-179). La ligne
-    // de stocks ouverte reste à 0, donc invisible sur la page Stock.
-    if (item.status !== 'known') {
-      try { await _scanCreerProduit(item, 'À définir'); }
-      catch(e) { /* le catalogue n'a pas voulu : on ajoute quand même aux courses */ }
-    }
-    // La marque aide à retrouver le produit en rayon, sauf si le nom la contient déjà
-    let nom = item.nom;
-    if (item.marque && !clNorm(nom).includes(clNorm(item.marque))) nom += ' ' + item.marque;
-    // Jamais de data URI en base : seule une URL de photo est conservée
-    const icone = item.photoOFF || (item.photo && (item.photo.startsWith('http') || item.photo.startsWith('/')) ? item.photo : null);
-    const payload = { n: nom, icone, m: marchand, r: item.rayon || 'Autre', qty: item.qty, done: false, origin: 'manuel',
-                      produitId: item.produitId || null };
-    try {
-      await clAddOrBump(payload);
-      ok += item.qty;
-    } catch(e) { err++; }
+// Enregistre toute la liste, ou la seule ligne `idx` (son bouton « Réessayer »).
+async function validateScanList(idx) {
+  if (_scanEnvoi || _scanList.some(i => i.status === 'loading')) return;
+  const uneSeule = typeof idx === 'number';
+  if (!uneSeule && !(await _scanToutVerifie())) return;
+  const items = uneSeule ? [_scanList[idx]].filter(Boolean) : _scanList.slice();
+  if (!items.length) { showToast('Liste vide', 'warn'); return; }
+  if (items.some(i => i.nom === i.code)) {
+    showToast('Nommez les produits inconnus avant de valider', 'warn');
+    [...document.querySelectorAll('.scan-item-rename')].find(c => !c.value.trim())?.focus();
+    return;
   }
 
-  fab.disabled = false;
-  _scanList = [];
+  const courses = _scanTarget === 'courses';
+  let ok = 0;
+  _scanEnvoi = true;
+  items.forEach(i => { i.echec = ''; });
   _renderScanList();
-  closeScanner();
-  switchPage(document.querySelector('.nav-tab[data-page="courses"]'), 'courses', 'Courses');
-  clRender();
+  try {
+    for (const [n, item] of items.entries()) {
+      try {
+        await (courses ? _scanVersCourses(item) : _scanVersStock(item));
+        ok += item.qty;
+        _scanList = _scanList.filter(i => i !== item);
+      } catch(e) {
+        // `fetch` lève une TypeError quand il ne joint pas le serveur : inutile
+        // de faire attendre les lignes suivantes, elles échoueraient aussi.
+        const injoignable = e instanceof TypeError;
+        item.echec = injoignable ? 'Serveur injoignable' : (e.message || 'Échec de l\'ajout');
+        if (injoignable || e.coupure) {
+          items.slice(n + 1).forEach(i => { i.echec = 'Pas encore ajouté'; });
+          break;
+        }
+      }
+    }
+  } finally {
+    _scanEnvoi = false;
+    _renderScanList();
+  }
 
-  showToast(
-    `${ok} article${ok > 1 ? 's' : ''} ajouté${ok > 1 ? 's' : ''} aux courses` + (err ? ` · ${err} erreur${err > 1 ? 's' : ''}` : ''),
-    err ? 'warn' : 'ok'
-  );
+  const s = ok > 1 ? 's' : '';
+  const fait = courses ? `${ok} article${s} ajouté${s} aux courses` : `${ok} ajout${s} effectué${s}`;
+  if (_scanList.length) {
+    // Le scanner reste ouvert ; la page derrière reflète déjà ce qui est passé.
+    if (ok) { if (courses) clRender(); else _stockLoad(); }
+    const echecs = _scanList.filter(i => i.echec).length;
+    if (echecs) showToast((ok ? fait + ' · ' : '') + `${echecs} produit${echecs > 1 ? 's' : ''} à réessayer`, 'warn');
+    else showToast(fait, 'ok');
+    return;
+  }
+  closeScanner();
+  if (courses) {
+    switchPage(document.querySelector('.nav-tab[data-page="courses"]'), 'courses', 'Courses');
+    clRender();
+  } else {
+    switchPage(document.querySelector('.nav-tab'), 'stock', 'Stock Cuisine');
+  }
+  showToast(fait, 'ok');
 }
 
 function confirmManual() {
-  const code = document.getElementById('manual-barcode').value.trim();
+  if (_scanEnvoi) return;
+  const champ = document.getElementById('manual-barcode');
+  const code = champ.value.trim();
   if (!code) return;
-  document.getElementById('manual-barcode').value = '';
-  onCodeDetected(code);
+  champ.value = '';
+  onCodeDetected(code, true);
+}
+
+// La croix et le bouton retour du téléphone : on ne jette pas une liste
+// scannée sans demander (BL-320). `closeScanner()` ferme, elle, sans question.
+function scannerQuitter(parRetour) {
+  const n = _scanList.reduce((t, i) => t + i.qty, 0);
+  if (_scanEnvoi) {
+    showToast('Ajout en cours, un instant…', 'warn');
+  } else if (!n || confirm(n > 1
+      ? `${n} produits scannés ne sont pas encore ajoutés. Fermer et les perdre ?`
+      : 'Le produit scanné n\'est pas encore ajouté. Fermer et le perdre ?')) {
+    closeScanner();
+    return;
+  }
+  // Le scanner reste ouvert : le retour a consommé son entrée, on la remet.
+  if (parRetour) _navPanneauOuvert();
 }
 
 function resetScan() {
@@ -7452,45 +7534,22 @@ function resetScan() {
   _confirmCount = 0;
   document.querySelector('.scanner-frame')?.classList.remove('confirming');
   document.getElementById('manual-barcode').value = '';
+  document.getElementById('manual-barcode').placeholder = _SCAN_SAISIE;
   if (document.getElementById('scanner-modal').classList.contains('open') && _videoDevices.length) {
     _startScanner();
   }
 }
 
 function closeScanner() {
+  _scanSession++;
   _stopScanner();
   _torchOn = false;
   document.getElementById('torch-btn').classList.remove('on');
   document.getElementById('scanner-modal').classList.remove('open');
   document.getElementById('manual-barcode').value = '';
-  if (_scanTarget === 'courses') {
-    _scanTarget = 'stock';
-    document.querySelector('#scanner-modal .scanner-title').textContent = 'Scanner un produit';
-    document.querySelector('.scanner-zone-bar').style.display = '';
-  }
-  // Remettre les éléments masqués en mode recherche + scroller vers la card trouvée
-  if (_stockScanSearchMode) {
-    const lastId = _stockScanSearchLastId;
-    _stockScanSearchMode = false;
-    _stockScanSearchLastId = null;
-    document.querySelector('#scanner-modal .scanner-title').textContent = 'Scanner un produit';
-    document.querySelector('.scan-list-area').style.display = '';
-    document.getElementById('scan-validate-fab').style.display = '';
-    document.querySelector('.scanner-zone-bar').style.display = '';
-    document.querySelector('.scanner-manual').style.display = '';
-    document.querySelector('.scanner-hint').textContent = 'Placez le code-barres dans le cadre';
-    if (lastId) {
-      setTimeout(() => {
-        const card = document.querySelector(`.prod-card[data-id="${lastId}"]`);
-        if (card) {
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          card.style.outline = '3px solid var(--orange)';
-          card.style.borderRadius = '14px';
-          setTimeout(() => { card.style.outline = ''; card.style.borderRadius = ''; }, 1800);
-        }
-      }, 150);
-    }
-  }
+  document.getElementById('manual-barcode').placeholder = _SCAN_SAISIE;
+  _scanList = [];
+  _scanPoserMode('stock');
 }
 
 async function flipCamera() {
