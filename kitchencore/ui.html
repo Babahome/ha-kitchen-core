@@ -256,6 +256,11 @@
    meme rond que partout ailleurs, juste un peu plus grand car la ligne
    est aeree. */
 .zs-btn { --btn-round-size: 36px; }
+.zs-alerte { display: flex; gap: var(--sp-2); align-items: flex-start; margin-bottom: var(--sp-3); padding: var(--sp-3);
+  background: var(--c-warning-soft); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--c-text); }
+.zs-alerte .icon { color: var(--c-warning); flex-shrink: 0; }
+.stock-dlc-sugg { margin-top: var(--sp-2); }
+.stock-dlc-sugg[hidden] { display: none; }
 
 /* Vignette d'un objet qui a une photo (BL-206, charte section 3).
    Carre de --thumb-size : 40 px en liste, 64 px en carte (.thumb--lg). La
@@ -4071,7 +4076,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <div class="ing-saison-summary" id="ing-editSaisonSummary">Saison non définie</div>
       </div>
       <div class="ing-panel-section">
-        <label class="ing-panel-label">Durée de conservation <span style="font-weight:400;color:var(--grey-d);font-size:12px">(jours — pré-remplit la DLC des produits)</span></label>
+        <label class="ing-panel-label">Durée de conservation <span style="font-weight:400;color:var(--grey-d);font-size:12px">(jours — sert à suggérer la date limite des produits)</span></label>
         <input class="ing-panel-input" id="ing-editConservation" type="number" min="1" step="1" placeholder="ex: 7">
       </div>
       <div class="ing-panel-section">
@@ -4355,7 +4360,8 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Date limite de conso. (optionnel)</label>
-        <input class="ing-panel-input" id="stock-editDlc" type="date">
+        <input class="ing-panel-input" id="stock-editDlc" type="date" oninput="_stockDlcSuggRender()">
+        <button type="button" class="btn btn--secondary stock-dlc-sugg" id="stock-editDlcSugg" onclick="stockDlcSuggPick()" hidden></button>
       </div>
       <button class="btn btn--danger btn--block" onclick="stockDeleteFromEdit()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg> Supprimer ce produit</button>
     </div>
@@ -5268,14 +5274,11 @@ function _stockOpenEdit(id) {
   // Contenance + unité
   document.getElementById('stock-editContenance').value = s.contenance || '';
   document.getElementById('stock-editUnite').value = s.unite || '';
-  if (s.dlc) {
-    document.getElementById('stock-editDlc').value = s.dlc;
-  } else if (s.ingredient_conservation_jours) {
-    const d = new Date(); d.setDate(d.getDate() + s.ingredient_conservation_jours);
-    document.getElementById('stock-editDlc').value = _dateLocale(d);
-  } else {
-    document.getElementById('stock-editDlc').value = '';
-  }
+  // Jamais de date calculée dans le champ : elle serait enregistrée sans que
+  // personne ne l'ait choisie (BL-323). Elle est proposée à côté.
+  document.getElementById('stock-editDlc').value = s.dlc || '';
+  _stockDlcJours = s.ingredient_conservation_jours || 0;
+  _stockDlcSuggRender();
 
   // Ingrédient
   document.getElementById('stock-editIngId').value = s.ingredient_id || '';
@@ -5284,6 +5287,23 @@ function _stockOpenEdit(id) {
   _stockRenderIngPreview(s.ingredient_icone || null);
 
   document.getElementById('stock-editPanel').classList.add('open');
+}
+
+// Date limite suggérée = aujourd'hui + durée de conservation de l'ingrédient.
+// Visible seulement si le champ est vide ; un appui la recopie dans le champ.
+let _stockDlcJours = 0;
+function _stockDlcSuggDate() {
+  const d = new Date(); d.setDate(d.getDate() + _stockDlcJours);
+  return d;
+}
+function _stockDlcSuggRender() {
+  const b = document.getElementById('stock-editDlcSugg');
+  b.hidden = !(_stockDlcJours > 0) || !!document.getElementById('stock-editDlc').value;
+  if (!b.hidden) b.textContent = 'Suggérer : ' + _stockDlcSuggDate().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+function stockDlcSuggPick() {
+  document.getElementById('stock-editDlc').value = _dateLocale(_stockDlcSuggDate());
+  _stockDlcSuggRender();
 }
 
 function stockCloseEdit() {
@@ -5432,6 +5452,7 @@ async function _stockPctSave(id, val, pctAvant = null) {
 async function stockSearchIng(q) {
   const box = document.getElementById('stock-editIngSuggest');
   document.getElementById('stock-editIngId').value = '';
+  _stockDlcJours = 0; _stockDlcSuggRender();   // la suggestion suit l'ingrédient choisi
   if (q.length < 2) { box.style.display = 'none'; return; }
   if (!_stockEditIngredients.length) {
     const r = await fetch('/api/ingredients');
@@ -5455,6 +5476,8 @@ function stockPickIng(id, nom, icone) {
   document.getElementById('stock-editIngSearch').value = nom;
   document.getElementById('stock-editIngSuggest').style.display = 'none';
   _stockRenderIngPreview(icone || null);
+  _stockDlcJours = (_stockEditIngredients || []).find(i => i.id === id)?.duree_conservation_jours || 0;
+  _stockDlcSuggRender();
   // Auto-fill rayon depuis l'ingrédient si aucun rayon manuel
   if (!_stockEditRayonId) {
     const ing = (_stockEditIngredients || []).find(i => i.id === id);
@@ -5624,6 +5647,7 @@ function _gpRender() {
 }
 
 let _zsZones = [];
+let _zsOrphelines = [];   // zones citées par des produits mais absentes de la liste (BL-324)
 
 function zsOpen() {
   switchPage(null, 'zones-stock', 'Zones de stock');
@@ -5633,6 +5657,8 @@ async function _zsLoad() {
   try {
     _zsZones = await _lireApi('/api/zones-stock'); _panneOff('zones');
   } catch(e) { _panneOn('zones'); }
+  // Simple avertissement : son absence ne doit pas bloquer la page.
+  try { _zsOrphelines = await _lireApi('/api/zones-stock/orphelines'); } catch(e) {}
   _zsRender();
 }
 
@@ -5640,6 +5666,9 @@ function _zsRender() {
   const el = document.getElementById('zs-list');
   if (!el || _panneDans('zones', el)) return;
   let html = `<div style="font-size:.8rem;color:var(--grey-d);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Zones de stockage</div>`;
+  _zsOrphelines.forEach(o => {
+    html += `<div class="zs-alerte">${ico('alert')}<span>${o.n > 1 ? o.n + ' produits sont rangés' : '1 produit est rangé'} dans « ${_escTexte(o.nom)} », qui n'est pas dans cette liste. Ajoute une zone portant exactement ce nom, ou change la zone de ces produits.</span></div>`;
+  });
   if (_zsZones.length === 0) {
     html += `<div style="color:var(--c-text-3);padding:20px 0;text-align:center">Aucune zone définie</div>`;
   } else {
@@ -5673,6 +5702,7 @@ function _zsSaveAndRender() {
   _zsRender();
   // Sauvegarder le nouvel ordre en BDD
   _zsZones.forEach((z, i) => {
+    z.ordre = i;   // relu par « Annuler » après une suppression (BL-329)
     fetch(`/api/zones-stock/${z.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -5704,10 +5734,13 @@ async function zsRename(id, currentNom, currentEmoji) {
     const r = await fetch(`/api/zones-stock/${id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nom: newNom.trim() }) });
     const data = await r.json();
     if (!r.ok) { showToast(data.error || 'Erreur', 'error'); return; }
-    // Mettre à jour les stocks qui utilisaient l'ancien nom
-    showToast(`Zone renommée en "${newNom.trim()}"`);
+    // Le serveur a déplacé les produits avec la zone ; les filtres actifs
+    // doivent suivre aussi, sinon ils cacheraient tout.
+    if (_stockFilter === currentNom) _stockFilter = data.nom;
+    if (_stockFZones.delete(currentNom)) _stockFZones.add(data.nom);
+    showToast(`Zone renommée en "${data.nom}"`);
     await _zsLoad();
-    await _stockLoadZones();
+    await _stockFetchData();   // recharge zones ET produits
   } catch(e) { showToast('Erreur réseau', 'error'); }
 }
 
@@ -5723,11 +5756,26 @@ async function zsEditEmoji(id, currentNom, currentEmoji) {
 }
 
 async function zsDelete(id, nom) {
+  const avant = _zsZones.find(z => z.id === id);
   try {
     const r = await fetch(`/api/zones-stock/${id}`, { method:'DELETE' });
     const data = await r.json();
     if (!r.ok) { showToast(data.error || 'Erreur', 'error'); return; }
-    showToast(`Zone "${nom}" supprimée`);
+    _stockFZones.delete(nom);
+    showToast(`Zone "${nom}" supprimée`, 'ok', avant && { label: 'Annuler', onClick: () => _zsRestaurer(avant) });
+    await _zsLoad();
+    await _stockLoadZones();
+  } catch(e) { showToast('Erreur réseau', 'error'); }
+}
+
+// Remet une zone supprimée avec son nom, son emoji et sa place (BL-329).
+async function _zsRestaurer(z) {
+  try {
+    const r = await fetch('/api/zones-stock', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id: z.id, nom: z.nom, emoji: z.emoji, ordre: z.ordre }) });
+    const data = await r.json();
+    if (!r.ok) { showToast(data.error || 'Erreur', 'error'); return; }
+    showToast(`Zone "${z.nom}" remise en place`);
     await _zsLoad();
     await _stockLoadZones();
   } catch(e) { showToast('Erreur réseau', 'error'); }
@@ -7727,13 +7775,17 @@ async function saveNewProduit() {
     });
     if (!rp.ok) { const e = await rp.json(); throw new Error(e.error || rp.status); }
     const produit = await rp.json();
-    // Ajouter 1 unité au stock
-    await fetch(`/api/stocks/${produit.id}/ajouter`, {
+    // Ajouter 1 unité au stock. La route attend `packs` : `packs_pleins` était
+    // ignoré en silence et le produit restait à 0, donc invisible (BL-322).
+    const rs = await fetch(`/api/stocks/${produit.id}/ajouter`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ packs_pleins: 1 })
-    });
-    showToast(`${nom} ajouté au stock`, 'ok');
+      body: JSON.stringify({ packs: 1 })
+    }).catch(() => null);
+    if (rs && rs.ok) showToast(`${nom} ajouté au stock`, 'ok');
+    else showToast(`${nom} est créé, mais sa quantité est restée à 0. Ajoute-la depuis Gestion des produits.`, 'warn');
+    // Une pastille posée sur une autre zone cacherait le produit qu'on vient de créer.
+    if (_stockGroupBy === 'zone' && _stockFilter !== 'all' && _stockFilter !== _pnpZone) _stockFilter = 'all';
     // Mettre à jour l'item dans la liste de scan s'il était inconnu/nouveau
     const scanItem = _scanList.find(i => i.code === code);
     if (scanItem) {

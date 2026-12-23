@@ -86,6 +86,13 @@ Les cases à cocher des tuiles **Stock et Ingrédients** sont converties ensembl
 **Piège du découpage par ligne** : plusieurs règles partagent parfois une même ligne (`} .foo { … }`). Une suppression qui avale la fin de ligne emporterait la voisine ; le filtre anti-chevauchement l'a évité, au prix de survivantes qu'un second passage a rattrapées. Il faut donc **rejouer le nettoyage jusqu'à ce qu'il ne trouve plus rien**.
 **Limite d'un test sur le DOM, à ne pas oublier** : il prouve « pas utilisé **ici** », jamais « jamais utilisé ». `.ing-depth-1/2/3` ne correspondait à rien dans le jeu d'essai simplement parce qu'aucun ingrédient n'y est rattaché à un parent. C'est la lecture du code qui tranche, pas l'écran.
 **Les 9 classes encore signalées sont toutes expliquées** : 5 composants de la charte gardés exprès (`search-fab`, `search-fab-input`, `thumb--lg`, `btn-icon--sm`, `btn--danger-solid` — c'est l'API de `DESIGN.md`, pas un reste), 3 vivantes mais construites à l'exécution (`ing-depth-*`), et `.md`, qui n'est pas une classe.
+**Données du Stock (v0.10.337, BL-322 / 323 / 324 / 329)**
+**BL-322** : `/api/stocks/:id/ajouter` attend `packs`, alors que `/corriger` attend `packs_pleins`. Un mauvais nom est ignoré **en silence** (quantité 0, produit invisible).
+**BL-323** : ne jamais écrire une valeur calculée dans un champ qui sera enregistré. La date limite est proposée par un bouton « Suggérer », visible seulement si le champ est vide.
+**BL-324** : un produit est rattaché à sa zone par le **nom** (`stocks.zone`), pas par un id. Le renommage met à jour zone et produits dans une transaction, côté serveur. `GET /api/zones-stock/orphelines` liste les zones citées mais absentes (« À définir » exclue) : signalées dans la page Zones, jamais déplacées d'office.
+**BL-329** : « Annuler » recrée la zone avec son `id` et son `ordre` d'origine, que `POST /api/zones-stock` accepte pour cela.
+Test : `node tests/test-zones-stock.js http://localhost:8099` (serveur local uniquement).
+
 **Contraste et sélection (v0.10.336, BL-316)** : l'orange reste `#E8671A` et il est **unique** (Baptiste a refusé un orange foncé à côté du vif). Les petits textes orange passent en `--c-text`, `--c-text-3` devient `#6B6B6B` et `--c-text-2` `#525252`. Règle complète dans `DESIGN.md` §5, 6 bis. Restent sous 4,5, volontairement : boutons orange pleins, et les textes de statut vert / orange / bleu (« Plein », badges), dont les couleurs sont communes aux applis Babahome.
 Au passage, nom, description et étiquettes d'une recette sont échappés dans la liste et la fiche (« Riz <pilaf> & co » s'affichait tronqué).
 

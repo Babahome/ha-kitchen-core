@@ -1240,12 +1240,28 @@ app.get('/api/zones-stock', (_req, res) => {
   res.json(db.prepare('SELECT * FROM zones_stock ORDER BY ordre, id').all());
 });
 
+// Zones citées par des produits mais absentes de la liste (BL-324) : restes
+// d'un renommage d'avant la v0.10.337. On les signale, on ne déplace rien.
+// « À définir » est la zone normale d'un produit pas encore rangé.
+app.get('/api/zones-stock/orphelines', (_req, res) => {
+  res.json(db.prepare(`
+    SELECT s.zone AS nom, COUNT(*) AS n FROM stocks s
+    WHERE TRIM(COALESCE(s.zone,'')) <> '' AND s.zone <> 'À définir'
+      AND NOT EXISTS (SELECT 1 FROM zones_stock z WHERE z.nom = s.zone)
+    GROUP BY s.zone ORDER BY s.zone
+  `).all());
+});
+
+// `id` et `ordre` ne servent qu'à « Annuler » après une suppression (BL-329) :
+// la zone revient telle quelle, à sa place.
 app.post('/api/zones-stock', (req, res) => {
   const { nom, emoji = '📦' } = req.body;
   if (!nom || !nom.trim()) return res.status(400).json({ error: 'nom requis' });
   try {
-    const ordre = (db.prepare('SELECT MAX(ordre) as m FROM zones_stock').get().m ?? -1) + 1;
-    const r = db.prepare('INSERT INTO zones_stock(nom,emoji,ordre) VALUES(?,?,?)').run(nom.trim(), emoji, ordre);
+    const ordre = Number.isInteger(req.body.ordre) ? req.body.ordre
+      : (db.prepare('SELECT MAX(ordre) as m FROM zones_stock').get().m ?? -1) + 1;
+    const id = Number.isInteger(req.body.id) ? req.body.id : null;
+    const r = db.prepare('INSERT INTO zones_stock(id,nom,emoji,ordre) VALUES(?,?,?,?)').run(id, nom.trim(), emoji, ordre);
     res.status(201).json(db.prepare('SELECT * FROM zones_stock WHERE id=?').get(r.lastInsertRowid));
   } catch(e) {
     res.status(e.message.includes('UNIQUE') ? 409 : 500).json({ error: e.message.includes('UNIQUE') ? 'Zone déjà existante' : e.message });
@@ -1255,13 +1271,26 @@ app.post('/api/zones-stock', (req, res) => {
 app.patch('/api/zones-stock/:id', (req, res) => {
   const { nom, emoji, ordre } = req.body;
   const sets = []; const vals = [];
-  if (nom !== undefined) { sets.push('nom=?'); vals.push(nom.trim()); }
+  if (nom !== undefined) {
+    if (typeof nom !== 'string' || !nom.trim()) return res.status(400).json({ error: 'nom requis' });
+    sets.push('nom=?'); vals.push(nom.trim());
+  }
   if (emoji !== undefined) { sets.push('emoji=?'); vals.push(emoji); }
   if (ordre !== undefined) { sets.push('ordre=?'); vals.push(ordre); }
   if (!sets.length) return res.status(400).json({ error: 'rien à modifier' });
   vals.push(req.params.id);
   try {
-    db.prepare(`UPDATE zones_stock SET ${sets.join(',')} WHERE id=?`).run(...vals);
+    // Un produit est rattaché à sa zone par le NOM : renommer la zone sans
+    // suivre les produits les laissait sur l'ancien nom (BL-324). Les deux
+    // écritures passent ensemble ou pas du tout.
+    const avant = db.prepare('SELECT nom FROM zones_stock WHERE id=?').get(req.params.id);
+    if (!avant) return res.status(404).json({ error: 'Zone introuvable' });
+    db.transaction(() => {
+      db.prepare(`UPDATE zones_stock SET ${sets.join(',')} WHERE id=?`).run(...vals);
+      if (nom !== undefined && nom.trim() !== avant.nom) {
+        db.prepare('UPDATE stocks SET zone=? WHERE zone=?').run(nom.trim(), avant.nom);
+      }
+    })();
     res.json(db.prepare('SELECT * FROM zones_stock WHERE id=?').get(req.params.id));
   } catch(e) {
     res.status(e.message.includes('UNIQUE') ? 409 : 500).json({ error: e.message.includes('UNIQUE') ? 'Zone déjà existante' : e.message });
