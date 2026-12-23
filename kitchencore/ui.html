@@ -1571,7 +1571,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-step-text-inp::placeholder { color:var(--grey-d); }
 .ev3-step-timer-row { display:inline-flex; align-items:center; gap:4px; background:var(--orange-l); border:1px solid var(--c-primary-soft); border-radius:var(--r-pill); padding:3px 10px; width:fit-content; }
 .ev3-step-timer-row span { font-size:var(--fs-xs); color:var(--c-text); font-weight:var(--fw-bold); }
-.ev3-step-timer-inp { border:none; background:transparent; font-family:var(--font); font-size:var(--fs-xs); color:var(--c-text); font-weight:var(--fw-bold); width:90px; outline:none; }
+.ev3-step-timer-inp { border:none; background:transparent; font-family:var(--font); font-size:var(--fs-xs); color:var(--c-text); font-weight:var(--fw-bold); width:52px; outline:none; }
 .ev3-step-timer-inp::placeholder { color:var(--c-text-3); }
 
 /* Source */
@@ -2622,7 +2622,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .bk-file-summary { font-size:var(--fs-sm); color: var(--text2); margin-top: 10px; line-height: 1.4; }
 .bk-file-summary b { color: var(--text); }
 .bk-radio { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
-.bk-radio input { margin-top: 3px; flex-shrink: 0; }
+.bk-radio input { margin-top: 3px; flex-shrink: 0; accent-color: var(--c-primary); }
 .bk-radio .t { font-size:var(--fs-sm); font-weight:var(--fw-bold); }
 .bk-radio .s { font-size:var(--fs-xs); color: var(--text2); display: block; margin-top: 2px; line-height: 1.35; }
 /* Section repliee de la page Sauvegarde (BL-336). */
@@ -3122,6 +3122,14 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <button class="btn btn--primary btn--block" id="un-appliquer" style="display:none;margin-top:8px" onclick="unAppliquer()">Harmoniser</button>
           </div>
           <div class="bk-outil">
+            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-timer"></use></svg> Durées des étapes</div>
+            <div class="bk-desc">Certaines minutes ont été enregistrées en secondes : « 50 s » au lieu de « 50 min ».</div>
+            <div class="bk-fait" id="mi-fait" style="display:none"></div>
+            <button class="btn btn--secondary btn--block" id="mi-voir" onclick="miVoir()">Voir les durées</button>
+            <div id="mi-liste" class="bk-file-summary" style="display:none"></div>
+            <button class="btn btn--primary btn--block" id="mi-appliquer" style="display:none;margin-top:8px" onclick="miAppliquer()">Corriger</button>
+          </div>
+          <div class="bk-outil">
             <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg> Dates du menu</div>
             <div class="bk-desc">Les anciens repas étaient enregistrés un jour trop tôt. Les remet au bon jour.</div>
             <div class="bk-fait" id="md-fait" style="display:none"></div>
@@ -3226,7 +3234,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <code>tags</code> (tableau), <code>ingredients</code> (tableau d'objets
             <code>{nom, qty, unite, note}</code> — <code>note</code> sert aux précisions
             comme "optionnel" ou un équivalent), <code>etapes</code> (tableau d'objets
-            <code>{titre, texte, timer}</code>)
+            <code>{titre, texte, timer}</code> — <code>timer</code> est en secondes)
           </div>
           <div class="rv-json-actions">
             <button class="btn btn--ghost" onclick="rvJsonClear()">Effacer</button>
@@ -3394,10 +3402,10 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <div class="m-tt" id="m-tt">Planifier un repas</div>
           <div class="m-dt" id="m-dt"></div>
         </div>
-        <div class="m-portctrl" id="m-port-grp">
-          <button class="m-portbtn" onclick="mPortDelta(-1)" aria-label="Une portion de moins">−</button>
+        <div class="m-portctrl" id="m-port-grp" role="group">
+          <button class="m-portbtn" onclick="mPortDelta(-1)" aria-label="Un de moins">−</button>
           <span class="m-portval" id="m-portval">2</span>
-          <button class="m-portbtn" onclick="mPortDelta(1)" aria-label="Une portion de plus">+</button>
+          <button class="m-portbtn" onclick="mPortDelta(1)" aria-label="Un de plus">+</button>
         </div>
       </div>
       <div class="m-days" id="m-days"></div>
@@ -9298,6 +9306,7 @@ async function bkMaintEtat() {
       const inconnues = l.filter(x => !x.connue).length;
       _bkFait('un', l.some(x => x.change) ? '' : 'Fait' + (inconnues ? ` (${inconnues} unité${inconnues > 1 ? 's' : ''} inconnue${inconnues > 1 ? 's' : ''}, non modifiée${inconnues > 1 ? 's' : ''})` : ''));
     }),
+    lire('/api/minuteurs/inventaire', l => _bkFait('mi', l.some(x => x.sur) ? '' : 'Fait' + (l.length ? ` (${l.length} durée${l.length > 1 ? 's' : ''} de moins d’une minute gardée${l.length > 1 ? 's' : ''})` : ''))),
     lire('/api/menu/inventaire-dates', d => _bkFait('md', d.deja_fait
       ? 'Fait le ' + new Date(d.deja_fait + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '')),
     lire('/api/photos/inventaire', i => _bkFait('ph', _phRestantes(i).length ? '' : 'Fait')),
@@ -9421,6 +9430,39 @@ async function mdAppliquer() {
     boite.textContent = 'Dates non recalées : ' + e.message + '.';
     _echec('Dates non recalées', e);
   } finally { bouton.disabled = false; }
+}
+
+// ── Durees d'etape enregistrees en secondes au lieu de minutes ──
+// Coche d'avance quand le texte de l'etape donne la meme duree en minutes ;
+// sinon c'est a Baptiste de trancher.
+async function miVoir() {
+  const div = document.getElementById('mi-liste');
+  div.style.display = 'block'; div.textContent = 'Lecture…';
+  try {
+    const l = await _lireApi('/api/minuteurs/inventaire');
+    div.innerHTML = l.map(x => `<label class="bk-radio"><input type="checkbox" value="${x.id}"${x.sur ? ' checked' : ''} onchange="_miBouton()">
+      <div><span class="t">${_escTexte(x.recette)}</span><span class="s">${fmt(x.timer)} → ${fmt(x.timer * 60)}${x.sur ? '' : ' (à vérifier)'}</span><span class="s">${_escTexte(x.titre ? x.titre + ' : ' : '')}${_escTexte(x.texte)}</span></div></label>`).join('')
+      || 'Aucune durée à corriger.';
+    _miBouton();
+  } catch (e) { div.textContent = _LECTURE_KO; }
+}
+function _miCoches() { return [...document.querySelectorAll('#mi-liste input:checked')].map(c => +c.value); }
+function _miBouton() {
+  const n = _miCoches().length, btn = document.getElementById('mi-appliquer');
+  btn.style.display = n ? '' : 'none';
+  btn.textContent = 'Corriger ' + n + ' durée' + (n > 1 ? 's' : '');
+}
+async function miAppliquer() {
+  const btn = document.getElementById('mi-appliquer');
+  btn.disabled = true;
+  try {
+    const r = await _ecrireApi('/api/minuteurs/corriger', 'POST', { ids: _miCoches() });
+    showToast(r.corrigees + ' durée' + (r.corrigees > 1 ? 's corrigées' : ' corrigée'), 'ok');
+    await miVoir();
+    await bkMaintEtat();
+    if (typeof loadRecettes === 'function') loadRecettes();
+  } catch (e) { _echec('Durées non corrigées', e); }
+  btn.disabled = false;
 }
 
 async function unVoir() {
@@ -10131,7 +10173,14 @@ function renderChips() {
 }
 function save() { /* données sauvegardées via API */ }
 function uid()  { return 'r_'+Date.now()+Math.random().toString(36).slice(2,5); }
-function fmt(s) { return s<60?s+'s':s<3600?Math.round(s/60)+'min':Math.floor(s/3600)+'h'+(s%3600?Math.round((s%3600)/60)+'min':''); }
+// Une duree d'etape est enregistree en SECONDES, mais lue et saisie en minutes.
+function fmt(s) {
+  if (s < 60) return s + ' s';
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min' + (r ? ' ' + r : '');
+}
+function _secVersMin(s) { return s ? String(Math.round(s / 60 * 100) / 100).replace('.', ',') : ''; }
+function _minVersSec(v) { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? Math.round(n * 60) : 0; }
 // LA normalisation de recherche de l'app (BL-230). Tout ce qui compare des
 // noms passe par ici : accents, ligatures, apostrophes, tirets.
 //   - œ et æ sont des LIGATURES, pas des lettres accentuees : NFD ne les
@@ -11374,7 +11423,8 @@ function renderSteps() {
         <textarea class="ev3-step-text-inp" rows="2" placeholder="Instructions…" oninput="_eSteps[${x}].texte=this.value">${ev3Esc(s.texte)}</textarea>
         <div class="ev3-step-timer-row">
           <span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-timer"></use></svg></span>
-          <input class="ev3-step-timer-inp" type="number" min="0" placeholder="Timer (secondes)" value="${s.timer||''}" oninput="_eSteps[${x}].timer=+this.value||0">
+          <input class="ev3-step-timer-inp" type="text" inputmode="decimal" placeholder="Durée" aria-label="Durée en minutes" value="${_secVersMin(s.timer)}" oninput="_eSteps[${x}].timer=_minVersSec(this.value)">
+          <span>min</span>
         </div>
       </div>
       <button class="ev3-row-del btn-del" onclick="delStep(${x})" aria-label="Retirer cette étape">${ico('delete','icon-sm')}</button>
@@ -11963,7 +12013,7 @@ function mBuild(scrollY){
     const cards=rp.map((r,x)=>{
       const c=MC[r.t]||MC.a;
       const tCls = r.t==='g' ? 'tg2' : c.t;
-      const portStr = r.portions ? `<span class="m-port">${ico('portions','icon-sm')} ${r.portions} port.</span>` : '';
+      const portStr = r.portions ? `<span class="m-port">${_mEstIngredient(r) ? '' : ico('portions','icon-sm') + ' '}${_mQteTxt(r)}</span>` : '';
       const rvMatch=_mFindRecette(r);
       const photo=r.photo||(rvMatch&&rvMatch.photo)||null;
       const ini=r.n.trim().substring(0,2).toUpperCase();
@@ -12085,13 +12135,31 @@ function mToday(){
 
 // ── Modal ──────────────────────────────────────────────────────────────────
 let _mMode = 'recipe';
-function mToggleMode(){ mSetMode(_mMode === 'recipe' ? 'ing' : 'recipe'); }
+// Un ingredient planifie seul (« Salade ») porte l'emoji carotte et pas de
+// recette. Sa quantite vit dans la meme colonne que les portions (BL-350).
+function _mEstIngredient(r){ return r.rid==null && r.e==='🥕'; }
+function _mQteTxt(r){ return _mEstIngredient(r) ? '× '+r.portions : r.portions+' port.'; }
+// Portions et quantite ne se melangent pas : chaque mode garde la sienne.
+let _mQteAutre = 1;
+function mToggleMode(){
+  [_mPortions, _mQteAutre] = [_mQteAutre, _mPortions];
+  mSetMode(_mMode === 'recipe' ? 'ing' : 'recipe');
+  _mPortRender();
+}
+// Photo absente du repas (case de semaine type, repas ancien) : on la prend
+// dans le catalogue. Les initiales restent s'il n'y en a pas (BL-351).
+async function _mPhotoIngredient(){
+  const p=_mP; if(!p || p.photo || !_mEstIngredient(p)) return;
+  try{
+    const src=(await _mIngredientSeul(p))?.ingredient_icone||'';
+    if(_mP===p && /^(https?:|\/)/.test(src)){ p.photo=src; mPickRender(); }
+  }catch(e){}
+}
 function mSetMode(mode){
   _mMode = mode;
   const isIng = mode === 'ing';
   const sq = document.getElementById('m-mode-sq');
   if(sq){ sq.innerHTML = ico(isIng ? 'ingredient' : 'cook', 'icon-sm'); sq.classList.toggle('ing', isIng); }
-  document.getElementById('m-port-grp').style.display = isIng ? 'none' : '';
   document.getElementById('m-rd').style.display       = isIng ? 'none' : '';
   document.getElementById('m-si').placeholder        = isIng ? 'Rechercher un ingrédient…' : 'Recette ou note libre…';
   document.getElementById('m-si').value = '';
@@ -12165,7 +12233,7 @@ function mSetDate(v){
 }
 
 function mOpen(k,l,sansFocus){
-  _mKey=k; _mP=null; _mEditIdx=null; _mPortions=2;
+  _mKey=k; _mP=null; _mEditIdx=null; _mPortions=2; _mQteAutre=1;
   _mSmtFin();
   // mEdit() change ces deux libelles : sans cette remise a zero, le panneau
   // suivant s'ouvrait sur « Modifier le repas ».
@@ -12201,14 +12269,13 @@ function mEdit(k,x){
   _mP={n:item.n,e:item.e,rid:item.rid||null};
   const _rvEd=(typeof _rv!=='undefined')?_rv:[];
   const _reEd=_mP.rid!=null?_rvEd.find(r=>String(r.id)===String(_mP.rid)):null;
-  if(_reEd?.photo) _mP.photo=_reEd.photo;
-  _mPortions = item.portions || 2;
+  _mP.photo=_reEd?.photo||item.photo||null;
   // Restaurer le mode depuis l'emoji de l'item (sans appeler mSetMode qui efface _mP et l'input)
-  const isIng = item.e === '🥕';
+  const isIng = _mEstIngredient(item);
   _mMode = isIng ? 'ing' : 'recipe';
+  _mPortions = item.portions || (isIng ? 1 : 2); _mQteAutre = isIng ? 2 : 1;
   const sq=document.getElementById('m-mode-sq');
   if(sq){sq.innerHTML=ico(isIng?'ingredient':'cook','icon-sm');sq.classList.toggle('ing',isIng);}
-  document.getElementById('m-port-grp').style.display=isIng?'none':'';
   document.getElementById('m-rd').style.display=isIng?'none':'';
   document.getElementById('m-si').placeholder=isIng?'Rechercher un ingrédient…':'Recette ou note libre…';
   // Label du jour
@@ -12224,7 +12291,7 @@ function mEdit(k,x){
   document.getElementById('m-ok').textContent='Enregistrer';
   _mPortRender();
   document.querySelector('.m-sh')?.classList.remove('searching');
-  mNoteRender(''); mPickRender();
+  mNoteRender(''); mPickRender(); _mPhotoIngredient();
   document.getElementById('m-modal').classList.add('on');
   setTimeout(()=>document.getElementById('m-si').focus(),200);
 }
@@ -12283,7 +12350,7 @@ function mResumeRender(){
   const jour=(document.getElementById('m-dt')?.textContent||'').trim();
   const type=(document.querySelector('.m-tb.on')?.textContent||'').trim();
   const bouts=_mSmt?[jour]:[jour,type];   // le libelle d'une case dit deja le repas
-  if(_mMode!=='ing') bouts.push(_mPortions+' portion'+(_mPortions>1?'s':''));
+  bouts.push(_mMode==='ing' ? '× '+_mPortions : _mPortions+' portion'+(_mPortions>1?'s':''));
   el.textContent=bouts.filter(Boolean).join(' \u00b7 ');
 }
 // Un appui sur le resume ramene l'en-tete complet : c'est le « modifiable
@@ -12424,6 +12491,8 @@ function mPortDelta(d){
 }
 function _mPortRender(){
   const el=document.getElementById('m-portval'); if(el) el.textContent=_mPortions;
+  const quoi=_mMode==='ing'?'Quantité':'Portions';
+  document.getElementById('m-port-grp').setAttribute('aria-label', quoi+' : '+_mPortions);
 }
 async function mRnd(){
   const b=document.getElementById('m-rd');
@@ -12458,6 +12527,7 @@ async function mAdd(){
   const origE = _mEditIdx !== null ? (_md[_mKey]?.[_mEditIdx]?.e || '📝') : '📝';
   const item={...(_mP||{n:v,e:origE}),t:_mT,portions:_mPortions};
   if(item.rid===undefined) item.rid=null; // explicite : efface le lien si le nom a ete retape
+  if(item.photo===undefined) item.photo=null; // idem : la photo du repas precedent ne doit pas rester
   if(_mSmt){ await _smtCaseEnregistrer(item); return; }
   if(!_md[_mKey])_md[_mKey]=[];
   try{
@@ -12589,7 +12659,7 @@ function _smtEditeurRender() {
         <div class="smt-case-b ${m.s}"></div>
         ${_thumbRecette({ nom: c.n, photo: c.photo })}
         <div class="smt-case-x"><div class="smt-case-n">${c.supprimee ? 'Recette supprimée' : _escTexte(c.n)}</div>
-          <div class="smt-info">${m.l} · ${c.portions} port.</div></div>
+          <div class="smt-info">${m.l} · ${_mQteTxt(c)}</div></div>
         <button class="btn-icon" onclick="event.stopPropagation();smtVider(${j},'${c.t}')" aria-label="Vider la case ${nomJour} ${m.l}">${ico('delete')}</button>
       </div>`;
     }).join('');
@@ -12610,10 +12680,11 @@ function smtCase(jour, t) {
   document.getElementById('m-ok').textContent = 'Enregistrer';
   _navPanneauOuvert();
   if (!c) return;
+  if (_mEstIngredient(c)) mToggleMode();
   document.getElementById('m-si').value = c.n;
   _mP = { n: c.n, e: c.e, rid: c.rid, photo: c.photo };
   _mPortions = c.portions; _mPortRender();
-  mPickRender();
+  mPickRender(); _mPhotoIngredient();
 }
 function _mSmtFin() { _mSmt = null; document.querySelector('.m-sh')?.classList.remove('semtype'); }
 async function _smtCaseEnregistrer(item) {
@@ -12971,12 +13042,12 @@ async function _mIngredientSeul(item){
   const t = (await _lireApi('/api/ingredients/search?q='+encodeURIComponent(item.n))).find(i=>norm(i.nom)===q);
   // Renomme depuis ? Le nom suffit : le serveur connait aussi les alias.
   if(!t && !choisi) return null;
-  return { nom:t?t.nom:item.n, qty:1, unite:'', ing_id:t?t.id:null,
+  return { nom:t?t.nom:item.n, qty:choisi?(item.portions||1):1, unite:'', ing_id:t?t.id:null,
            ingredient_icone:t?t.icone:null, rayon_nom:t?t.rayon_nom:null };
 }
 function _mAjouterSeul(ing){
   return clAddOrBump({ n:ing.nom, icone:ing.ingredient_icone||null, m:_clMarchands[0]?String(_clMarchands[0].id):'0',
-                       r:ing.rayon_nom||'Autre', origin:'menu', ingredientId:ing.ing_id });
+                       r:ing.rayon_nom||'Autre', qty:ing.qty, origin:'menu', ingredientId:ing.ing_id });
 }
 
 async function mSelAddToCourses(){
@@ -13015,7 +13086,7 @@ async function mAddOneToCourses(k,x){
     if(seul){
       const { item:ligne, merged } = await _mAjouterSeul(seul);
       clRender();
-      showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : `${ligne.n} ajouté aux courses`,'ok');
+      showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : `${ligne.n}${seul.qty>1?' ×'+seul.qty:''} ajouté aux courses`,'ok');
       return;
     }
   }catch(e){ _echec('Article non ajouté', e); return; }

@@ -1477,6 +1477,26 @@ app.post('/api/unites/normaliser', (_req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Durees d'etape sous la minute, a corriger ou a verifier. NE MODIFIE RIEN.
+app.get('/api/minuteurs/inventaire', (_req, res) => {
+  res.json(db.prepare(`SELECT e.id, e.titre, e.texte, e.timer, r.nom AS recette
+      FROM recette_etapes e JOIN recettes r ON r.id = e.recette_id
+      WHERE e.timer BETWEEN 1 AND 59 ORDER BY NORM(r.nom), e.position`).all()
+    .map(e => ({ ...e, etat: minuteurSuspect(e.timer, e.texte) }))
+    .filter(e => e.etat)
+    .map(({ etat, ...e }) => ({ ...e, sur: etat === 'sur' }))
+    .sort((a, b) => b.sur - a.sur));
+});
+// Seules les durees choisies, et une seule fois : une fois corrigee, une duree
+// fait au moins 60 secondes et n'est plus concernee.
+app.post('/api/minuteurs/corriger', (req, res) => {
+  if (!Array.isArray(req.body.ids)) return res.status(400).json({ error: 'aucune durée choisie' });
+  const maj = db.prepare('UPDATE recette_etapes SET timer = timer * 60 WHERE id=? AND timer BETWEEN 1 AND 59');
+  let corrigees = 0;
+  db.transaction(() => req.body.ids.forEach(id => { corrigees += maj.run(id).changes; }))();
+  res.json({ ok: true, corrigees });
+});
+
 app.post('/api/unites', (req, res) => {
   const { label } = req.body;
   if (!label?.trim()) return res.status(400).json({ error: 'label requis' });
@@ -1613,11 +1633,25 @@ function saveIngredients(recetteId, ingredients) {
   });
 }
 
+// Une duree d'etape est en SECONDES. Des recettes importees ont donne des
+// minutes (« timer: 50 » pour 50 minutes de four). Rend, pour une duree sous
+// la minute : 'sur' si le texte donne la meme duree en minutes, 'doute' s'il
+// ne dit rien, null si la duree est bonne (texte en secondes compris).
+function minuteurSuspect(timer, texte) {
+  if (!(timer > 0 && timer < 60)) return null;
+  const cite = unite => [...String(texte || '').matchAll(new RegExp(
+    '(\\d+)(?:\\s*(?:à|a|-|–|ou)\\s*(\\d+))?\\s*(?:' + unite + ')(?![a-zà-ÿ])', 'gi'))]
+    .some(m => timer >= +m[1] && timer <= +(m[2] || m[1]));
+  if (cite('secondes?|sec|s')) return null;
+  return cite('minutes?|mins?|mn') ? 'sur' : 'doute';
+}
+
 function saveEtapes(recetteId, etapes) {
   db.prepare('DELETE FROM recette_etapes WHERE recette_id=?').run(recetteId);
   const ins = db.prepare('INSERT INTO recette_etapes(recette_id,position,titre,texte,timer) VALUES(?,?,?,?,?)');
   (etapes || []).forEach((e, i) => {
-    ins.run(recetteId, i, e.titre||'', e.texte||'', e.timer||0);
+    const timer = parseInt(e.timer) || 0;
+    ins.run(recetteId, i, e.titre||'', e.texte||'', minuteurSuspect(timer, e.texte) === 'sur' ? timer * 60 : timer);
   });
 }
 
@@ -2018,13 +2052,21 @@ app.delete('/api/menu/:id', (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 const REPAS_TYPES = ['p', 'd', 'g', 'n', 'a'];   // ordre d'affichage dans la journee
 
+// Case qui est un simple ingredient (emoji carotte, sans recette) : sa photo.
+function photoIngredientSeul(c) {
+  if (c.rid || c.e !== '🥕') return null;
+  const i = findIngByNameOrAlias(c.n);
+  const icone = i && db.prepare('SELECT icone FROM ingredients WHERE id=?').get(i.id).icone;
+  return /^(https?:|\/)/.test(icone || '') ? icone : null;
+}
+
 function semaineTypeRepas(id) {
   return db.prepare(`
     SELECT s.jour, s.type AS t, s.nature, s.portions, s.emoji AS e, s.recette_id AS rid,
            COALESCE(r.nom, s.nom) AS n, r.photo
     FROM semaine_type_repas s LEFT JOIN recettes r ON r.id = s.recette_id
     WHERE s.semaine_type_id=?`).all(id)
-    .map(c => ({ ...c, supprimee: c.nature === 'recette' && !c.rid }))
+    .map(c => ({ ...c, supprimee: c.nature === 'recette' && !c.rid, photo: c.photo || photoIngredientSeul(c) }))
     .sort((a, b) => a.jour - b.jour || REPAS_TYPES.indexOf(a.t) - REPAS_TYPES.indexOf(b.t));
 }
 function semaineType(id) {
@@ -2114,7 +2156,7 @@ app.post('/api/semaines-types/:id/appliquer', (req, res) => {
 
   const detail = [], ids = [];
   const occupe = db.prepare('SELECT 1 FROM menu WHERE date=? AND type=?');
-  const ins = db.prepare('INSERT INTO menu (date,nom,type,portions,emoji,note,photo,recette_id) VALUES (?,?,?,?,?,?,NULL,?)');
+  const ins = db.prepare('INSERT INTO menu (date,nom,type,portions,emoji,note,photo,recette_id) VALUES (?,?,?,?,?,?,?,?)');
   db.transaction(() => {
     semaine.repas.forEach(c => {
       const date = jourDe(c.jour).toISOString().slice(0, 10);
@@ -2126,7 +2168,7 @@ app.post('/api/semaines-types/:id/appliquer', (req, res) => {
         : 'ajoute';
       detail.push({ jour: c.jour, date, t: c.t, n: c.n, statut });
       if (statut === 'ajoute' && !simuler) {
-        ids.push(ins.run(date, c.n, c.t, c.portions, c.e || '🍽️', '', c.rid).lastInsertRowid);
+        ids.push(ins.run(date, c.n, c.t, c.portions, c.e || '🍽️', '', c.rid ? null : c.photo, c.rid).lastInsertRowid);
       }
     });
   })();
