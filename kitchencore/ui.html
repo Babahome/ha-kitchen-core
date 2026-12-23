@@ -256,6 +256,7 @@
    meme rond que partout ailleurs, juste un peu plus grand car la ligne
    est aeree. */
 .zs-btn { --btn-round-size: 36px; }
+.prod-del { --btn-round-size: var(--tap); margin: 0 auto; }
 .zs-alerte { display: flex; gap: var(--sp-2); align-items: flex-start; margin-bottom: var(--sp-3); padding: var(--sp-3);
   background: var(--c-warning-soft); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--c-text); }
 .zs-alerte .icon { color: var(--c-warning); flex-shrink: 0; }
@@ -308,6 +309,25 @@
 .btn-del:hover, .btn-del:active {
   background: var(--c-surface); border-color: var(--c-danger); color: var(--c-danger);
 }
+
+/* Coche (BL-348) : la MEME partout, selection multiple comme article pris.
+   Ronde, 22 px, orange plein une fois cochee. Chaque page ne garde que sa
+   mise en place. */
+.stock-checkbox, .ing-checkbox, .tag-checkbox, .m-sel-box, .m-ing-check,
+.cl-chk, .cl-sel-chk, .cl-rayon-chk {
+  width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid var(--c-border); background: var(--c-surface);
+  color: transparent; display: grid; place-items: center;
+  cursor: pointer; transition: all .15s;
+}
+.stock-checkbox.checked, .ing-card.selected .ing-checkbox,
+.tag-card.selected .tag-checkbox, .mcard.m-on .m-sel-box, .m-ing-check.on,
+.cl-chk.on, .cl-sel-chk.on, .cl-rayon-chk.on {
+  background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary);
+}
+/* La coche des Courses sert a chaque article : zone d'appui de 34 px. */
+.cl-chk, .m-ing-check { position: relative; }
+.cl-chk::after, .m-ing-check::after { content: ''; position: absolute; inset: -8px; }
 
 /* Icones (BL-198) : la couleur vient du texte parent, d'ou currentColor.
    vertical-align:-.15em aligne l'icone sur la ligne de base du texte a cote. */
@@ -364,9 +384,9 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
   -webkit-tap-highlight-color: transparent;
 }
 .header-icon:active { background: var(--c-scrim-light-soft); }
-/* Indicateur du mode courses : il doit se voir, d'ou le fond permanent
-   (BL-235). */
-.header-icon.on { background: var(--c-scrim-light-soft); }
+/* Mode courses actif : rond blanc, icone orange. Il vide la batterie, il doit
+   donc se voir d'un coup d'oeil (BL-235, BL-347). */
+.header-icon.on { background: var(--c-surface); color: var(--c-primary); }
 
 /* ── SCROLLABLE CONTENT ────────────────────────────────────────────────────── */
 .content {
@@ -517,12 +537,8 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
 .prod-card.selected { outline: 2px solid var(--orange); }
 .stock-checkbox {
   position: absolute; top: 6px; left: 6px; z-index: 2;
-  width: 22px; height: 22px; border-radius: 50%;
-  border: 2px solid var(--c-border); background: var(--c-surface);
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-on-primary);
 }
-.stock-checkbox.checked { background: var(--orange); border-color: var(--orange); }/* Fond blanc derriere les photos de produit : beaucoup de PNG ont un fond
+/* Fond blanc derriere les photos de produit : beaucoup de PNG ont un fond
    transparent et prenaient la couleur grise du conteneur, ce qui les rendait
    delavees (BL-187). Pose sur l'IMAGE et non sur le conteneur, qui garde son
    gris pour le placeholder a initiales quand il n'y a pas de photo. */
@@ -583,11 +599,12 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
 }
 .qty-unit { font-size: var(--fs-xs); color: var(--grey-d); font-weight: var(--fw-regular); text-align:center; margin-top: 1px; }
 
-/* Etat vide et badge de DLC : sortis des attributs style en ligne (BL-197). */
-.stock-empty { padding: var(--sp-6) var(--sp-5); text-align: center; color: var(--c-text-3); }
-.stock-empty-icon { font-size: var(--icon-lg); margin-bottom: var(--sp-3); }
-.stock-empty-title { font-weight: var(--fw-bold); margin-bottom: 6px; }
-.stock-empty-hint { font-size: var(--fs-sm); }
+/* Ecran vide (BL-334, charte section 5) : une icone, une phrase et le bouton
+   pour en sortir. Le meme partout, dessine par `_vide()`. */
+.vide { grid-column: 1 / -1; padding: var(--sp-6) var(--sp-5); text-align: center; color: var(--c-text-2); font-size: var(--fs-sm); }
+.vide > .icon { color: var(--c-text-3); }
+.vide-titre { margin-top: var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-heavy); color: var(--c-text); }
+.vide .btn { margin-top: var(--sp-4); }
 /* Reserve la place du FAB sous la derniere carte. */
 .stock-bottom-spacer { height: 80px; }
 .prod-dlc {
@@ -807,7 +824,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   cursor: pointer; font-size:var(--fs-xs); font-weight:var(--fw-heavy); color: var(--c-text);
   white-space: nowrap; letter-spacing: .03em;
 }
-.scanner-mode-btn.zxing { background: var(--c-primary); }
+.scanner-mode-btn.zxing { background: var(--c-primary); color: var(--c-on-primary); }
 
 /* Viewfinder */
 .scanner-view {
@@ -902,8 +919,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .scanner-manual input::placeholder, .scanner-manual textarea::placeholder { color: var(--c-text-3); letter-spacing: 0; font-weight:var(--fw-regular); }
 .scanner-manual-label { font-size:var(--fs-xs); color: var(--c-text-2); flex-shrink: 0; }
 .scanner-manual-ok {
-  background: var(--orange); color: var(--c-text); border: none; border-radius:var(--r-sm);
-  padding: 6px 12px; font-weight:var(--fw-bold); font-size:var(--fs-xs); font-family: var(--font);
+  background: var(--orange); color: var(--c-on-primary); border: none; border-radius:var(--r-sm);
+  padding: 6px 12px; font-weight:var(--fw-heavy); font-size:var(--fs-sm); font-family: var(--font);
   cursor: pointer; flex-shrink: 0;
 }
 
@@ -992,7 +1009,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .drawer-user { color: var(--c-on-primary); }
 .drawer-user .name { font-size:var(--fs-xl); font-weight:var(--fw-heavy); }
-.drawer-user .sub  { font-size:var(--fs-xs); font-weight:var(--fw-bold); color:var(--c-text); }
+.drawer-user .sub  { font-size:var(--fs-sm); font-weight:var(--fw-heavy); }
 
 .drawer-items { flex: 1; padding: 8px 0; overflow-y: auto; }
 .drawer-item {
@@ -1063,9 +1080,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-banner-n  { font-size:var(--fs-xs);color:var(--grey-d);margin-top:1px; }
 .cl-rayon     { }
 .cl-rayon-hd  { display:flex;align-items:center;gap:10px;padding:10px 14px 6px;background:var(--grey-l); }
-.cl-rayon-chk { width:20px;height:20px;border-radius:var(--r-sm);border:2px solid var(--grey);
-                flex-shrink:0;cursor:pointer;transition:all .15s; }
-.cl-rayon-chk.on{ background:var(--orange);border-color:var(--orange); }
 .cl-rayon-name{ font-size:var(--fs-sm);font-weight:var(--fw-heavy);flex:1; }
 /* `position:relative` pour les panneaux de balayage, `pan-y` pour que le
    defilement vertical de la liste passe toujours, et `transform` dans la
@@ -1115,9 +1129,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-bande      { display:flex;align-items:center;gap:10px;padding:10px 14px;
                  background:var(--grey-l);border-bottom:1px solid var(--grey-l); }
 .cl-bande-txt  { flex:1;min-width:0;font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--c-text-2); }
-.cl-chk       { width:24px;height:24px;border-radius:var(--r-sm);border:2px solid var(--grey);
-                flex-shrink:0;cursor:pointer;display:grid;place-items:center;transition:all .15s; }
-.cl-chk.on    { background:var(--orange);border-color:var(--orange);color:var(--c-on-primary);font-size:var(--fs-xs); }
 .cl-emoji     { width:46px;height:46px;border-radius:var(--r-sm);background:var(--grey-l);
                 display:grid;place-items:center;font-size:var(--fs-xl);flex-shrink:0;overflow:hidden; }
 .cl-body      { flex:1;min-width:0; }
@@ -1162,9 +1173,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-sel-bar.on{ display:flex; }
 .cl-sel-count { font-size:var(--fs-sm);font-weight:var(--fw-heavy);flex:1;color:var(--text); }
 .cl-item.sel-checked { outline:2px solid var(--orange);outline-offset:-2px; }
-.cl-sel-chk   { width:22px;height:22px;border-radius:var(--r-sm);border:2px solid var(--grey);
-                flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer; }
-.cl-sel-chk.on{ background:var(--orange);border-color:var(--orange);color:var(--c-on-primary);font-size:var(--fs-xs);font-weight:var(--fw-heavy); }
 .st-fab-search.open{ cursor:text; }
 /* Le bouton de scan se pose au-dessus du bouton de recherche : sa hauteur
    plus les deux marges (BL-207, le bouton est passe de 46 a 56 px). */
@@ -1247,7 +1255,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-sec-ico   { width:20px;height:20px;border-radius:50%;object-fit:cover;flex-shrink:0; }
 .cl-sec-name  { font-size:var(--fs-sm);font-weight:var(--fw-heavy);flex:1; }
 .cl-sec-count { font-size:var(--fs-xs);color:var(--grey-d); }
-.cl-empty     { text-align:center;padding:var(--sp-6) var(--sp-4);color:var(--grey-d); }
 .cl-suggest-av{ width:32px;height:32px;border-radius:50%;background:var(--grey-l);
                 display:flex;align-items:center;justify-content:center;
                 flex-shrink:0;overflow:hidden; }
@@ -1362,7 +1369,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
               font-family:var(--font);font-size:var(--fs-xs);font-weight:var(--fw-heavy);border-radius:var(--r-pill);
               padding:6px 11px;cursor:pointer;white-space:nowrap;
               transition:background .15s,color .15s,border-color .15s; }
-.d-cook-btn.on { background:var(--orange);border-color:var(--orange);color:var(--c-text); }
+.d-cook-btn.on { background:var(--orange);border-color:var(--orange);color:var(--c-on-primary); }
 .d-ingr-row { display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--grey-l); }
 .d-ingr-row:last-child{ border-bottom:none; }
 .d-ingr-qty { font-size:var(--fs-sm);font-weight:var(--fw-heavy);color:var(--c-text);min-width:72px;flex-shrink:0; }
@@ -1399,10 +1406,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .tag-header-actions { display:none; align-items:center; gap:6px; }
 .tag-header-actions.visible { display:flex; }
 .tag-header-btn { background:var(--c-scrim-light); border:1.5px solid var(--c-scrim-light); color:var(--c-text); border-radius:var(--r-lg); padding:5px 12px; font-size:var(--fs-xs); font-weight:var(--fw-bold); font-family:inherit; cursor:pointer; }
+.tag-header-btn.actif { background:var(--c-scrim-light-soft); color:var(--c-on-primary); font-size:var(--fs-sm); font-weight:var(--fw-heavy); }
 .tag-card { background:var(--c-surface); border-radius:var(--r-md); padding:12px 16px; margin-bottom:8px; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-1); cursor:pointer; transition:background .12s; }
 .tag-card.selected { background:var(--orange-l); outline:2px solid var(--orange); }
-.tag-checkbox { width:22px; height:22px; border-radius:var(--r-sm); border:2px solid var(--grey-d); display:grid; place-items:center; font-size:var(--fs-sm); font-weight:var(--fw-heavy); flex-shrink:0; color:var(--orange); }
-.tag-card.selected .tag-checkbox { background:var(--orange); border-color:var(--orange); color:var(--c-on-primary); }
 .tag-name { flex:1; font-weight:var(--fw-bold); font-size:var(--fs-md); }
 .tag-name input, .tag-name textarea { font-family:inherit; font-size:var(--fs-md); font-weight:var(--fw-bold); border:none; border-bottom:2px solid var(--orange); outline:none; background:transparent; width:100%; }
 .tag-count { background:var(--grey-l); border-radius:var(--r-lg); padding:3px 10px; font-size:var(--fs-xs); font-weight:var(--fw-bold); color:var(--grey-d); flex-shrink:0; }
@@ -1563,9 +1569,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-bottom-spacer { height:100px; }
 
 /* Styles sortis des attributs en ligne (BL-197). */
-.rv-empty       { text-align:center;padding:var(--sp-6) var(--sp-4);color:var(--grey-d); }
-.rv-empty-icon  { font-size:var(--fs-2xl);opacity:.3; }
-.rv-empty-txt   { margin-top:var(--sp-2);font-size:var(--fs-sm); }
 .rcard-fav.on   { color:var(--orange); }
 .d-hero-initials{ font-size:var(--fs-2xl); }
 .d-text         { font-size:var(--fs-sm);color:var(--text2);padding:0 4px; }
@@ -1573,7 +1576,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .d-text a       { color:var(--c-text);text-decoration:underline;word-break:break-all; }
 .d-bottom-spacer{ height:30px; }.d-ingr-row.link{ cursor:pointer; }
 .d-ingr-nom.sub { font-style:italic; }
-.d-sub-link     { font-size:var(--fs-xs);color:var(--c-info);margin-left:.25rem; }
+.d-sub-link     { font-size:var(--fs-xs);color:var(--c-primary);margin-left:.25rem; }
 /* Sous-recette : reperee en bleu, comme dans l'editeur. */
 .d-ingr-photo.sub { background:var(--c-info-soft);color:var(--c-info);
                     font-size:var(--fs-xs);font-weight:var(--fw-bold); }
@@ -1642,12 +1645,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* Mode sélection menu — checkbox en overlay à gauche, centrée verticalement */
 .mcard { position:relative; }
 .m-sel { position:absolute; top:50%; left:6px; transform:translateY(-50%); z-index:5; display:none; pointer-events:none; }
-.m-sel-box { width:22px;height:22px;border-radius:var(--r-sm);border:2px solid var(--grey);background:var(--c-surface);display:grid;place-items:center;font-size:var(--fs-xs);color:transparent;font-weight:var(--fw-heavy);transition:all .15s;box-shadow:var(--shadow-0); }
+.m-sel-box { box-shadow:var(--shadow-0); }
 body[data-menu-sel="1"] #page-menu .m-sel { display:block; }
 body[data-menu-sel="1"] #page-menu .mcard { cursor:pointer;user-select:none;-webkit-user-select:none; }
 body[data-menu-sel="1"] #page-menu .m-grip { pointer-events:none;opacity:.3; }
 body[data-menu-sel="1"] #page-menu .m-bts { pointer-events:none;opacity:.3; }
-.mcard.m-on .m-sel-box { background:var(--orange);border-color:var(--orange);color:var(--c-on-primary); }
 .mcard.m-on { background:var(--orange-l);border-color:var(--orange); }
 /* Cacher FAB en mode sélection */
 body[data-menu-sel="1"] #main-fab { display:none; }
@@ -1693,11 +1695,6 @@ body[data-import-open="1"] #fab-search { display:none !important; }
 .m-sh.searching .m-head { display:none; }
 .m-sh.searching .m-tr { display:none; }
 .m-sh.searching .m-days { display:none; }
-/* La rangee d'actions disparait aussi pendant la saisie, comme le faisait
-   l'ancienne rangee du bas : sinon la place gagnee en haut lui reviendrait
-   au lieu d'aller a la liste. Le bouton « au hasard » sert quand le champ
-   est vide, donc hors saisie. */
-.m-sh.searching .m-actions { display:none; }
 .m-sh.searching .m-resume { display:block; }
 /* Resume d'une ligne pendant la saisie : garde l'information (jour, repas,
    portions) en rendant a la liste la hauteur des cinq pastilles de type.
@@ -1789,10 +1786,6 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
 .m-jb-autre { display:flex;align-items:center;justify-content:center;padding:6px 10px; }
 /* Hors flux : il ne sert qu'a ouvrir le selecteur natif. */
 .m-date-input { position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;border:0;padding:0; }
-/* Carte de la recette et boutons ronds sur la meme rangee. Elle est
-   TOUJOURS affichee : le bouton « au hasard » sert avant d'avoir choisi. */
-.m-actions { display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2);flex-shrink:0; }
-.m-actions .m-pick { flex:1;min-width:0;margin-bottom:0; }
 /* Types de repas ET dates : MEME rangee qui defile horizontalement
    (BL-233). Le repli sur deux lignes de la v0.10.227 coutait 80 px ;
    `pan-x` et `contain` evitent qu'un balayage soit pris pour une fermeture
@@ -1812,12 +1805,15 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
    avec la carte et son bouton « Changer » : ils disparaissent, et
    « Changer » les ramene. Le champ reste dans le DOM, `mAdd()` relit sa
    valeur — un champ masque garde la sienne. */
-.m-sh.choisi .m-sr { display:none; }
+.m-sh.choisi .m-si, .m-sh.choisi .m-mode-sq { display:none; }
+/* Une seule rangee (BL-346) : le champ, ou la carte de la recette choisie,
+   puis le bouton « au hasard », qui sert dans les deux cas. */
+.m-sr .m-pick { flex:1;min-width:0;margin-bottom:0; }
 /* La liste de resultats part avec le champ : sans champ visible, elle
    repete juste la recette deja affichee dans la carte. « Changer » la
    ramene avec le champ. */
 .m-sh.choisi .m-sg { display:none; }
-.m-si      { flex:1;background:var(--grey-l);border:1.5px solid var(--grey);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);font-family:var(--font);outline:none;transition:border-color .15s; }
+.m-si      { flex:1;min-width:0;background:var(--grey-l);border:1.5px solid var(--grey);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);font-family:var(--font);outline:none;transition:border-color .15s; }
 .m-si:focus{ border-color:var(--orange);background:var(--c-surface); }
 .m-rd      { width:42px;height:42px;border-radius:var(--r-md);flex-shrink:0;background:var(--orange-l);border:2px solid var(--orange);display:grid;place-items:center;cursor:pointer;font-size:var(--fs-lg); }
 .m-rd:active{background:var(--orange)}
@@ -1873,8 +1869,6 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
    blanc elles prennent le gris du conteneur et paraissent delavees (regle
    du projet, v0.10.277). */
 .m-ing-th img { background: var(--c-surface); }
-.m-ing-check  { width:24px;height:24px;border-radius:var(--r-sm);border:2px solid var(--grey);display:grid;place-items:center;cursor:pointer;flex-shrink:0;color:transparent;font-size:var(--fs-xs);font-weight:var(--fw-heavy);transition:all .15s; }
-.m-ing-check.on { background:var(--orange);border-color:var(--orange);color:var(--c-on-primary); }
 .m-ing-info   { flex:1;min-width:0; }
 .m-ing-nom    { font-size:var(--fs-sm);font-weight:var(--fw-bold);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .m-ing-qty    { font-size:var(--fs-xs);color:var(--grey-d); }
@@ -1950,19 +1944,6 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
   .ing-card.ing-dragging { animation: none; opacity: 0.35; transform: scale(0.97); }
   .ing-card.ing-drag-over { border-color: var(--orange) !important; box-shadow: 0 0 0 2px var(--orange); }
 
-  .ing-checkbox {
-    width: 22px; height: 22px; flex-shrink: 0;
-    border: 2px solid var(--grey);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
-    background: var(--c-surface);
-    font-size: 13px; color: var(--c-on-primary);
-  }
-  .ing-card.selected .ing-checkbox {
-    background: var(--orange); border-color: var(--orange); color: var(--c-on-primary);
-    font-size: 13px;
-  }
 
   .ing-avatar {
     width: 44px; height: 44px; flex-shrink: 0;
@@ -2059,14 +2040,6 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   }
   .ing-drag-handle:active { cursor: grabbing; color: var(--orange); }
 
-  /* ── EMPTY STATE ── */
-  #page-ingredients .empty-state {
-    text-align: center; padding: 60px 20px;
-    color: var(--grey-d);
-  }
-  #page-ingredients .empty-state .emoji { font-size: 52px; margin-bottom: 12px; }
-  #page-ingredients .empty-state p { font-size: 15px; font-weight:var(--fw-regular); }
-  #page-ingredients .empty-state span { font-size: 13px; font-weight:var(--fw-regular); }
 
   /* ── FAB SEARCH (page ingrédients) ──
      L'apparence vient du composant .search-fab (BL-207). Seule l'ouverture
@@ -2201,7 +2174,7 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
     box-shadow: var(--shadow-1);
     cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2;
   }  .stock-sf-badge {
-    background: var(--orange); color:var(--c-text); border-radius: 50%;
+    background: var(--orange); color:var(--c-on-primary); border-radius: 50%;
     width: 16px; height: 16px; font-size:var(--fs-xs); font-weight:var(--fw-heavy);
     display: inline-flex; align-items: center; justify-content: center;
   }
@@ -2239,7 +2212,10 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   }
   /* Hero 16/9 */
   .ing-panel-hero {
-    width: 100%; aspect-ratio: 16/9; max-height: 240px;
+    /* 16/9, plafonne a 240 px. Pas `aspect-ratio` + `max-height` : le plafond
+       se reportait sur la LARGEUR, et la photo s'arretait a 427 px sur
+       tablette (BL-338). */
+    width: 100%; height: min(56.25vw, 240px);
     background: var(--c-border);
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; overflow: hidden; position: relative;
@@ -2855,10 +2831,9 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     </div>
     <div class="header-icon" id="stock-sf-header-btn" style="display:grid" onclick="stockSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
     <div class="header-icon" id="ing-sf-header-btn" style="display:none" onclick="ingSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
-    <!-- Mode courses actif : visible en permanence, et il coupe le mode d'un
-         seul appui. Un reglage qui vide la batterie sans se voir est un piege
-         (BL-235). -->
-    <div class="header-icon on" id="cl-veille-ind" style="display:none" onclick="clVeilleOff()" role="button" aria-label="Mode courses actif — appuyer pour éteindre l'écran allumé" title="Écran maintenu allumé"><svg class="icon" aria-hidden="true"><use href="#i-cookmode"></use></svg></div>
+    <!-- Mode courses (ecran allume) : toujours visible sur la page Courses,
+         un appui l'allume ou l'eteint (BL-347). -->
+    <div class="header-icon" id="cl-veille-ind" style="display:none" onclick="clVeilleToggle()" role="button" aria-pressed="false" aria-label="Mode courses : garder l'écran allumé" title="Mode courses : garder l'écran allumé"><svg class="icon" aria-hidden="true"><use href="#i-cookmode"></use></svg></div>
     <div class="header-icon" id="header-dots" onclick="mHeaderDotsClick()" role="button" aria-label="Plus d'options"><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></div>
   </div>
 
@@ -3392,12 +3367,10 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="m-sr">
         <input class="m-si" id="m-si" type="search" placeholder="Recette ou note libre…" oninput="mSrch(this.value)" autocomplete="off">
         <button class="m-mode-sq" id="m-mode-sq" onclick="mToggleMode()" title="Basculer mode" aria-label="Basculer entre recette et ingrédient"><svg class="icon" aria-hidden="true"><use href="#i-cook"></use></svg></button>
-      </div>
-      <div class="m-note" id="m-note" onclick="mPkNote()"></div>
-      <div class="m-actions">
         <div class="m-pick" id="m-pick"></div>
         <div class="m-rd" id="m-rd" onclick="mRnd()" role="button" aria-label="Proposer une recette au hasard"><svg class="icon" aria-hidden="true"><use href="#i-random"></use></svg></div>
       </div>
+      <div class="m-note" id="m-note" onclick="mPkNote()"></div>
       <div class="m-sg" id="m-sg"></div>
       <button class="m-ok" id="m-ok" onclick="mAdd()">Ajouter au menu</button>
     </div>
@@ -3940,7 +3913,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 
   <!-- MENU ⋮ COURSES -->
   <div class="m-hdmenu" id="cl-hdmenu" onclick="event.stopPropagation()">
-    <div class="m-hdmenu-item" onclick="clVeilleToggle();clHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-cookmode"></use></svg></span><span id="cl-veille-lbl">Mode courses (écran allumé)</span></div>
     <div class="m-hdmenu-item" onclick="clEnterSelMode();clHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><span>Sélectionner</span></div>
     <div class="m-hdmenu-item danger" onclick="clDeleteDone();clHideHdmenu()"><span><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg></span><span>Supprimer les cochés</span></div>
   </div>
@@ -4382,7 +4354,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <input class="ing-panel-input" id="stock-editDlc" type="date" oninput="_stockDlcSuggRender()">
         <button type="button" class="btn btn--secondary stock-dlc-sugg" id="stock-editDlcSugg" onclick="stockDlcSuggPick()" hidden></button>
       </div>
-      <button class="btn btn--danger btn--block" onclick="stockDeleteFromEdit()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg> Supprimer ce produit</button>
+      <button class="btn-icon--round btn-del prod-del" onclick="stockDeleteFromEdit()" aria-label="Supprimer ce produit" title="Supprimer ce produit"><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg></button>
     </div>
     <button class="fab prod-save-fab" onclick="stockSaveEdit()"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-save"></use></svg></button>
   </div>
@@ -4618,12 +4590,32 @@ function _stockFilterItems(items, opts) {
   });
 }
 
+// Recherche ou filtre avance en cours (les pastilles de zone n'en sont pas).
+function _stockEstFiltre() {
+  return !!(_stockSearch.trim() || _stockFZones.size || _stockFRayons.size || _stockFExp.size
+            || _stockFIngLink || _stockFQtyMin > 0 || _stockFQtyMax < 5);
+}
+const _STOCK_SANS_RESULTAT = () => _vide('stock', { icone: 'search', titre: 'Aucun produit ne correspond',
+  phrase: 'Essaie un autre mot, ou retire les filtres.', btn: 'Tout afficher', action: 'stockToutAfficher()', tout: true });
+function stockToutAfficher() {
+  if (_stockSearchOpen) stockToggleSearch();
+  const inp = document.getElementById('st-search-input'); if (inp) inp.value = '';
+  _stockSearch = ''; _stockFilter = 'all';
+  _stockFZones.clear(); _stockFRayons.clear(); _stockFExp.clear();
+  _stockFQtyMin = 0; _stockFQtyMax = 5; _stockFIngLink = null;
+  stockSfApply();
+  _stockUpdateFab();
+}
+
 function _stockRender() {
   const el = document.getElementById('stock-content');
   if (!el || _panneDans('stock', el)) return;
 
   const baseItems = _stockSortItems(_stockFilterItems(_stockItems));
-  const emptyHtml = `<div class="stock-empty"><div class="stock-empty-icon">${ico('stock', 'icon-lg')}</div><div class="stock-empty-title">Stock vide</div><div class="stock-empty-hint">Scanne un produit avec le bouton + pour commencer</div></div>`;
+  const emptyHtml = _stockItems.some(s => (s.packs_pleins || 0) + (s.unites_ouvert || 0) > 0)
+    ? _STOCK_SANS_RESULTAT()
+    : _vide('stock', { icone: 'stock', titre: 'Stock vide', phrase: 'Scanne ce que tu as à la maison pour commencer.',
+                       btn: 'Scanner un produit', action: 'openScanner()' });
 
   // Tri rayon → groupement par rayon
   if (_stockGroupBy === 'rayon') {
@@ -4681,7 +4673,8 @@ function _stockRender() {
         <div class="product-grid">${items.map(s => _stockCard(s)).join('')}</div>
       </div>`;
     });
-    el.innerHTML = (total || shown ? html : emptyHtml) + '<div class="stock-bottom-spacer"></div>';
+    // Une zone choisie s'affiche meme vide ; une recherche sans resultat, non.
+    el.innerHTML = (total || (shown && !_stockEstFiltre()) ? html : emptyHtml) + '<div class="stock-bottom-spacer"></div>';
     return;
   }
 
@@ -4921,6 +4914,7 @@ function _stockUpdateFab() {
     const el = document.getElementById(id);
     if (el) el.style.display = hasSel ? '' : 'none';
   });
+  _majTroisPoints();
 }
 
 function stockCookWith() {
@@ -5625,7 +5619,9 @@ function _gpRender() {
   const items = _stockSortItems(_stockFilterItems(_stockItems, { keepZero: true }));
 
   if (!items.length) {
-    el.innerHTML = '<div style="padding:40px 0;text-align:center;color:var(--c-text-3)">Aucun produit trouvé</div>';
+    el.innerHTML = _stockItems.length ? _STOCK_SANS_RESULTAT()
+      : _vide('stock', { icone: 'package', titre: 'Aucun produit', phrase: 'Chaque produit scanné est rangé ici.',
+                         btn: 'Scanner un produit', action: 'openScanner()' });
     return;
   }
 
@@ -5791,6 +5787,7 @@ let _tagSelectedIds = new Set();
 let _tagSelectMode  = false;
 let _tagMergeTarget = null; // id du tag cible dans le sheet fusion
 let _tagRenaming    = null; // id du tag en cours de renommage inline
+let _tagCreation    = false; // ligne de saisie d'un nouveau tag ouverte (BL-333)
 
 async function _tagLoad() {
   try {
@@ -5802,12 +5799,19 @@ async function _tagLoad() {
 function _tagRender() {
   const el = document.getElementById('tag-list');
   if (!el || _panneDans('tags', el)) return;
-  if (_tagAll.length === 0) {
-    el.innerHTML = `<div style="color:var(--c-text-3);padding:40px 0;text-align:center">Aucun tag</div>`;
+  if (_tagAll.length === 0 && !_tagCreation) {
+    el.innerHTML = _vide('tags', { icone: 'tags', titre: 'Aucun tag', phrase: 'Les tags servent à classer et filtrer tes recettes.',
+                                   btn: 'Créer un tag', action: 'tagCreerOuvrir()' });
     return;
   }
+  const saisie = !_tagCreation ? '' : `<div class="tag-card">
+      <div class="tag-name"><input id="tag-new-input" placeholder="Nom du tag" aria-label="Nom du nouveau tag"
+        onkeydown="if(event.key==='Enter')tagCreer();if(event.key==='Escape')tagCreerFermer()"></div>
+      <button class="btn btn--ghost" onclick="tagCreerFermer()">Annuler</button>
+      <button class="btn btn--primary" id="tag-new-ok" onclick="tagCreer()">Créer</button>
+    </div>`;
   const sorted = [..._tagAll].sort((a,b) => a.nom.localeCompare(b.nom));
-  el.innerHTML = sorted.map(t => {
+  el.innerHTML = saisie + sorted.map(t => {
     const sel = _tagSelectedIds.has(t.id);
     const renaming = _tagRenaming === t.id;
     return `<div class="tag-card${sel ? ' selected' : ''}" data-tag-id="${t.id}" onclick="tagOnCardClick(${t.id}, event)">
@@ -5827,6 +5831,29 @@ function _tagRender() {
     const inp = document.getElementById(`tag-rename-input-${_tagRenaming}`);
     if (inp) { inp.focus(); inp.select(); }
   }
+}
+
+function tagCreerOuvrir() {
+  _tagExitSelectMode();
+  _tagCreation = true;
+  _tagRender();
+  document.getElementById('content').scrollTo({ top: 0, behavior: 'instant' });
+  // Apres la conversion du champ (BL-224), qui remplace l'element.
+  setTimeout(() => document.getElementById('tag-new-input')?.focus(), 50);
+}
+function tagCreerFermer() { _tagCreation = false; _tagRender(); }
+
+async function tagCreer() {
+  const inp = document.getElementById('tag-new-input'), ok = document.getElementById('tag-new-ok');
+  const nom = (inp?.value || '').trim().toLowerCase();
+  if (!nom || ok.disabled) { inp?.focus(); return; }
+  if (_tagAll.some(t => norm(t.nom) === norm(nom))) { showToast('Ce tag existe déjà', 'warn'); inp.focus(); return; }
+  ok.disabled = true;
+  try { await _ecrireApi('/api/tags', 'POST', { nom }); }
+  catch(e) { ok.disabled = false; _echec('Tag non créé', e); return; }   // la saisie reste ouverte
+  _tagCreation = false;
+  showToast('Tag créé');
+  await _tagLoad();
 }
 
 function tagOnCardClick(id, e) {
@@ -5869,6 +5896,7 @@ function tagCancelRename() {
 
 function _tagToggleSelectMode() {
   _tagSelectMode = !_tagSelectMode;
+  _tagCreation = false;
   if (!_tagSelectMode) {
     _tagSelectedIds.clear();
     _tagRenaming = null;
@@ -5881,6 +5909,7 @@ function _tagExitSelectMode() {
   _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagRenaming = null;
+  _tagCreation = false;
   _tagUpdateSelectUI();
   _tagRender();
 }
@@ -5891,11 +5920,10 @@ function _tagUpdateSelectUI() {
   if (btn) {
     if (_tagSelectMode) {
       btn.innerHTML = ico('close', 'icon-sm') + (n > 0 ? ` Annuler (${n})` : ' Annuler');
-      btn.style.background = 'var(--c-scrim-light-soft)';
     } else {
       btn.textContent = 'Sélectionner';
-      btn.style.background = '';
     }
+    btn.classList.toggle('actif', _tagSelectMode);
   }
   const lbl = document.getElementById('tag-hd-sel-label');
   if (lbl) lbl.textContent = `${n} sélectionné(s)`;
@@ -5903,6 +5931,7 @@ function _tagUpdateSelectUI() {
   if (mergeBtn) mergeBtn.style.display = n >= 2 ? '' : 'none';
   const renameBtn = document.getElementById('tag-hd-rename');
   if (renameBtn) renameBtn.style.display = n === 1 ? '' : 'none';
+  _majTroisPoints();
 }
 
 function tagHideHdmenu() {
@@ -6243,6 +6272,14 @@ function _panneDans(src, el) {
   return true;
 }
 
+// Ecran vide : a n'afficher que si la lecture a REUSSI, sinon on ne sait pas.
+// `tout` : la liste n'est vide qu'a cause d'une recherche ou d'un filtre.
+function _vide(src, { icone, titre, phrase = '', btn = '', action = '', tout = false }) {
+  if (!_panneDejaLu.has(src)) return '<div class="vide">Chargement…</div>';
+  return `<div class="vide">${ico(icone, 'icon-lg')}<div class="vide-titre">${titre}</div>${phrase ? `<div>${phrase}</div>` : ''}`
+    + (btn ? `<button class="btn btn--${tout ? 'secondary' : 'primary'}" onclick="${action}">${btn}</button>` : '') + '</div>';
+}
+
 const PANNE_CHARGEURS = {
   stock:       () => _stockLoad(),
   courses:     () => _clLoad(),
@@ -6333,6 +6370,7 @@ const PAGE_CONFIG = {
   'suggestion-config':  { title: 'Suggestions aléatoires', ico: 'random', fab: true, search: false, fabIcon: '+', dark: false },
   'semaines-types':     { title: 'Semaines types', ico: 'calendar', fab: true, search: false, fabIcon: '+', dark: false },
   'zones-stock':        { title: 'Zones de stock', ico: 'zones',          fab: false, search: false, fabIcon: '', dark: false },
+  'tags':               { title: 'Tags recettes', ico: 'tags', fab: true, search: false, fabIcon: '+', dark: false },
   'produits':           { title: 'Gestion des produits', ico: 'package',    fab: false, search: false, fabIcon: '', dark: false },
   'backup':             { title: 'Sauvegarde', ico: 'save',              fab: false, search: false, fabIcon: '', dark: false },
   'personnalisation':   { title: 'Personnalisation', ico: 'settings',         fab: false, search: false, fabIcon: '', dark: false },
@@ -6357,6 +6395,19 @@ function pzSetHomePage(page) {
 function _pzLoad() {
   const cur = pzGetHomePage();
   document.querySelectorAll('input[name="pz-home"]').forEach(r => { r.checked = (r.value === cur); });
+}
+
+// Les trois points n'apparaissent que la ou ils ouvrent quelque chose (BL-333).
+// Stock et Tags n'ont d'actions que sur une selection : sans elle, le menu
+// s'ouvrait vide.
+const PAGES_A_MENU = ['courses', 'recettes', 'menu', 'ingredients', 'rayons'];
+function _majTroisPoints(page) {
+  const el = document.getElementById('header-dots'); if (!el) return;
+  page = page || document.querySelector('.page.active')?.id.replace('page-', '');
+  const utile = PAGES_A_MENU.includes(page)
+    || (page === 'stock' && _stockSelectedIds.size > 0)
+    || (page === 'tags' && _tagSelectedIds.size > 0);
+  el.style.display = utile ? 'grid' : 'none';
 }
 
 // ── Navigation (FAB + fab-search selon page) ─────────────────────────────────
@@ -6690,6 +6741,8 @@ function switchPage(tab, page, title) {
     }
   }
   // Bouton aujourd'hui (menu)
+  const btnVeille = document.getElementById('cl-veille-ind');
+  if (btnVeille) btnVeille.style.display = page === 'courses' ? 'grid' : 'none';
   const btnTod = document.getElementById('btn-tod');
   if (btnTod) btnTod.style.display = page === 'menu' ? 'flex' : 'none';
   // Bouton tri/filtre stock (partagé avec la page Gestion des produits)
@@ -6719,6 +6772,7 @@ function switchPage(tab, page, title) {
   // ouvert, puis on charge celle où l'on arrive.
   for (const p in PAGE_RANGEMENT) { if (p !== page) _effetPage(PAGE_RANGEMENT[p]); }
   _effetPage(PAGE_ENTREE[page]);
+  _majTroisPoints(page);
 
   // Historique du bouton retour (BL-188) — ajoute ici, en place : switchPage
   // doit garder une seule définition, on ne l'enveloppe pas depuis l'extérieur.
@@ -6753,6 +6807,7 @@ function fabAction() {
   if (page === 'marchands')           { _mchOpenModalMarchand(); return; }
   if (page === 'suggestion-config')   { _sgcAddRule(); return; }
   if (page === 'semaines-types')      { smtCreer(); return; }
+  if (page === 'tags')                { tagCreerOuvrir(); return; }
   showToast('Bientôt disponible', 'warn');
 }
 
@@ -8333,6 +8388,11 @@ function clBandeAnnuler() {
   clRender();
 }
 
+function _clVide(titre) {
+  return _vide('courses', { icone: 'cart', titre, phrase: 'Ajoute un article en tapant son nom.',
+                            btn: 'Ajouter un article', action: 'if(!_clSearchOpen)clToggleSearch()' });
+}
+
 function clRenderAll(byM) {
   const el = document.getElementById('cl-all-list'); if(!el || _panneDans('courses', el)) return;
   let h = '';
@@ -8352,20 +8412,20 @@ function clRenderAll(byM) {
     normaux.forEach(i => h += clItemHTML(i));
     h += _clIntroGroupeHTML('all-'+k, intros);
   });
-  if(!h) h = `<div class="cl-empty">${ico('cart','icon-lg')}<div>Liste vide</div></div>`;
+  if(!h) h = _clVide('Rien à acheter');
   h += clRecipesSectionHTML();
   el.innerHTML = h;
 }
 
 function clRenderMarchand(m, items, rayons) {
   const el = document.getElementById('cl-'+m+'-list'); if(!el) return;
-  if(!items.length){ el.innerHTML='<div class="cl-empty">Aucun article</div>'; return; }
+  if(!items.length){ el.innerHTML=_clVide('Rien à acheter chez ' + _escTexte(_clNomMarchand(m) || 'ce marchand')); return; }
   // Les introuvables sortent des rayons et vont dans un seul groupe, en bas
   // de la section (BL-236).
   const intros = items.filter(_clEstIntrouvable);
   items = items.filter(i => !_clEstIntrouvable(i));
   const groupeIntro = _clIntroGroupeHTML('m-'+m, intros);
-  if(!items.length){ el.innerHTML = groupeIntro || '<div class="cl-empty">Aucun article</div>'; return; }
+  if(!items.length){ el.innerHTML = groupeIntro; return; }
   if(!rayons||!rayons.length){ el.innerHTML = items.map(clItemHTML).join('') + groupeIntro; return; }
   const groups = {};
   items.forEach(i=>{ const r=i.r||'Autre'; if(!groups[r])groups[r]=[]; groups[r].push(i); });
@@ -8376,7 +8436,7 @@ function clRenderMarchand(m, items, rayons) {
     if(!groups[r]) return;
     const n=groups[r].filter(i=>!i.done).length;
     h+=`<div class="cl-rayon"><div class="cl-rayon-hd">
-      <div class="cl-rayon-chk${groups[r].every(i=>i.done)?' on':''}" onclick="clToggleRayon('${m}','${r}')"></div>
+      <div class="cl-rayon-chk${groups[r].every(i=>i.done)?' on':''}" onclick="clToggleRayon('${m}','${r}')">${ico('check','icon-sm')}</div>
       <div class="cl-rayon-name">${r}</div>
       <span class="cl-sec-count">${n} article${n>1?'s':''}</span></div>
       ${groups[r].map(clItemHTML).join('')}</div>`;
@@ -8640,9 +8700,9 @@ function clVeilleOff(silencieux){
 
 function _clVeilleRender(){
   const ind = document.getElementById('cl-veille-ind');
-  if(ind) ind.style.display = _clVeille ? 'grid' : 'none';
-  const lbl = document.getElementById('cl-veille-lbl');
-  if(lbl) lbl.textContent = _clVeille ? 'Écran allumé' : 'Mode courses (écran allumé)';
+  if(!ind) return;
+  ind.classList.toggle('on', _clVeille);
+  ind.setAttribute('aria-pressed', String(_clVeille));
 }
 
 // Liste terminee = plus rien a prendre : on rend la batterie. Appelee depuis
@@ -10255,7 +10315,11 @@ function renderList() {
   });
   document.getElementById('sec-count').textContent = filtered.length+' recette'+(filtered.length>1?'s':'');
   if(!filtered.length) {
-    el.innerHTML = `<div class="rv-empty"><div class="rv-empty-icon">${ico('cook','icon-lg')}</div><p class="rv-empty-txt">Aucune recette</p></div>`;
+    el.innerHTML = _rv.length
+      ? _vide('recettes', { icone: 'search', titre: 'Aucune recette ne correspond', phrase: 'Essaie un autre mot, ou retire les tags choisis.',
+                            btn: 'Tout afficher', action: 'rvToutAfficher()', tout: true })
+      : _vide('recettes', { icone: 'cook', titre: 'Aucune recette', phrase: 'Crée ta première recette, ou importe-les avec les trois points en haut.',
+                            btn: 'Créer une recette', action: 'openNew()' });
     return;
   }
   el.innerHTML = filtered.map(r=>{
@@ -10297,6 +10361,11 @@ function setFilter(chip) {
   }
   renderChips();
   renderList();
+}
+function rvToutAfficher() {
+  if (_searchOpen) toggleSearch();
+  const inp = document.getElementById('search-input'); if (inp) inp.value = '';
+  setFilter(null);   // vide les tags choisis et redessine
 }
 function rvTagSearch(v) {
   _tagSearch = v || '';
@@ -12604,14 +12673,39 @@ async function mOpenDetailFromCard(k,x){
 // Ajouter à la liste de courses les ingrédients des recettes sélectionnées
 let _mIngData = [], _mIngChecked = new Set();
 
+const M_ING_SEULS = 'seuls';   // groupe sans recette dans la feuille d'ajout
+
+// Un repas du Menu peut etre un simple ingredient (« Salade »), et la table
+// `menu` ne garde que son nom et l'emoji carotte pose par mPkIng(). Rend
+// l'ingredient, ou null si ce repas est une recette ou une note libre.
+async function _mIngredientSeul(item){
+  if(item.rid!=null) return null;
+  const choisi = item.e==='🥕';
+  if(!choisi && _mFindRecette(item)) return null;
+  const q = norm(item.n);
+  const t = (await _lireApi('/api/ingredients/search?q='+encodeURIComponent(item.n))).find(i=>norm(i.nom)===q);
+  // Renomme depuis ? Le nom suffit : le serveur connait aussi les alias.
+  if(!t && !choisi) return null;
+  return { nom:t?t.nom:item.n, qty:1, unite:'', ing_id:t?t.id:null,
+           ingredient_icone:t?t.icone:null, rayon_nom:t?t.rayon_nom:null };
+}
+function _mAjouterSeul(ing){
+  return clAddOrBump({ n:ing.nom, icone:ing.ingredient_icone||null, m:_clMarchands[0]?String(_clMarchands[0].id):'0',
+                       r:ing.rayon_nom||'Autre', origin:'menu', ingredientId:ing.ing_id });
+}
+
 async function mSelAddToCourses(){
   if(_mSelSet.size===0) return;
   if(typeof _rvEnsureLoaded==='function') await _rvEnsureLoaded();
   _mIngData = [];
 
+  const seuls = [];   // ingredients planifies sans recette (BL-339)
   for(const key of _mSelSet){
     const [k,xs] = key.split('|'); const x = parseInt(xs);
     const item=(_md[k]||[])[x]; if(!item) continue;
+    let seul = null;
+    try { seul = await _mIngredientSeul(item); } catch(e) {}
+    if(seul){ seuls.push(seul); continue; }
     const r = _mFindRecette(item);
     if(!r) continue;
     const portMenu = item.portions || 2;
@@ -12623,15 +12717,25 @@ async function mSelAddToCourses(){
     } catch(e) {}
   }
 
-  if(_mIngData.length===0){ showToast('Aucun ingrédient trouvé pour ces recettes','warn'); return; }
+  if(seuls.length) _mIngData.push({ recipeId:M_ING_SEULS, recipeName:'Ingrédients planifiés', ingredients:seuls });
+  if(_mIngData.length===0){ showToast('Aucun ingrédient trouvé pour ces repas','warn'); return; }
   mIngOpen();
 }
 
 async function mAddOneToCourses(k,x){
   const item=(_md[k]||[])[x]; if(!item) return;
   if(typeof _rvEnsureLoaded==='function') await _rvEnsureLoaded();
+  try{
+    const seul = await _mIngredientSeul(item);
+    if(seul){
+      const { item:ligne, merged } = await _mAjouterSeul(seul);
+      clRender();
+      showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : `${ligne.n} ajouté aux courses`,'ok');
+      return;
+    }
+  }catch(e){ _echec('Article non ajouté', e); return; }
   const r=_mFindRecette(item);
-  if(!r){ showToast('Recette non trouvée dans le catalogue','warn'); return; }
+  if(!r){ showToast(`« ${item.n} » n'est ni une recette ni un ingrédient du catalogue`,'warn'); return; }
   const portMenu=item.portions||2;
   try{
     const res=await fetch('/api/recettes/'+r.id+'/courses?portions='+portMenu);
@@ -12807,7 +12911,7 @@ function mFreeIngRenderList(items){
       const avatar = isUrl ? `<img loading="lazy" decoding="async" src="${it.icone}" onerror="this.parentNode.innerHTML='<span class=\\'m-ing-ini\\'>${ini}</span>'">` : `<span class="m-ing-ini">${ini}</span>`;
       const nomJ = JSON.stringify(it.nom); const rayonJ = JSON.stringify(it.rayon_nom||''); const iconeJ = JSON.stringify(it.icone||'');
       html += `<div class="m-ing-row">
-        <div class="m-ing-check" onclick="mFreeIngToggle(${nomJ},${rayonJ},${iconeJ})">✓</div>
+        <div class="m-ing-check" onclick="mFreeIngToggle(${nomJ},${rayonJ},${iconeJ})">${ico('check','icon-sm')}</div>
         <div class="m-ing-av">${avatar}</div>
         <div class="m-ing-info"><span class="m-ing-nom">${it.nom}</span>${it.rayon_nom?`<span class="m-ing-qty">${it.rayon_nom}</span>`:''}</div>
       </div>`;
@@ -12863,6 +12967,7 @@ async function mIngConfirm(){
     const [sid, i] = key.split('|');
     const recipe = _mIngData.find(r => String(r.recipeId) === sid), ing = recipe.ingredients[i];
     if(!ing.nom) return;
+    if(sid===M_ING_SEULS){ await _mAjouterSeul(ing); return; }
     // La recette d'abord : ses lignes disparaissent avec elle, elles ne
     // doivent pas exister sans elle.
     if(!_clRecipes.find(cr=>String(cr.id)===sid)){
@@ -13294,14 +13399,15 @@ function _ingRender() {
   _ingMajBarrePeriode(items.length);
   if (items.length === 0) {
     if (_ingSearchQuery) {
-      const q = _ingSearchQuery.trim();
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
-        <div class="emoji">🔍</div>
-        <p>Aucun ingrédient trouvé</p>
-        <span>Appuie sur <strong>+</strong> pour créer « ${q} »</span>
-      </div>`;
+      grid.innerHTML = _vide('ingredients', { icone: 'search', titre: 'Aucun ingrédient ne correspond',
+        btn: `Créer « ${_escTexte(_ingSearchQuery.trim())} »`, action: 'ingCreateFromSearch()' });
+    } else if (_ingAll.length) {
+      grid.innerHTML = _vide('ingredients', { icone: 'search', titre: 'Aucun ingrédient ne correspond aux filtres',
+        btn: 'Tout afficher', action: 'ingToutAfficher()', tout: true });
     } else {
-      grid.innerHTML = `<div class="empty-state"><div class="emoji">✅</div><p>Tout est nickel !</p><span>Aucun ingrédient dans cette catégorie.</span></div>`;
+      grid.innerHTML = _vide('ingredients', { icone: 'ingredient', titre: 'Aucun ingrédient',
+        phrase: 'Ils se créent aussi tout seuls quand tu enregistres une recette.',
+        btn: 'Créer un ingrédient', action: 'ingOpenSearch()' });
     }
     return;
   }
@@ -13593,7 +13699,8 @@ function _ingRenderDoublons() {
   const aVerifier = _ingPairesAVerifier();
 
   if (!surs.length && !aVerifier.length) {
-    grid.innerHTML = `<div class="empty-state"><div class="emoji">\ud83c\udf89</div><p>Aucun doublon d\u00e9tect\u00e9 !</p><span>Tous vos ingr\u00e9dients semblent uniques.</span></div>`;
+    grid.innerHTML = _vide('ingredients', { icone: 'check', titre: 'Aucun doublon détecté',
+      btn: 'Tout afficher', action: 'ingToutAfficher()', tout: true });
     return;
   }
 
@@ -15007,6 +15114,15 @@ function ingSfReset() {
   if (badge) badge.style.display = 'none';
 }
 
+// Retire recherche et filtres, garde le tri choisi (BL-334).
+function ingToutAfficher() {
+  _ingFRayons.clear(); _ingFEtat.clear(); _ingFDoublons = false;
+  _ingFPeriode = 'tout'; _ingFDepuis = '';
+  const badge = document.getElementById('ing-sf-filter-badge');
+  if (badge) badge.style.display = 'none';
+  _ingCloseSearch();   // vide la recherche et redessine
+}
+
 function ingSfApply() {
   ingSfClose();
   _ingRender();
@@ -15067,6 +15183,7 @@ window.ingSfOuvrirDepuis   = ingSfOuvrirDepuis;
 window.ingSfPickDepuis     = ingSfPickDepuis;
 window.ingPeriodeTout      = ingPeriodeTout;
 window.ingSfReset          = ingSfReset;
+window.ingToutAfficher     = ingToutAfficher;
 window.ingSfApply          = ingSfApply;
 window.ingOpenDetailPanel  = _ingOpenDetailPanel;
 window.ingCloseDetailPanel = _ingCloseDetailPanel;
@@ -15216,7 +15333,8 @@ function _ryRender() {
   if (_panneDans('rayons', container)) return;
   const parents = _ryData.filter(r => !r.parent_id).sort((a,b) => (a.position||0)-(b.position||0));
   if (!parents.length) {
-    container.innerHTML = `<div style="text-align:center;padding:48px 16px;color:var(--text2);font-weight:700">Aucun rayon — appuie sur + pour commencer</div>`;
+    container.innerHTML = _vide('rayons', { icone: 'rayon', titre: 'Aucun rayon', phrase: 'Les rayons classent tes ingrédients et tes courses.',
+                                            btn: 'Créer un rayon', action: '_ryOpenModal()' });
     return;
   }
   container.innerHTML = parents.map(p => {
@@ -15704,7 +15822,8 @@ async function _mchLoad() {
 function _mchRender() {
   const container = document.getElementById('mch-content');
   if (!_mchData.length) {
-    container.innerHTML = `<div class="mch-empty"><div class="mch-empty-ico"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-shop"></use></svg></div><div class="mch-empty-txt">Aucun marchand<br><span style="font-weight:400;font-size:.82rem">Appuie sur "+" pour commencer</span></div></div>`;
+    container.innerHTML = _vide('marchands', { icone: 'shop', titre: 'Aucun marchand', phrase: 'Ajoute les magasins où tu fais tes courses.',
+                                               btn: 'Créer un marchand', action: '_mchOpenModalMarchand()' });
     return;
   }
   container.innerHTML = _mchData.map(m => _mchRenderMarchand(m)).join('');
