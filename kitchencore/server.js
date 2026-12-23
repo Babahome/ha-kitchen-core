@@ -1331,7 +1331,7 @@ app.delete('/api/zones-stock/:id', (req, res) => {
   const zone = db.prepare('SELECT * FROM zones_stock WHERE id=?').get(req.params.id);
   if (!zone) return res.status(404).json({ error: 'Zone introuvable' });
   const count = db.prepare("SELECT COUNT(*) as n FROM stocks WHERE zone=?").get(zone.nom).n;
-  if (count > 0) return res.status(409).json({ error: `Impossible : ${count} produit(s) dans cette zone. Déplacez-les d'abord.` });
+  if (count > 0) return res.status(409).json({ error: `Impossible : ${count} produit(s) dans cette zone. Déplace-les d'abord.` });
   db.prepare('DELETE FROM zones_stock WHERE id=?').run(req.params.id);
   res.json({ ok: true });
 });

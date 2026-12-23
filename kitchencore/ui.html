@@ -255,7 +255,9 @@
 /* Les deux boutons d'une ligne de la page Zones de stock (BL-219) : le
    meme rond que partout ailleurs, juste un peu plus grand car la ligne
    est aeree. */
-.zs-btn { --btn-round-size: 36px; }
+.zs-btn, .sgc-suppr { --btn-round-size: 34px; }
+.ev3-row-del { --btn-round-size: 28px; position: relative; }
+.ing-actions, .ry-actions, .mch-actions, .smt-carte-acts, .smt-case { --btn-round-size: 34px; }
 .prod-del { --btn-round-size: var(--tap); margin: 0 auto; }
 .zs-alerte { display: flex; gap: var(--sp-2); align-items: flex-start; margin-bottom: var(--sp-3); padding: var(--sp-3);
   background: var(--c-warning-soft); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--c-text); }
@@ -622,12 +624,38 @@ body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: ant
   box-shadow: var(--shadow-1);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.panel-add-btn {
-  flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--orange); color: var(--c-on-primary); border: none;
-  font-size: var(--fs-lg); line-height: 1; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+
+/* Fiche produit : quantite et niveau sous la photo. */
+.fiche-qte { --btn-round-size: 34px; display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; padding-right: var(--sp-3); border-right: 1px solid var(--c-border); }
+.fiche-qte .qty-btn { --btn-round-size: 34px; }
+.fiche-qte-n { min-width: 44px; text-align: center; }
+.fiche-qte .qty-val { font-size: var(--fs-lg); }
+.fiche-niveau { flex: 1; min-width: 0; }
+
+/* Rayon d'une fiche : seul le rayon choisi se voit, un appui ouvre la liste. */
+.ray-champ {
+  width: 100%; min-height: var(--tap); padding: var(--sp-2) var(--sp-3);
+  display: flex; align-items: center; gap: var(--sp-2); text-align: left;
+  border: 1.5px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface);
+  font-family: var(--font); font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--c-text); cursor: pointer;
 }
+.ray-champ > span { flex: 1; min-width: 0; }
+.ray-champ .icon { color: var(--c-text-2); }
+#ray-modal { z-index: 450; }         /* au-dessus des panneaux (400) */
+#ray-modal .sheet { height: 88%; }   /* la liste ne saute pas pendant la recherche */
+.ray-tete { padding: 0 var(--sp-4) var(--sp-3); flex-shrink: 0; }
+.ray-titre { font-size: var(--fs-lg); font-weight: var(--fw-heavy); margin-bottom: var(--sp-3); }
+.ray-liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-4) var(--sp-4); }
+.ray-groupe { padding: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-heavy); color: var(--c-text-2); }
+.ray-ligne {
+  width: 100%; min-height: var(--tap); padding: var(--sp-2) 0; display: flex; align-items: center; gap: var(--sp-2); text-align: left;
+  border: none; border-bottom: 1px solid var(--c-bg); background: none;
+  font-family: var(--font); font-size: var(--fs-md); font-weight: var(--fw-regular); color: var(--c-text); cursor: pointer;
+}
+.ray-ligne.sous { padding-left: var(--sp-5); }
+.ray-ligne > span { flex: 1; min-width: 0; }
+.ray-ligne.on { font-weight: var(--fw-heavy); }
+.ray-ligne .icon { color: var(--c-primary); }
 
 /* Panneau d'edition produit : rangees et commandes (BL-197). */
 .prod-row { display: flex; gap: var(--sp-2); }
@@ -715,6 +743,10 @@ textarea[data-kc-champ] {
   vertical-align: middle;
 }
 textarea[data-kc-champ]::-webkit-scrollbar { display: none; }
+/* Un nom d'ingredient long passe sur deux lignes au lieu d'etre coupe. */
+textarea[data-kc-champ].ev3-ingr-name { white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; field-sizing: content; }
+/* Dans la colonne, `flex:1` ferait ignorer la hauteur ecrite pour l'iPad. */
+.ev3-row-col > .ev3-ingr-name { flex: none; }
 
 /* Zoom a deux doigts (BL-317). Deux precautions :
    - `manipulation` garde le defilement et le pincement mais retire le zoom au
@@ -1027,7 +1059,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 ══════════════════════════════════════════════════════════════════════════════ */
 .toast-wrap {
   position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
-  z-index: 300; width: calc(100% - 28px);
+  z-index: 500; width: calc(100% - 28px);
   display: flex; flex-direction: column; gap: 6px; pointer-events: none;
 }
 .toast {
@@ -1170,6 +1202,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
                 background:var(--c-surface);border-radius:var(--r-lg);padding:10px 14px;
                 display:none;align-items:center;gap:8px;
                 box-shadow:var(--shadow-2);z-index:25;border:1px solid var(--grey); }
+.cl-sel-bar { --btn-round-size: 44px; }
 .cl-sel-bar.on{ display:flex; }
 .cl-sel-count { font-size:var(--fs-sm);font-weight:var(--fw-heavy);flex:1;color:var(--text); }
 .cl-item.sel-checked { outline:2px solid var(--orange);outline-offset:-2px; }
@@ -1201,6 +1234,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .cl-suggest-item:active{ background:var(--orange-l); }
 .cl-suggest-txt { flex:1;min-width:0;display:flex;flex-direction:column;gap:2px; }
 .cl-suggest-name{ font-size:var(--fs-sm);font-weight:var(--fw-bold);min-width:0;overflow-wrap:anywhere; }
+.cl-name::first-letter, .cl-suggest-name::first-letter { text-transform: uppercase; }
 .cl-suggest-name b{ color:var(--c-text);font-weight:var(--fw-heavy); }
 .cl-suggest-tag { margin-left:6px; font-size:var(--fs-xs); font-weight:var(--fw-heavy); text-transform:uppercase;
                   letter-spacing:.04em; color:var(--c-text); background:var(--orange-l);
@@ -1226,6 +1260,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .unit-chip:active{ opacity:.7; }
 .edit-field-label{ font-size:var(--fs-xs);font-weight:var(--fw-heavy);color:var(--grey-d);
                    text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px; }
+#cl-edit-qty { font-size:var(--fs-2xl);font-weight:var(--fw-heavy);text-align:center; }
 #cl-edit-qty::-webkit-outer-spin-button,
 #cl-edit-qty::-webkit-inner-spin-button{ -webkit-appearance:none;margin:0; }
 #cl-edit-qty{ -moz-appearance:textfield;appearance:textfield;min-width:0;width:100%; }
@@ -1296,7 +1331,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .chip.on{ background:var(--c-primary-soft);border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary);color:var(--c-text);font-weight:var(--fw-heavy); }
 /* Recherche d'un tag, dans la feuille Trier & Filtrer des Recettes. */
 .rv-tag-search { width:100%;margin-bottom:var(--sp-3);border:1.5px solid var(--grey);border-radius:var(--r-pill);
-                 padding:10px 14px;font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--text);background:var(--grey-l);
+                 padding:10px 14px;font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--text);background:var(--c-surface);
                  outline:none;-webkit-appearance:none;appearance:none; }
 .rv-tag-search:focus { border-color:var(--orange);background:var(--c-surface); }
 .chip-mode { border-style:dashed;color:var(--c-text);border-color:var(--orange); }
@@ -1414,10 +1449,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .zs-card.dragging   { opacity:.4; }
 
 /* ── Tags page ── */
-.tag-header-actions { display:none; align-items:center; gap:6px; }
-.tag-header-actions.visible { display:flex; }
-.tag-header-btn { background:var(--c-scrim-light); border:1.5px solid var(--c-scrim-light); color:var(--c-text); border-radius:var(--r-lg); padding:5px 12px; font-size:var(--fs-xs); font-weight:var(--fw-bold); font-family:inherit; cursor:pointer; }
-.tag-header-btn.actif { background:var(--c-scrim-light-soft); color:var(--c-on-primary); font-size:var(--fs-sm); font-weight:var(--fw-heavy); }
 .tag-card { background:var(--c-surface); border-radius:var(--r-md); padding:12px 16px; margin-bottom:8px; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-1); cursor:pointer; transition:background .12s; }
 .tag-card.selected { background:var(--orange-l); outline:2px solid var(--orange); }
 .tag-name { flex:1; font-weight:var(--fw-bold); font-size:var(--fs-md); }
@@ -1489,7 +1520,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* Ajout d'un tag : ouvert par le « + », ferme le reste du temps (BL-335). */
 .ev3-tag-add { display:none; padding-bottom:var(--sp-3); }
 .ev3-tag-add.on { display:block; }
-.ev3-tag-input { width:100%; border:1.5px solid var(--c-border); border-radius:var(--r-pill); outline:none; font-family:var(--font); font-size:var(--fs-md); color:var(--c-text); padding:10px 14px; background:var(--c-bg); }
+.ev3-tag-input { width:100%; border:1.5px solid var(--c-border); border-radius:var(--r-pill); outline:none; font-family:var(--font); font-size:var(--fs-md); color:var(--c-text); padding:10px 14px; background:var(--c-surface); }
 .ev3-tag-input:focus { border-color:var(--c-primary); }
 .ev3-tag-list { display:flex; flex-wrap:wrap; gap:var(--sp-2); max-height:148px; overflow-y:auto; overscroll-behavior:contain; padding:var(--sp-3) 0 var(--sp-1); }
 .rcard-tags { display:flex;gap:4px;flex-wrap:wrap;margin-top:4px; }
@@ -1527,7 +1558,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-ingr-row.drag-over { border-top:2px solid var(--orange); }
 .ev3-drag-handle { flex-shrink:0; width:18px; height:32px; display:grid; place-items:center; cursor:grab; color:var(--grey-d); font-size:12px; touch-action:none; user-select:none; }
 .ev3-type-btn  { position:relative; width:24px; height:24px; border-radius:50%; background:var(--orange-l); border:none; display:grid; place-items:center; cursor:pointer; font-size:var(--fs-xs); flex-shrink:0; }
-.ev3-type-btn.sub { background:var(--c-info-soft); }
+.ev3-type-btn.sub { background:var(--c-bg); }
 /* Vignette ingrédient dans l'éditeur de recette : image du catalogue, initiales,
    ou pastille orange en pointillés = ingrédient inconnu qui sera créé à l'enregistrement */
 .ev3-ith       { width:28px; height:28px; border-radius:var(--r-sm); flex-shrink:0; display:flex; align-items:center;
@@ -1536,17 +1567,15 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-ith img   { width:100%; height:100%; object-fit:cover; display:block; }
 .ev3-ith.new   { background:var(--orange-l); color:var(--c-text); border:1px dashed var(--orange);
                  font-size:var(--fs-md); line-height:1; font-weight:var(--fw-heavy); }
-.ev3-qty-input { font-size:var(--fs-sm); font-weight:var(--fw-heavy); color:var(--c-text); width:48px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); text-align:center; outline:none; transition:border-color .15s; flex-shrink:0; }
+.ev3-qty-input { font-size:var(--fs-sm); font-weight:var(--fw-heavy); color:var(--c-text); width:38px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); text-align:center; outline:none; transition:border-color .15s; flex-shrink:0; }
 .ev3-qty-input:focus { border-bottom-color:var(--orange); }
 .ev3-qty-input::placeholder { color:var(--c-text-3); font-weight:var(--fw-bold); }
-.ev3-unit-input { font-size:var(--fs-xs); color:var(--text2); font-weight:var(--fw-regular); width:58px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); outline:none; transition:border-color .15s; flex-shrink:0; }
+.ev3-unit-input { font-size:var(--fs-xs); color:var(--text2); font-weight:var(--fw-regular); width:56px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); outline:none; transition:border-color .15s; flex-shrink:0; }
 .ev3-unit-input:focus { border-bottom-color:var(--orange); }
 .ev3-unit-input::placeholder { color:var(--grey-d); }
 .ev3-ingr-name { flex:1; font-size:var(--fs-sm); font-weight:var(--fw-regular); border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); outline:none; transition:border-color .15s; color:var(--text); min-width:0; }
 .ev3-ingr-name:focus { border-bottom-color:var(--orange); }
 .ev3-ingr-name::placeholder { color:var(--grey-d); }
-.ev3-row-del   { position:relative; width:22px; height:22px; border-radius:50%; border:none; background:transparent; cursor:pointer; font-size:var(--fs-xs); color:var(--grey-d); flex-shrink:0; display:grid; place-items:center; transition:all .15s; }
-.ev3-row-del:active { background:var(--c-danger-soft); color:var(--c-danger); }
 .ev3-note-input { font-size:var(--fs-xs); color:var(--text2); font-style:italic; border:none; border-bottom:1px dashed transparent; background:transparent; font-family:var(--font); outline:none; width:100%; margin-top:2px; padding:0; transition:border-color .15s; }
 .ev3-note-input:focus { border-bottom-color:var(--grey-d); }
 .ev3-note-input::placeholder { color:var(--grey-d); }
@@ -1593,8 +1622,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .d-bottom-spacer{ height:30px; }.d-ingr-row.link{ cursor:pointer; }
 .d-ingr-nom.sub { font-style:italic; }
 .d-sub-link     { font-size:var(--fs-xs);color:var(--c-primary);margin-left:.25rem; }
-/* Sous-recette : reperee en bleu, comme dans l'editeur. */
-.d-ingr-photo.sub { background:var(--c-info-soft);color:var(--c-info);
+.d-ingr-photo.sub { background:var(--c-bg);color:var(--c-text-2);
                     font-size:var(--fs-xs);font-weight:var(--fw-bold); }
 .ev3-sub-thumb  { width:28px;height:28px;border-radius:var(--r-sm);object-fit:cover;flex-shrink:0; }
 .ev3-row-main   { flex:1;min-width:0;display:flex;align-items:center;gap:6px; }
@@ -1672,7 +1700,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .m-bt::after         { inset:-10px calc(var(--m-bts-gap) / -2); }
 .m-dadd::after       { inset:-10px; }
 .rcard-more::after   { inset:-8px; }
-.ev3-row-del::after  { inset:-11px; }
+.ev3-row-del::after  { inset:-8px; }
 .ev3-type-btn::after { inset:-10px -3px; }
 .ev3-tag::after      { inset:-4px; }
 /* Jamais vers le HAUT : la barre de niveau est juste au-dessus (BL-190). */
@@ -1756,7 +1784,7 @@ body[data-import-open="1"] #fab-search { display:none !important; }
               padding: var(--sp-3) var(--sp-4); cursor: pointer; }
 .smt-nom    { font-size: var(--fs-md); font-weight: var(--fw-heavy); overflow-wrap: anywhere; }
 .smt-info   { font-size: var(--fs-sm); color: var(--c-text-2); }
-.smt-carte-acts { display: flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); }
+.smt-carte-acts { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
 .smt-vide   { padding: var(--sp-6) var(--sp-5); text-align: center; color: var(--c-text-2); font-size: var(--fs-sm); }
 .smt-vide .btn { margin-top: var(--sp-4); }
 .smt-panel  { position: absolute; inset: 0; z-index: 90; display: none; flex-direction: column; background: var(--c-bg); }
@@ -1769,13 +1797,12 @@ body[data-import-open="1"] #fab-search { display:none !important; }
 .smt-case-x { flex: 1; min-width: 0; }
 .smt-case-n { font-size: var(--fs-sm); font-weight: var(--fw-heavy); overflow-wrap: anywhere; }
 .smt-case.supprimee .smt-case-n { color: var(--c-text-2); font-style: italic; }
-.smt-libres { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
-.smt-libre  { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 36px; padding: 0 var(--sp-3);
+.smt-libre  { margin-top: var(--sp-2); display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 36px; padding: 0 var(--sp-3);
               border: 1px dashed var(--c-text-3); border-radius: var(--r-pill); background: none; cursor: pointer;
               font-family: var(--font); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--c-text-2); }
 .smt-libre:active { border-color: var(--c-primary); color: var(--c-primary); }
 /* Case d'une semaine type : le jour et le repas sont deja decides. */
-.m-sh.semtype .m-days, .m-sh.semtype .m-tr, .m-sh.semtype .m-mode-sq { display: none; }
+.m-sh.semtype .m-days, .m-sh.semtype:not(.semchoix) .m-tr, .m-sh.semtype .m-mode-sq { display: none; }
 .smt-app    { padding: 0 var(--sp-4) var(--sp-4); }
 .smt-app > * { flex-shrink: 0; min-width: 0; }
 .smt-app-t  { font-size: var(--fs-md); font-weight: var(--fw-heavy); margin-bottom: var(--sp-3); }
@@ -1851,7 +1878,7 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
    repete juste la recette deja affichee dans la carte. « Changer » la
    ramene avec le champ. */
 .m-sh.choisi .m-sg { display:none; }
-.m-si      { flex:1;min-width:0;background:var(--grey-l);border:1.5px solid var(--grey);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);font-family:var(--font);outline:none;transition:border-color .15s; }
+.m-si      { flex:1;min-width:0;background:var(--c-surface);border:1.5px solid var(--grey);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);font-family:var(--font);outline:none;transition:border-color .15s; }
 .m-si:focus{ border-color:var(--orange);background:var(--c-surface); }
 .m-rd      { width:42px;height:42px;border-radius:var(--r-md);flex-shrink:0;background:var(--orange-l);border:2px solid var(--orange);display:grid;place-items:center;cursor:pointer;font-size:var(--fs-lg); }
 .m-rd:active{background:var(--orange)}
@@ -1914,7 +1941,7 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
 .m-ing-pantry.on { opacity:1; }
 .m-ing-foot   { padding:12px 20px 28px;border-top:1px solid var(--grey);display:flex;gap:8px;flex-shrink:0; }
 .m-free-ing-search-wrap { margin-top:10px; }
-.m-free-ing-input { width:100%;box-sizing:border-box;padding:9px 14px;border-radius:var(--r-md);border:1.5px solid var(--grey);font-family:var(--font);font-size:var(--fs-sm);font-weight:var(--fw-regular);color:var(--text);background:var(--grey-l);outline:none; }
+.m-free-ing-input { width:100%;box-sizing:border-box;padding:9px 14px;border-radius:var(--r-md);border:1.5px solid var(--grey);font-family:var(--font);font-size:var(--fs-sm);font-weight:var(--fw-regular);color:var(--text);background:var(--c-surface);outline:none; }
 .m-free-ing-input:focus { border-color:var(--orange); background:var(--c-surface); }
 .m-free-ing-empty { padding:24px 20px;text-align:center;color:var(--grey-d);font-size:var(--fs-sm); }
 .m-ing-tog    { flex:1;height:44px;border-radius:var(--r-md);border:2px solid var(--grey);background:var(--c-surface);font-family:var(--font);font-size:var(--fs-sm);font-weight:var(--fw-heavy);color:var(--text2);cursor:pointer; }
@@ -1938,27 +1965,26 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
 .m-ing-av img{ width:100%;height:100%;object-fit:cover;border-radius:50%; }
 .m-ing-ini   { font-size:var(--fs-xs);font-weight:var(--fw-heavy);color:var(--grey-d); }
 
+/* Tablette : deux colonnes de cartes. Tout ce qui n'est pas une carte (en-tete
+   de rayon, ecran vide, doublons) garde la largeur, comme un ingredient qui a des
+   enfants : eux se rangent dessous. */
+.gp-ligne { display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--grey-l);cursor:pointer;min-width:0; }
+@media (min-width: 768px) {
+  #rv-list, #gp-list, #page-ingredients .ingredients-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-3); }
+  #rv-list { padding:0 14px; }
+  #rv-list .rcard { margin:0; }
+  #gp-list { column-gap:var(--sp-6); row-gap:0; }
+  #rv-list > :not(.rcard), #gp-list > :not(.gp-ligne), .ingredients-grid > :not(.ing-card),
+  .ing-card:not([class*="ing-depth"]):has(+ .ing-depth-1), .ing-depth-1:has(+ .ing-depth-2) { grid-column:1 / -1; }
+}
+
 /* ══ PAGE INGRÉDIENTS (v1.0) ═══════════════════════════════════════════════ */
 
   /* ── PAGE CONTENT ── */
   #page-ingredients .page-content { padding: 16px 16px 120px; }
 
-  /* ── STATS BANNER ── */
-  #page-ingredients .stats-row {
-    display: flex; gap: 10px; margin-bottom: 16px;
-  }
-  #page-ingredients .stat-card {
-    flex: 1; background: var(--c-surface); border-radius: var(--radius);
-    padding: 12px 14px; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; gap: 2px;
-  }
-  #page-ingredients .stat-num { font-size: 22px; font-weight:var(--fw-heavy); color: var(--orange); }
-  #page-ingredients .stat-label { font-size: 11px; font-weight:var(--fw-regular); color: var(--grey-d); text-transform: uppercase; letter-spacing: 0.5px; }
-
   /* ── INGREDIENT GRID ── */
-  #page-ingredients .ingredients-grid {
-    display: flex; flex-direction: column; gap: 8px;
-  }
+  @media (max-width: 767px) { #page-ingredients .ingredients-grid { display: flex; flex-direction: column; gap: 8px; } }
   .ing-card {
     background: var(--c-surface); border-radius: var(--radius);
     box-shadow: var(--shadow);
@@ -2032,20 +2058,22 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
 .d-ingr-add:active { background:var(--c-primary-soft); }
 .d-ingr-add.on { background:var(--c-primary); border-color:var(--c-primary); color:var(--c-on-primary); }
   .ing-meta {
-    display: flex; gap: 6px; align-items: center; margin-top: 3px; flex-wrap: wrap;
+    display: flex; gap: 6px; align-items: center; margin-top: 3px; overflow: hidden;
   }
   .ing-badge {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-size: 11px; font-weight:var(--fw-regular);
     padding: 2px 8px; border-radius:var(--r-lg);
     background: var(--grey-l); color: var(--grey-d);
   }
   .ing-badge.rayon { background: var(--orange-l); color: var(--c-text); }
-  .ing-badge.recipes { background: var(--c-info-soft); color: var(--c-info); }
+  .ing-badge.recipes, .ing-badge.nouveau { flex-shrink: 0; }
+  .ing-badge.recipes { background: var(--c-bg); color: var(--c-text-2); }
   .ing-badge.warning { background: var(--c-warning-soft); color: var(--c-warning); }
     .ing-badge.pantry { background: var(--c-success-soft); color: var(--c-success); }
   /* Ajoute dans les 7 derniers jours : la meme fenetre que le filtre, pour
      que la pastille et la rangee racontent la meme chose (BL-241). */
-  .ing-badge.nouveau { background: var(--c-info-soft); color: var(--c-info); }
+  .ing-badge.nouveau { background: var(--c-primary-soft); color: var(--c-text); }
   /* Rappel du filtre de periode, au-dessus de la liste. */
   .ing-periode-bar { display:flex; align-items:center; gap:8px; margin:0 0 10px;
                      padding:8px 12px; border-radius:var(--r-md);
@@ -2056,15 +2084,6 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   .ing-actions {
     display: flex; gap: 6px; flex-shrink: 0;
   }
-  .ing-btn {
-    width: 32px; height: 32px;
-    border: none; border-radius:var(--r-sm);
-    background: var(--grey-l); color: var(--text2);
-    font-size: 15px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: background 0.15s;
-  }
-  .ing-btn:hover { background: var(--orange-l); color: var(--orange); }
   /* Poignee de glissement (equivalences parent/enfant).
      touch-action:none est indispensable : sans elle, Chrome Android considere le
      deplacement du doigt comme un scroll, reprend la main et coupe le drag par un
@@ -2174,6 +2193,9 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   .stock-sf-section { margin-bottom: 20px; }
   .stock-sf-label { font-size:var(--fs-xs); font-weight:var(--fw-bold); text-transform: uppercase; letter-spacing: .06em; color: var(--grey-d); margin-bottom: 10px; }
   .stock-sf-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stock-sf-pli summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); margin-bottom: 0; cursor: pointer; list-style: none; }
+  .stock-sf-pli summary::-webkit-details-marker { display: none; }
+  .stock-sf-pli[open] summary .icon { transform: rotate(180deg); }
   .stock-sf-opt {
     display: flex; align-items: center; gap: 6px; padding: 8px 14px;
     border: 1.5px solid var(--grey); border-radius:var(--r-lg); font-size:var(--fs-sm);
@@ -2248,6 +2270,8 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
     font-size:var(--fs-md); font-weight:var(--fw-heavy); flex: 1;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
+  /* Fiches en lecture : le nom n'est ecrit que la, il doit se lire en entier. */
+  .ing-panel-title--entier { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
   /* Hero 16/9 */
   .ing-panel-hero {
     /* 16/9, plafonne a 240 px. Pas `aspect-ratio` + `max-height` : le plafond
@@ -2294,7 +2318,7 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   .ing-panel-value { font-size:var(--fs-md); font-weight:var(--fw-heavy); }
   .ing-panel-input {
     width: 100%; padding: 11px 14px;
-    border: 2px solid var(--grey); border-radius:var(--r-md);
+    border:1.5px solid var(--c-border); border-radius:var(--r-md);
     font-family: var(--font); font-size: 15px; font-weight:var(--fw-regular);
     color: var(--text); outline: none; background: var(--c-surface);
     transition: border-color .15s;
@@ -2400,7 +2424,7 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   }
   .frame > .ing-bottom-sheet .form-input {
     width: 100%; box-sizing: border-box;
-    padding: 12px 14px; border: 2px solid var(--grey);
+    padding: 12px 14px; border:1.5px solid var(--c-border);
     border-radius:var(--r-md); font-family: 'Nunito', sans-serif;
     font-size: 15px; outline: none; background: var(--c-surface);
     transition: border-color .2s;
@@ -2482,7 +2506,6 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   animation:rvSlideUp .25s ease;
 }
 @keyframes rvSlideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
-.rv-import-handle { width:38px; height:4px; background:var(--grey); border-radius:var(--r-pill); margin:10px auto 0; flex-shrink:0; }
 .rv-import-head { padding:12px 16px 0; display:flex; align-items:center; gap:10px; flex-shrink:0; }
 .rv-import-title { font-size:var(--fs-md); font-weight:var(--fw-heavy); color:var(--text); flex:1; }
 .rv-import-close { background:var(--grey-l); border:none; border-radius:50%; width:32px; height:32px; font-size:var(--fs-md); cursor:pointer; color:var(--grey-d); display:flex; align-items:center; justify-content:center; }
@@ -2513,7 +2536,7 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
 .rv-mealie-card-action { font-size:var(--fs-xs); font-weight:var(--fw-bold); color:var(--c-text); flex-shrink:0; background:var(--orange-l); border-radius:var(--r-sm); padding:4px 10px; border:none; cursor:pointer; font-family:'Nunito',sans-serif; }
 .rv-mealie-card-action:disabled { opacity:.5; cursor:default; }
 .rv-json-label { font-size:var(--fs-sm); font-weight:var(--fw-bold); color:var(--grey-d); margin-bottom:6px; display:block; }
-.rv-json-textarea { width:100%; height:200px; padding:10px 12px; border:1.5px solid var(--grey); border-radius:var(--r-md); font-family:'Courier New',monospace; font-size:var(--fs-xs); background:var(--c-bg); color:var(--text); resize:none; line-height:1.5; }
+.rv-json-textarea { width:100%; height:200px; padding:10px 12px; border:1.5px solid var(--grey); border-radius:var(--r-md); font-family:'Courier New',monospace; font-size:var(--fs-xs); background:var(--c-surface); color:var(--text); resize:none; line-height:1.5; }
 .rv-json-textarea:focus { outline:none; border-color:var(--orange); }
 .rv-json-actions { display:flex; gap:8px; margin-top:10px; }
 .rv-json-hint { margin-top:10px; padding:10px 12px; background:var(--orange-l); border-radius:var(--r-md); border-left:3px solid var(--orange); font-size:var(--fs-xs); color:var(--c-text); line-height:1.6; }
@@ -2545,8 +2568,6 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
 .sgc-name { font-weight:var(--fw-bold); font-size:var(--fs-md); background: none; border: none; font-family: var(--font); color: var(--text); cursor: text; width: 100%; }
 .sgc-name:focus { outline: 2px solid var(--orange); border-radius:var(--r-sm); }
 .sgc-subtitle { font-size:var(--fs-xs); color: var(--text2); font-weight:var(--fw-regular); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sgc-del { background: none; border: none; color: var(--c-border); font-size:var(--fs-lg); cursor: pointer; padding: 4px; }
-.sgc-del:hover { color: var(--c-danger); }
 .sgc-chevron { color: var(--text2); font-size:var(--fs-sm); transition: transform .2s; }
 .sgc-chevron.open { transform: rotate(180deg); }
 .sgc-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
@@ -2562,16 +2583,14 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
    la valeur passe a la ligne avec son unite et le bouton de suppression. */
 .sgc-cond-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
 .sgc-op { min-width: 46px; padding: 4px 6px; border-radius:var(--r-sm); border: 2px solid var(--c-border); background: var(--c-surface); font-size:var(--fs-xs); font-weight:var(--fw-heavy); color: var(--c-text); cursor: pointer; text-align: center; font-family: var(--font); }
-.sgc-type { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border-radius:var(--r-sm); border: 1px solid var(--c-border); background: var(--c-surface); font-family: var(--font); font-size:var(--fs-sm); color: var(--text); }
-.sgc-val { flex: 0 0 90px; width: 90px; min-width: 0; padding: 6px 10px; border-radius:var(--r-sm); border: 1px solid var(--c-border); font-family: var(--font); font-size:var(--fs-sm); color: var(--text); }
+.sgc-type { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border-radius:var(--r-sm); border:1.5px solid var(--c-border); background: var(--c-surface); font-family: var(--font); font-size:var(--fs-sm); color: var(--text); }
+.sgc-val { flex: 0 0 90px; width: 90px; min-width: 0; padding: 6px 10px; border-radius:var(--r-sm); border:1.5px solid var(--c-border); background: var(--c-surface); font-family: var(--font); font-size:var(--fs-sm); color: var(--text); }
 .sgc-val.days { flex: 0 0 64px; width: 64px; }
 /* Valeur, unite et corbeille forment UN bloc : ils passent a la ligne
    ensemble. Sans ce groupe, l'unite (« jours ») se retrouvait seule sur sa
    propre ligne. `margin-left:auto` les colle a droite, sur une ligne comme
    sur deux. */
 .sgc-cond-val { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; margin-left: auto; }
-.sgc-cdel { background: none; border: none; color: var(--c-border); font-size:var(--fs-md); cursor: pointer; padding: 2px 4px; }
-.sgc-cdel:hover { color: var(--c-danger); }
 .sgc-add-cond { display: flex; align-items: center; gap: 6px; background: none; border: 2px dashed var(--c-border); border-radius:var(--r-sm); color: var(--text2); padding: 7px 12px; font-size:var(--fs-sm); font-weight:var(--fw-bold); cursor: pointer; font-family: var(--font); width: 100%; transition: all .15s; margin-top: 4px; }
 .sgc-add-cond:hover { border-color: var(--orange); color: var(--orange); }
 /* Ancree au-dessus de la barre de navigation, comme `.cl-sel-bar`. Elle
@@ -2654,8 +2673,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .ry-img { width: 36px; height: 36px; border-radius:var(--r-sm); object-fit: cover; flex-shrink: 0; display: grid; place-items: center; font-size:var(--fs-2xl); background: var(--grey-l); }
 .ry-img img { width: 36px; height: 36px; border-radius:var(--r-sm); object-fit: cover; }
 .ry-nom { flex: 1; font-size:var(--fs-sm); font-weight:var(--fw-bold); }.ry-actions { display: flex; gap: 4px; }
-.ry-btn { width: 30px; height: 30px; border-radius:var(--r-sm); border: none; background: var(--grey-l); cursor: pointer; font-size:var(--fs-sm); display: grid; place-items: center; }
-.ry-btn:active { background: var(--grey); }
 /* Modal rayons page */
 /* Page Rayons : l'enveloppe vient du composant .sheet (BL-200), il ne
    reste que le rembourrage propre a ces deux formulaires. */
@@ -2664,9 +2681,9 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .ry-modal-title { font-size:var(--fs-md); font-weight:var(--fw-heavy); margin-bottom: 14px; }
 .ry-form-group { margin-bottom: 12px; }
 .ry-form-label { font-size:var(--fs-xs); font-weight:var(--fw-heavy); color: var(--text2); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 6px; }
-.ry-form-input { width: 100%; box-sizing: border-box; border: 2px solid var(--grey); border-radius:var(--r-md); padding: 10px 12px; font-size:var(--fs-sm); font-family: inherit; font-weight:var(--fw-bold); outline: none; }
+.ry-form-input { width: 100%; box-sizing: border-box; background: var(--c-surface); border:1.5px solid var(--c-border); border-radius:var(--r-md); padding: 10px 12px; font-size:var(--fs-sm); font-family: inherit; font-weight:var(--fw-bold); outline: none; }
 .ry-form-input:focus { border-color: var(--orange); }
-.ry-form-select { width: 100%; box-sizing: border-box; border: 2px solid var(--grey); border-radius:var(--r-md); padding: 10px 12px; font-size:var(--fs-sm); font-family: inherit; font-weight:var(--fw-regular); outline: none; background: var(--c-surface); }
+.ry-form-select { width: 100%; box-sizing: border-box; border:1.5px solid var(--c-border); border-radius:var(--r-md); padding: 10px 12px; font-size:var(--fs-sm); font-family: inherit; font-weight:var(--fw-regular); outline: none; background: var(--c-surface); }
 .ry-modal-btns { display: flex; gap: 8px; margin-top: 16px; }
 .ry-dissocier { display: inline-block; margin-top: 4px; font-size:var(--fs-xs); font-weight:var(--fw-bold); color: var(--c-text); cursor: pointer; text-decoration: underline; }
 
@@ -2681,8 +2698,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .mch-nom { font-size:var(--fs-md); font-weight:var(--fw-heavy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mch-sub { font-size:var(--fs-xs); color: var(--text2); font-weight:var(--fw-regular); margin-top: 2px; }
 .mch-actions { display: flex; gap: 6px; }
-.mch-btn { width: 34px; height: 34px; border-radius:var(--r-sm); border: none; background: var(--grey-l); cursor: pointer; font-size:var(--fs-md); display: grid; place-items: center; transition: background .15s; }
-.mch-btn:active { background: var(--grey); }
 .mch-rayons-section { padding: 10px 14px 14px; }
 .mch-rayons-label { font-size:var(--fs-xs); font-weight:var(--fw-heavy); color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
 .mch-rayons-label span:last-child { font-weight:var(--fw-regular); text-transform: none; letter-spacing: 0; }
@@ -2720,7 +2735,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 .mch-modal-title { font-size:var(--fs-md); font-weight:var(--fw-heavy); margin-bottom: 16px; }
 .mch-form-group { margin-bottom: 14px; }
 .mch-form-label { font-size:var(--fs-xs); font-weight:var(--fw-heavy); color: var(--text2); margin-bottom: 5px; display: block; }
-.mch-form-input { width: 100%; padding: 10px 12px; border-radius:var(--r-md); border: 2px solid var(--grey); font-family: var(--font); font-size:var(--fs-md); font-weight:var(--fw-bold); outline: none; transition: border .15s; }
+.mch-form-input { width: 100%; padding: 10px 12px; border-radius:var(--r-md); background: var(--c-surface); border:1.5px solid var(--c-border); font-family: var(--font); font-size:var(--fs-md); font-weight:var(--fw-bold); outline: none; transition: border .15s; }
 .mch-form-input:focus { border-color: var(--orange); }
 .mch-img-upload-area { display: flex; align-items: center; gap: 12px; }
 .mch-img-preview { width: 64px; height: 64px; border-radius:var(--r-md); background: var(--orange-l); display: grid; place-items: center; font-size:var(--fs-2xl); flex-shrink: 0; overflow: hidden; border: 2px solid var(--grey); }
@@ -2732,38 +2747,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 /* ══ /MARCHANDS ═════════════════════════════════════════════════════════════ */
 
 /* ══ PANEL CRÉATION PRODUIT ═════════════════════════════════════════════════ */
-#panel-new-produit {
-  position: absolute; inset: 0; background: var(--c-surface);
-  display: flex; flex-direction: column;
-  transform: translateX(100%); transition: transform .3s ease;
-  z-index: 200;
-}
-#panel-new-produit.open { transform: translateX(0); }
-.pnp-header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 0 16px; height: 56px; background: var(--orange); color: var(--c-on-primary); flex-shrink: 0;
-}
-.pnp-back { font-size:var(--fs-xl); cursor: pointer; padding: 6px; }
-.pnp-title { flex: 1; font-size:var(--fs-xl); font-weight:var(--fw-heavy); }
-.pnp-save { font-size:var(--fs-sm); font-weight:var(--fw-heavy); padding: 6px 14px;
-  background: var(--c-scrim-light-soft); border-radius:var(--r-lg); cursor: pointer; }
-.pnp-body { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
-.pnp-field { display: flex; flex-direction: column; gap: 5px; }
-.pnp-label { font-size:var(--fs-xs); font-weight:var(--fw-bold); color: var(--c-text-2); text-transform: uppercase; letter-spacing: .05em; }
-.pnp-input {
-  border: 1.5px solid var(--c-border); border-radius:var(--r-md);
-  padding: 11px 13px; font-family: var(--font); font-size:var(--fs-md);
-  outline: none; width: 100%; box-sizing: border-box;
-}
-.pnp-input:focus { border-color: var(--orange); }
-.pnp-input[readonly] { background: var(--c-bg); color: var(--c-text-3); }
-.pnp-zone-row { display: flex; gap: 8px; }
-.pnp-zone-btn {
-  flex: 1; padding: 10px 4px; border-radius:var(--r-md); border: 1.5px solid var(--c-border);
-  background: var(--c-surface); font-family: var(--font); font-size:var(--fs-sm); font-weight:var(--fw-bold);
-  cursor: pointer; text-align: center;
-}
-.pnp-zone-btn.active { border-color: var(--orange); background: var(--orange-l); color: var(--c-text); box-shadow:inset 0 0 0 1px var(--c-primary); font-weight:var(--fw-heavy); }
 .pnp-suggest { background: var(--c-surface); border: 1.5px solid var(--c-border); border-top: none;
   border-radius: 0 0 10px 10px; max-height: 160px; overflow-y: auto; }
 .pnp-suggest-item { padding: 10px 13px; font-size:var(--fs-sm); cursor: pointer; }
@@ -2874,9 +2857,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <div class="header-icon" onclick="toggleDrawer()" role="button" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></div>
     <div class="header-title" id="header-title">Stock Cuisine</div>
     <div class="btn-tod" id="btn-tod" onclick="mToday()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-today"></use></svg> Aujourd'hui</div>
-    <div class="tag-header-actions" id="tag-headerActions">
-      <button class="tag-header-btn" id="tag-selectBtn" onclick="tagToggleSelectMode()">Sélectionner</button>
-    </div>
     <div class="header-icon" id="stock-sf-header-btn" style="display:grid" onclick="stockSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
     <div class="header-icon" id="rv-sf-header-btn" style="display:none" onclick="rvSfOpen()" role="button" aria-label="Trier et filtrer"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
     <div class="header-icon" id="ing-sf-header-btn" style="display:none" onclick="ingSfOpen()"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg></div>
@@ -2926,7 +2906,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <div class="cl-ctx-item" id="cl-ctx-intro" onclick="clCtxIntrouvable()"><span><svg class="icon" aria-hidden="true"><use href="#i-unknown"></use></svg></span> Introuvable</div>
         <div class="cl-ctx-item" id="cl-ctx-reessayer" onclick="clCtxReessayer()"><span><svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg></span> Réessayer</div>
         <div class="cl-ctx-item" onclick="clCtxMarchand()"><span><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></span> Changer de marchand</div>
-        <div class="cl-ctx-item" onclick="clCtxEdit()"><span><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></span> <span id="cl-ctx-edit-lbl">Modifier qté / unité</span></div>
+        <div class="cl-ctx-item" onclick="clCtxEdit()"><span><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></span> Modifier</div>
         <div class="cl-ctx-item" onclick="clCtxToIngredient()"><span><svg class="icon" aria-hidden="true"><use href="#i-ingredient"></use></svg></span> Créer comme ingrédient</div>
         <div class="cl-ctx-item danger" onclick="clCtxDel()"><span><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg></span> Supprimer</div>
       </div>
@@ -2943,9 +2923,10 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
 
       <!-- Barre sélection multiple -->
       <div class="cl-sel-bar" id="cl-sel-bar">
-        <span class="cl-sel-count" id="cl-sel-count">0 sélectionné</span>
-        <button class="btn btn--primary" onclick="clSelChangeMarchand()">Changer de marchand</button>
-        <button class="btn btn--ghost" onclick="clExitSelMode()">Annuler</button>
+        <button class="btn-icon--round" onclick="clExitSelMode()" aria-label="Annuler la sélection"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        <span class="cl-sel-count" id="cl-sel-count" aria-live="polite">0</span>
+        <button class="btn btn--primary" onclick="clSelChangeMarchand()">Marchand</button>
+        <button class="btn-icon--round btn-del" onclick="clSelSupprimer()" aria-label="Supprimer les articles sélectionnés"><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg></button>
       </div>
 
       <!-- fab-search courses -->
@@ -3034,21 +3015,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <!-- PAGE CONTENT -->
       <div class="page-content" id="ing-pageContent">
         <!-- Stats -->
-        <div class="stats-row" id="ing-statsRow">
-          <div class="stat-card">
-            <div class="stat-num" id="ing-statTotal">0</div>
-            <div class="stat-label">ingrédients</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num" id="ing-statSansRayon">0</div>
-            <div class="stat-label">sans rayon</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num" id="ing-statSansImage">0</div>
-            <div class="stat-label">sans image</div>
-          </div>
-        </div>
-
         <!-- Grid -->
         <div class="ingredients-grid" id="ing-ingredientsGrid"></div>
       </div>
@@ -3076,14 +3042,14 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div style="padding:16px 14px 100px;display:flex;flex-direction:column;gap:14px">
 
         <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Exporter mes données</div>
-          <div class="bk-desc">Télécharge un fichier contenant toutes vos recettes, ingrédients, stocks, courses et photos. À envoyer ensuite à la personne qui veut importer vos données (mail, clé USB…).</div>
+          <div class="bk-title">Exporter mes données</div>
+          <div class="bk-desc">Télécharge un fichier contenant toutes tes recettes, ingrédients, stocks, courses et photos. À envoyer ensuite à la personne qui veut importer tes données (mail, clé USB…).</div>
           <button class="btn btn--primary btn--block" onclick="bkExport(this)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Télécharger la sauvegarde</button>
         </div>
 
         <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg> Importer des données</div>
-          <div class="bk-desc">Choisissez un fichier de sauvegarde (.json) reçu d'une autre installation KitchenCore.</div>
+          <div class="bk-title">Importer des données</div>
+          <div class="bk-desc">Choisis un fichier de sauvegarde (.json) reçu d'une autre installation KitchenCore.</div>
           <input type="file" id="bk-file-input" accept="application/json,.json" style="display:none" onchange="bkFileSelected(event)">
           <button class="btn btn--secondary btn--block" onclick="document.getElementById('bk-file-input').click()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> Choisir un fichier</button>
           <div id="bk-file-summary" class="bk-file-summary"></div>
@@ -3100,7 +3066,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
               <div><span class="t">Remplacer tout</span><span class="s">Efface toutes les données actuelles de l'app et les remplace par celles du fichier. Recommandé si l'app est vide.</span></div>
             </label>
             <div id="bk-avant" class="bk-result" style="display:none">
-              <div style="margin-bottom:10px">Tout ce qui est dans l'app sera effacé. Gardez d'abord une copie, pour pouvoir revenir en arrière.</div>
+              <div style="margin-bottom:10px">Tout ce qui est dans l'app sera effacé. Garde d'abord une copie, pour pouvoir revenir en arrière.</div>
               <button class="btn btn--secondary btn--block" onclick="bkExport(this)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Télécharger une sauvegarde</button>
             </div>
             <button class="btn btn--primary btn--block" id="bk-import-btn" onclick="bkImport()" style="margin-top:8px"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg> Importer</button>
@@ -3112,9 +3078,9 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <!-- Outils ponctuels, replies : on n'en a presque jamais besoin (BL-336). -->
         <details class="bk-card bk-maint" id="bk-maint" ontoggle="if(this.open)bkMaintEtat()">
           <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg> Maintenance <svg class="icon bk-fleche" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
-          <div class="bk-desc">Des corrections à faire une fois. Téléchargez une sauvegarde avant.</div>
+          <div class="bk-desc">Des corrections à faire une fois. Télécharge une sauvegarde avant.</div>
           <div class="bk-outil">
-            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-merge"></use></svg> Unités des recettes</div>
+            <div class="bk-title">Unités des recettes</div>
             <div class="bk-desc">Écrit chaque unité d’une seule façon : « cuillère à soupe » devient « c.à.s ».</div>
             <div class="bk-fait" id="un-fait" style="display:none"></div>
             <button class="btn btn--secondary btn--block" id="un-voir" onclick="unVoir()">Voir mes unités</button>
@@ -3122,7 +3088,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <button class="btn btn--primary btn--block" id="un-appliquer" style="display:none;margin-top:8px" onclick="unAppliquer()">Harmoniser</button>
           </div>
           <div class="bk-outil">
-            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-timer"></use></svg> Durées des étapes</div>
+            <div class="bk-title">Durées des étapes</div>
             <div class="bk-desc">Certaines minutes ont été enregistrées en secondes : « 50 s » au lieu de « 50 min ».</div>
             <div class="bk-fait" id="mi-fait" style="display:none"></div>
             <button class="btn btn--secondary btn--block" id="mi-voir" onclick="miVoir()">Voir les durées</button>
@@ -3130,7 +3096,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <button class="btn btn--primary btn--block" id="mi-appliquer" style="display:none;margin-top:8px" onclick="miAppliquer()">Corriger</button>
           </div>
           <div class="bk-outil">
-            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg> Dates du menu</div>
+            <div class="bk-title">Dates du menu</div>
             <div class="bk-desc">Les anciens repas étaient enregistrés un jour trop tôt. Les remet au bon jour.</div>
             <div class="bk-fait" id="md-fait" style="display:none"></div>
             <button class="btn btn--secondary btn--block" id="md-voir" onclick="mdVoir()">Vérifier mes dates</button>
@@ -3138,7 +3104,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <button class="btn btn--primary btn--block" id="md-appliquer" style="display:none;margin-top:8px" onclick="mdAppliquer()">Recaler d'un jour</button>
           </div>
           <div class="bk-outil">
-            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"></use></svg> Anciennes photos</div>
+            <div class="bk-title">Anciennes photos</div>
             <div class="bk-desc">Les réduit, pour que l’application s’ouvre plus vite.</div>
             <div class="bk-fait" id="ph-fait" style="display:none"></div>
             <button class="btn btn--secondary btn--block" id="ph-voir" onclick="phVoir()">Voir mes photos</button>
@@ -3146,7 +3112,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <button class="btn btn--primary btn--block" id="ph-appliquer" style="display:none;margin-top:8px" onclick="phAppliquer()">Réduire</button>
           </div>
           <div class="bk-outil" id="sw-card" style="display:none">
-            <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Cache hors-ligne</div>
+            <div class="bk-title">Cache hors-ligne</div>
             <div class="bk-desc">À désactiver si l’application se comporte bizarrement après une mise à jour.</div>
             <button class="btn btn--secondary btn--block" onclick="swDesactiver()">Désactiver le cache</button>
           </div>
@@ -3160,8 +3126,8 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div style="padding:16px 14px 100px;display:flex;flex-direction:column;gap:14px">
 
         <div class="bk-card">
-          <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-home"></use></svg> Page d'accueil</div>
-          <div class="bk-desc">Choisissez la page affichée à l'ouverture de l'application.</div>
+          <div class="bk-title">Page d'accueil</div>
+          <div class="bk-desc">Choisis la page affichée à l'ouverture de l'application.</div>
 
           <label class="bk-radio">
             <input type="radio" name="pz-home" value="stock" onchange="pzSetHomePage(this.value)">
@@ -3194,9 +3160,8 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <!-- ══ MODAL IMPORT RECETTE ══════════════════════════════════════════ -->
   <div class="rv-import-overlay sheet-overlay" id="rv-import-overlay" onclick="if(event.target===this)rvImportClose()">
     <div class="rv-import-sheet sheet" onclick="event.stopPropagation()">
-      <div class="rv-import-handle"></div>
       <div class="rv-import-head">
-        <div class="rv-import-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Importer une recette</div>
+        <div class="rv-import-title">Importer une recette</div>
         <button class="rv-import-close" onclick="rvImportClose()" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <div class="rv-import-tabs">
@@ -3490,17 +3455,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <div class="stock-sf-options" id="stock-sf-f-zones"></div>
         </div>
         <div class="stock-sf-section">
-          <div class="stock-sf-label">Rayon</div>
-          <div class="stock-sf-options" id="stock-sf-f-rayons"></div>
-        </div>
-        <div class="stock-sf-section">
-          <div class="stock-sf-label">Ingrédient lié</div>
-          <div class="stock-sf-options">
-            <div class="stock-sf-opt" data-inglink="with" onclick="stockSfPickIngLink(this,'with')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg> Avec ingrédient</div>
-            <div class="stock-sf-opt" data-inglink="without" onclick="stockSfPickIngLink(this,'without')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg> Sans ingrédient</div>
-          </div>
-        </div>
-        <div class="stock-sf-section">
           <div class="stock-sf-label">Expiration</div>
           <div class="stock-sf-options">
             <div class="stock-sf-opt" data-fexp="expired" onclick="stockSfToggleFexp(this,'expired')"><svg class="icon icon-sm sf-dot sf-dot--expired" aria-hidden="true"><use href="#i-dot"></use></svg> Expiré</div>
@@ -3532,6 +3486,17 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             </div>
           </div>
         </div>
+        <div class="stock-sf-section">
+          <div class="stock-sf-label">Ingrédient lié</div>
+          <div class="stock-sf-options">
+            <div class="stock-sf-opt" data-inglink="with" onclick="stockSfPickIngLink(this,'with')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg> Avec ingrédient</div>
+            <div class="stock-sf-opt" data-inglink="without" onclick="stockSfPickIngLink(this,'without')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg> Sans ingrédient</div>
+          </div>
+        </div>
+        <details class="stock-sf-section stock-sf-pli" id="stock-sf-pli-rayons">
+          <summary class="stock-sf-label">Rayon <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+          <div class="stock-sf-options" id="stock-sf-f-rayons"></div>
+        </details>
       </div>
     </div>
     <!-- FABs toujours visibles (hors zone scroll) -->
@@ -3625,7 +3590,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <div class="stock-sf-opt active" data-sort="nom" onclick="ingSfPickSort(this,'nom')">Nom</div>
             <div class="stock-sf-opt" data-sort="rayon" onclick="ingSfPickSort(this,'rayon')">Rayon</div>
             <div class="stock-sf-opt" data-sort="recettes" onclick="ingSfPickSort(this,'recettes')">Recettes liées</div>
-            <div class="stock-sf-opt" data-sort="recent" onclick="ingSfPickSort(this,'recent')">Plus récents d'abord</div>
+            <div class="stock-sf-opt" data-sort="recent" onclick="ingSfPickSort(this,'recent')">Date d'ajout</div>
           </div>
         </div>
         <div class="stock-sf-section" id="ing-sf-order-section">
@@ -3643,10 +3608,10 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <div class="stock-sf-options" id="ing-sf-f-rayons"></div>
         </div>
         <div class="stock-sf-section">
-          <div class="stock-sf-label">État</div>
+          <div class="stock-sf-label">État, sur <span data-ingnb="total">0</span> ingrédients</div>
           <div class="stock-sf-options">
-            <div class="stock-sf-opt" data-fetat="sans-rayon" onclick="ingSfToggleFetat(this,'sans-rayon')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> Sans rayon</div>
-            <div class="stock-sf-opt" data-fetat="sans-image" onclick="ingSfToggleFetat(this,'sans-image')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"></use></svg> Sans image</div>
+            <div class="stock-sf-opt" data-fetat="sans-rayon" onclick="ingSfToggleFetat(this,'sans-rayon')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> Sans rayon · <span data-ingnb="sans-rayon">0</span></div>
+            <div class="stock-sf-opt" data-fetat="sans-image" onclick="ingSfToggleFetat(this,'sans-image')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"></use></svg> Sans image · <span data-ingnb="sans-image">0</span></div>
             <div class="stock-sf-opt" data-fetat="sans-recette" onclick="ingSfToggleFetat(this,'sans-recette')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sans recette</div>
             <div class="stock-sf-opt" data-fetat="avec-recette" onclick="ingSfToggleFetat(this,'avec-recette')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cook"></use></svg> Avec recette</div>
             <div class="stock-sf-opt" data-fetat="sans-saison" onclick="ingSfToggleFetat(this,'sans-saison')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-season"></use></svg> Sans saison</div>
@@ -3767,7 +3732,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       </div>
       <div class="m-ing-list" id="m-free-ing-list"></div>
       <div class="m-ing-foot">
-        <button class="m-ing-tog" onclick="mFreeIngClose()">Annuler</button>
+        <button class="btn btn--ghost btn--grow" onclick="mFreeIngClose()">Annuler</button>
         <button class="m-ing-ok" id="m-free-ing-ok" onclick="mFreeIngConfirm()">Ajouter 0 article</button>
       </div>
     </div>
@@ -3796,7 +3761,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <div class="corner-bl"></div>
         </div>
       </div>
-      <div class="scanner-hint">Placez le code-barres dans le cadre</div>
+      <div class="scanner-hint">Place le code-barres dans le cadre</div>
     </div>
 
     <!-- Saisie manuelle -->
@@ -3818,7 +3783,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <div class="scan-list-area">
       <div class="scan-list-empty" id="scan-list-empty">
         <span><svg class="icon" aria-hidden="true"><use href="#i-package"></use></svg></span>
-        Scannez des produits — ils apparaîtront ici
+        Scanne des produits, ils apparaîtront ici
       </div>
       <div id="scan-list"></div>
     </div>
@@ -3850,7 +3815,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="mch-form-group">
         <label class="mch-form-label">URL de recherche en ligne</label>
         <input class="mch-form-input" id="mch-url-input" type="url" placeholder="https://www.carrefour.fr/s?q={q}" style="font-size:.8rem">
-        <div style="font-size:.73rem;color:var(--text2);margin-top:4px;font-weight:600">Utilisez <code>{q}</code> comme emplacement du terme de recherche</div>
+        <div style="font-size:.73rem;color:var(--text2);margin-top:4px;font-weight:600">Utilise <code>{q}</code> comme emplacement du terme de recherche</div>
       </div>
       <div class="mch-form-group" id="mch-template-group">
         <label class="mch-form-label">Préremplir les rayons</label>
@@ -3979,13 +3944,13 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'rayons','Rayons')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-rayon"></use></svg></div> Rayons</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'marchands','Marchands')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-shop"></use></svg></div> Marchands</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'semaines-types','Semaines types')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></div> Semaines types</div>
-      <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'suggestion-config','Suggestions')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-random"></use></svg></div> Suggestions aléatoires</div>
+      <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'suggestion-config','Suggestions aléatoires')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-random"></use></svg></div> Suggestions aléatoires</div>
       <div class="drawer-sep"></div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'zones-stock','Zones de stock')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-zones"></use></svg></div> Zones de stock</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'produits','Gestion des produits')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-package"></use></svg></div> Gestion des produits</div>
       <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'tags','Tags recettes')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-tags"></use></svg></div> Tags recettes</div>
       <div class="drawer-sep"></div>
-      <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'backup','Sauvegarde')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-backup"></use></svg></div> Import / Export</div>
+      <div class="drawer-item" onclick="toggleDrawer();switchPage(null,'backup','Sauvegarde')"><div class="d-icon"><svg class="icon" aria-hidden="true"><use href="#i-backup"></use></svg></div> Sauvegarde</div>
     </div>
   </div>
 
@@ -4048,8 +4013,8 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <div class="tag-merge-sheet-head">Choisir le tag à conserver</div>
     <div id="tag-mergeOptions"></div>
     <div style="padding:12px 20px 16px;display:flex;gap:10px">
-      <button onclick="tagCloseMergeSheet()" style="flex:1;border:1.5px solid var(--grey-l);background:white;border-radius:10px;padding:12px;font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer">Annuler</button>
-      <button onclick="tagConfirmMerge()" style="flex:1;border:none;background:var(--orange);color:white;border-radius:10px;padding:12px;font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer">Fusionner</button>
+      <button class="btn btn--ghost btn--grow" onclick="tagCloseMergeSheet()">Annuler</button>
+      <button class="btn btn--primary btn--grow" onclick="tagConfirmMerge()">Fusionner</button>
     </div>
   </div>
 
@@ -4077,15 +4042,11 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <div class="ing-detail-panel" id="ing-detailPanel">
     <div class="ing-panel-head">
       <button class="ing-panel-back" onclick="ingCloseDetailPanel()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
-      <span class="ing-panel-title" id="ing-detailName"></span>
-      <span></span>
+      <span class="ing-panel-title ing-panel-title--entier" id="ing-detailName"></span>
+      <button class="ing-panel-back" onclick="ingDetailCourses(this)" aria-label="Ajouter aux courses" title="Ajouter aux courses"><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></button>
     </div>
     <div class="ing-panel-scroll">
       <div class="ing-panel-hero" id="ing-detailHero"></div>
-      <div class="ing-panel-section">
-        <span class="ing-panel-label">Nom</span>
-        <div class="ing-panel-value" id="ing-detailNameVal"></div>
-      </div>
       <div class="ing-panel-section" id="ing-detailAjoutSection" style="display:none">
         <span class="ing-panel-label">Ajouté</span>
         <div class="ing-panel-value" id="ing-detailAjoutVal"></div>
@@ -4174,7 +4135,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Rayon</label>
-        <div class="ing-panel-rayon-grid" id="ing-rayonGrid"></div>
+        <button type="button" class="ray-champ" id="ing-rayonGrid" onclick="ingRayonChoisir()"></button>
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Saisonnalité</label>
@@ -4206,7 +4167,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <div class="ing-bottom-sheet" id="ing-mergeSheet" data-feuille="ing-sheetBackdrop">
     <div class="sheet-handle"></div>
     <div class="sheet-header">
-      <span class="sheet-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-merge"></use></svg> Fusionner les ingrédients</span>
+      <span class="sheet-title">Fusionner les ingrédients</span>
       <button class="sheet-close" onclick="ingCloseMergeSheet()" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <div class="sheet-body">
@@ -4231,7 +4192,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <div class="ing-bottom-sheet" id="ing-rayonSheet" data-feuille="ing-sheetBackdrop">
     <div class="sheet-handle"></div>
     <div class="sheet-header">
-      <span class="sheet-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rayon"></use></svg> Changer le rayon</span>
+      <span class="sheet-title">Changer le rayon</span>
       <button class="sheet-close" onclick="ingCloseRayonSheet()" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <div class="sheet-body">
@@ -4245,7 +4206,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <div class="ing-bottom-sheet" id="ing-saisonSheet" data-feuille="ing-sheetBackdrop">
     <div class="sheet-handle"></div>
     <div class="sheet-header">
-      <span class="sheet-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-season"></use></svg> Changer la saison</span>
+      <span class="sheet-title">Changer la saison</span>
       <button class="sheet-close" onclick="ingCloseSaisonSheet()" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </div>
     <div class="sheet-body">
@@ -4269,102 +4230,72 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <!-- Nom (saisie libre uniquement) -->
       <div id="cl-edit-nom-wrap" style="display:none;margin-bottom:22px">
         <div class="edit-field-label">Nom</div>
-        <input id="cl-edit-nom" type="text" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" placeholder="Nom de l'article…" autocomplete="off"
-          style="width:100%;border:2px solid var(--grey);border-radius:10px;padding:10px 14px;
-                 font-size:.95rem;font-weight:700;font-family:var(--font);
-                 outline:none;color:var(--text);background:var(--grey-l);box-sizing:border-box;"
-          onfocus="this.style.borderColor='var(--orange)'"
-          onblur="this.style.borderColor='var(--grey)'" />
+        <input class="ing-panel-input" id="cl-edit-nom" type="text" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" placeholder="Nom de l'article…" autocomplete="off">
       </div>
 
       <!-- Quantité -->
       <div class="edit-field-label">Quantité</div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">
         <button class="cl-edit-pm" onclick="clEditQtyStep(-1)">−</button>
-        <input id="cl-edit-qty" type="number" min="0.1" step="0.1" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"
-          style="border:2px solid var(--grey);border-radius:10px;padding:10px 12px;
-                 font-size:1.4rem;font-weight:900;font-family:var(--font);text-align:center;
-                 outline:none;color:var(--text);background:var(--grey-l);display:block;"
-          oninput="clEditQtyInput(this.value)"
-          onfocus="this.style.borderColor='var(--orange)'"
-          onblur="this.style.borderColor='var(--grey)'" />
+        <input class="ing-panel-input" id="cl-edit-qty" type="number" min="0.1" step="0.1" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" oninput="clEditQtyInput(this.value)">
         <button class="cl-edit-pm" onclick="clEditQtyStep(1)">+</button>
       </div>
 
       <!-- Unité -->
       <div class="edit-field-label">Unité <span style="font-weight:600;text-transform:none;letter-spacing:0">(optionnelle)</span></div>
-      <input id="cl-edit-unit" type="text" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" placeholder="ex: kg, L, pièce…" autocomplete="off"
-        style="width:100%;border:2px solid var(--grey);border-radius:10px;padding:10px 14px;
-               font-size:.95rem;font-weight:700;font-family:var(--font);
-               outline:none;color:var(--text);background:var(--grey-l);margin-bottom:10px;"
-        onfocus="this.style.borderColor='var(--orange)'"
-        onblur="this.style.borderColor='var(--grey)'"
-        oninput="clSyncUnitChips(this.value)" />
+      <input class="ing-panel-input" id="cl-edit-unit" type="text" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" placeholder="ex: kg, L, pièce…" autocomplete="off" oninput="clSyncUnitChips(this.value)" style="margin-bottom:10px">
 
       <!-- Chips suggestions -->
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px" id="cl-edit-unit-chips"></div>
 
-      <!-- Valider -->
-      <button onclick="clConfirmEdit()"
-        style="width:100%;padding:14px;border-radius:12px;border:none;cursor:pointer;
-               background:var(--orange);color:white;font-size:.95rem;font-weight:800;
-               font-family:var(--font);transition:opacity .15s;"
-        onmousedown="this.style.opacity='.8'" onmouseup="this.style.opacity='1'">
-        Valider
-      </button>
+      <button class="btn btn--primary btn--block" onclick="clConfirmEdit()">Enregistrer</button>
     </div>
   </div>
   <!-- ══ /MODAL EDIT QTÉ/UNITÉ COURSES ════════════════════════════════════════ -->
 
   <!-- ══ PANEL CRÉATION PRODUIT ════════════════════════════════════════════ -->
-  <div id="panel-new-produit">
-    <div class="pnp-header">
-      <div class="pnp-back" onclick="saisieQuitter('nouveauProduit')" role="button" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></div>
-      <div class="pnp-title">Nouveau produit</div>
-      <div class="pnp-save" onclick="saveNewProduit()">Enregistrer</div>
+  <div class="stock-edit-panel" id="panel-new-produit">
+    <div class="ing-panel-head">
+      <button class="ing-panel-back" onclick="saisieQuitter('nouveauProduit')" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
+      <span class="ing-panel-title">Nouveau produit</span>
+      <span></span>
     </div>
-    <div class="pnp-body">
-      <div class="pnp-field">
-        <div class="pnp-label">Code-barres</div>
-        <input class="pnp-input" id="pnp-code" readonly>
+    <div class="ing-panel-scroll">
+      <div class="ing-panel-section" id="pnp-code-section">
+        <label class="ing-panel-label">Code-barres</label>
+        <input class="ing-panel-input" id="pnp-code" readonly>
       </div>
-      <div class="pnp-field">
-        <div class="pnp-label">Nom du produit *</div>
-        <input class="pnp-input" id="pnp-nom" placeholder="ex: Lait demi-écrémé Lactel 1L" oninput="pnpAutoMatchIng(this.value)">
-        <div id="pnp-off-badge" style="display:none;margin-top:6px;font-size:12px;color:var(--c-text-2);display:none;align-items:center;gap:5px">
-          <span style="background:var(--c-success-soft);color:var(--c-success);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">${ico('check','icon-sm')} OpenFoodFacts</span>
-          <span id="pnp-off-info"></span>
+      <div class="ing-panel-section">
+        <label class="ing-panel-label">Nom</label>
+        <input class="ing-panel-input" id="pnp-nom" placeholder="ex: Lait demi-écrémé Lactel 1L" oninput="pnpAutoMatchIng(this.value)">
+        <div id="pnp-off-badge" style="display:none;margin-top:6px;font-size:var(--fs-xs);color:var(--c-text-2);align-items:center;gap:5px"></div>
+      </div>
+      <div class="ing-panel-section">
+        <label class="ing-panel-label">Marque (optionnel)</label>
+        <input class="ing-panel-input" id="pnp-marque" placeholder="ex: Lactel">
+      </div>
+      <div class="ing-panel-section">
+        <label class="ing-panel-label">Zone</label>
+        <div class="ing-panel-rayon-grid" id="pnp-zone-row"></div>
+      </div>
+      <div class="ing-panel-section">
+        <label class="ing-panel-label">Contenance & Unité</label>
+        <div class="prod-row">
+          <input class="ing-panel-input" id="pnp-contenance" type="number" min="0" step="any" placeholder="ex: 500">
+          <input class="ing-panel-input" id="pnp-unite" placeholder="ex: g, mL, unité">
         </div>
       </div>
-      <div class="pnp-field">
-        <div class="pnp-label">Marque (optionnel)</div>
-        <input class="pnp-input" id="pnp-marque" placeholder="ex: Lactel">
-      </div>
-      <div class="pnp-field">
-        <div class="pnp-label">Zone de stockage</div>
-        <div class="pnp-zone-row" id="pnp-zone-row">
-          <div class="pnp-zone-btn active" onclick="pnpZone(this,'Frigo')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fridge"></use></svg> Frigo</div>
-          <div class="pnp-zone-btn" onclick="pnpZone(this,'Freezer')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-freezer"></use></svg> Freezer</div>
-          <div class="pnp-zone-btn" onclick="pnpZone(this,'Placard')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cupboard"></use></svg> Placard</div>
+      <div class="ing-panel-section">
+        <label class="ing-panel-label">Ingrédient associé (optionnel)</label>
+        <div class="prod-row-ing">
+          <input class="ing-panel-input prod-ing-search" id="pnp-ing-search" placeholder="Rechercher un ingrédient…" autocomplete="off" oninput="pnpSearchIng(this.value)">
+          <button class="prod-ing-add" onclick="pnpCreateIng('pnp')" title="Créer cet ingrédient" aria-label="Créer cet ingrédient">+</button>
         </div>
-      </div>
-      <div class="pnp-field">
-        <div class="pnp-label">Contenance & Unité</div>
-        <div style="display:flex;gap:8px">
-          <input class="pnp-input" id="pnp-contenance" type="number" min="0" step="any" placeholder="ex: 500" style="flex:1">
-          <input class="pnp-input" id="pnp-unite" placeholder="ex: g, mL, unité" style="flex:1">
-        </div>
-      </div>
-      <div class="pnp-field">
-        <div class="pnp-label">Ingrédient associé (optionnel)</div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input class="pnp-input" id="pnp-ing-search" placeholder="Rechercher un ingrédient…" autocomplete="off" oninput="pnpSearchIng(this.value)" style="flex:1;min-width:0">
-          <button class="panel-add-btn" onclick="pnpCreateIng('pnp')" title="Créer cet ingrédient">+</button>
-        </div>
-        <div class="pnp-suggest" id="pnp-suggest" style="display:none"></div>
+        <div class="pnp-suggest prod-ing-suggest" id="pnp-suggest" style="display:none"></div>
         <input type="hidden" id="pnp-ing-id">
       </div>
     </div>
+    <button class="fab prod-save-fab" onclick="saveNewProduit()" aria-label="Enregistrer"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-save"></use></svg></button>
   </div>
   <!-- ══ /PANEL CRÉATION PRODUIT ══════════════════════════════════════════ -->
 
@@ -4372,16 +4303,12 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <div class="stock-detail-panel" id="stock-detailPanel">
     <div class="ing-panel-head">
       <button class="ing-panel-back" onclick="stockCloseDetail()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
-      <span class="ing-panel-title" id="stock-detailName"></span>
-      <span></span>
+      <span class="ing-panel-title ing-panel-title--entier" id="stock-detailName"></span>
+      <button class="ing-panel-back" onclick="stockDetailCourses(this)" aria-label="Ajouter aux courses" title="Ajouter aux courses"><svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg></button>
     </div>
     <div class="ing-panel-scroll">
       <div class="ing-panel-hero" id="stock-detailHero"></div>
       <div class="ing-panel-herostats" id="stock-detailHeroStats" style="display:none;align-items:center;gap:12px;padding:10px 16px;background:var(--c-surface);border-bottom:1px solid var(--c-border)"></div>
-      <div class="ing-panel-section">
-        <span class="ing-panel-label">Nom</span>
-        <div class="ing-panel-value" id="stock-detailNomVal"></div>
-      </div>
       <div class="ing-panel-section" id="stock-detailMarqueSection">
         <span class="ing-panel-label">Marque</span>
         <div class="ing-panel-value" id="stock-detailMarqueVal"></div>
@@ -4402,8 +4329,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <span class="ing-panel-label">Date limite de conso.</span>
         <div class="ing-panel-value" id="stock-detailDlc" style="margin-bottom:8px"></div>
         <div style="display:flex;gap:8px;align-items:center">
-          <input class="ing-panel-input" id="stock-detailDlcInput" type="date" style="flex:1;margin:0">
-          <button class="btn btn--primary" onclick="stockDetailSaveDlc()" aria-label="Enregistrer la date" title="Enregistrer la date"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg></button>
+          <input class="ing-panel-input" id="stock-detailDlcInput" type="date" aria-label="Date limite de consommation" onchange="stockDetailDlcChange(this.value)" style="flex:1;margin:0">
         </div>
         <div id="stock-detailDlcQuick" style="display:none;margin-top:8px;flex-wrap:wrap;gap:6px"></div>
       </div>
@@ -4446,7 +4372,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Rayon (optionnel)</label>
-        <div class="ing-panel-rayon-grid" id="stock-editRayonGrid"></div>
+        <button type="button" class="ray-champ" id="stock-editRayonGrid" onclick="stockRayonChoisir()"></button>
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Contenance & Unité</label>
@@ -4475,6 +4401,17 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <button class="fab prod-save-fab" onclick="stockSaveEdit()"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-save"></use></svg></button>
   </div>
   <!-- ══ /PANEL ÉDITION PRODUIT ══════════════════════════════════════════════ -->
+
+  <!-- ══ CHOIX DU RAYON (fiches produit et ingrédient) ═══════════════════════ -->
+  <div class="sheet-overlay" id="ray-modal" onclick="if(event.target===this)rayonChoixFermer()">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Choisir un rayon">
+      <div class="ray-tete">
+        <div class="ray-titre">Choisir un rayon</div>
+        <input class="ing-panel-input" id="ray-cherche" type="search" autocomplete="off" placeholder="Rechercher un rayon…" aria-label="Rechercher un rayon" oninput="_rayListe()">
+      </div>
+      <div class="ray-liste" id="ray-liste"></div>
+    </div>
+  </div>
 
 
 </div><!-- /frame -->
@@ -4602,14 +4539,6 @@ async function _stockLoadZones() {
   } catch(e) {}
   // Mettre à jour les filtres pills
   _stockRebuildFilterPills();
-  // Mettre à jour les boutons du panel création
-  const zr = document.getElementById('pnp-zone-row');
-  if (zr) {
-    zr.innerHTML = STOCK_ZONES.map((z, i) =>
-      `<div class="pnp-zone-btn${i===0?' active':''}" data-zone="${z.key}" onclick="pnpZone(this,'${z.key}')">${_zoneIco(z)} ${z.key}</div>`
-    ).join('');
-    if (STOCK_ZONES.length > 0) _pnpZone = STOCK_ZONES[0].key;
-  }
 }
 
 async function _stockFetchData() {
@@ -4622,6 +4551,7 @@ async function _stockFetchData() {
 }
 
 async function _stockLoad() {
+  _attente('stock', _stockOrGpRender);
   await _stockFetchData();
   // _stockOrGpRender et non _stockRender : le panneau d'edition d'un produit est
   // partage entre la page Stock et la page Gestion des produits. En redessinant
@@ -4801,10 +4731,8 @@ function _stockRender() {
 
 function _dlcBadge(dlc) {
   if (!dlc) return '';
-  const today = new Date(); today.setHours(0,0,0,0);
-  const d = new Date(dlc); d.setHours(0,0,0,0);
-  const diff = Math.round((d - today) / 86400000);
-  const label = diff < 0 ? `Expiré` : diff === 0 ? `Auj.` : diff <= 7 ? `J-${diff}` : d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  const diff = _dlcJours(dlc);
+  const label = diff < 0 ? `Expiré` : diff === 0 ? `Auj.` : diff <= 7 ? `J-${diff}` : new Date(dlc).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
   const color = diff < 0 ? 'var(--c-danger)' : diff <= 7 ? 'var(--c-warning)' : 'var(--c-success)';
   return `<div class="prod-dlc" style="background:${color}">${label}</div>`;
 }
@@ -4828,7 +4756,7 @@ function _stockPctSlider(s) {
       onkeydown="this._pctPointeur=false"
       oninput="event.stopPropagation();_stockTilePctInput(${s.produit_id},this)"
       onchange="event.stopPropagation();_stockTilePctChange(${s.produit_id},this)">
-    <div class="prod-pct-label" data-pct-lbl="${s.produit_id}" style="color:${c}">${_pctLabel(pct)}</div>`;
+    <div class="prod-pct-label" style="color:${c}">${_pctLabel(pct)}</div>`;
 }
 
 // Un input type=range saute a la valeur touchee au simple APPUI. La barre fait
@@ -4869,7 +4797,7 @@ function _stockTilePctInput(id, el) {
   const c = _pctLabelColor(v);
   el.style.color = c;
   el.style.background = `linear-gradient(to right,${c} ${v}%,var(--grey) ${v}%)`;
-  const lbl = document.querySelector(`[data-pct-lbl="${id}"]`);
+  const lbl = el.parentNode.querySelector('.prod-pct-label');
   if (lbl) { lbl.textContent = _pctLabel(v); lbl.style.color = c; }
   const item = _stockItems.find(i => i.produit_id === id);
   if (item) item.pourcentage = v;
@@ -4897,6 +4825,7 @@ async function _stockRestaurer(id, avant) {
       await _ecrireApi(`/api/produits/${id}`, 'PATCH', { pourcentage: avant.pourcentage });
     }
     _stockOrGpRender();
+    _stockDetailMaj(id);
     showToast('Remis dans le stock', 'ok');
   } catch(e) { showToast('Erreur réseau', 'error'); }
 }
@@ -4942,7 +4871,7 @@ function _stockCard(s) {
 
   // Ligne de masse/volume sous la qty (ex: "1000g" pour 2×500g)
   const showUnit = s.unite && s.unite !== 'unité' && s.contenance > 0;
-  const totalMasse = showUnit ? `${_arrondi2(qty * s.contenance)}${s.unite}` : '';
+  const totalMasse = showUnit ? `${_nbFr(_arrondi2(qty * s.contenance))} ${s.unite}` : '';
   // Bouton gauche : − pour retirer une unite, corbeille sur la derniere (BL-185)
   const leftBtn = qty <= 1
     ? `<div class="qty-btn btn-del" onclick="event.stopPropagation();_stockTileRemove(${s.produit_id})" aria-label="Retirer du stock" title="Retirer du stock">${_SVG_TILE_TRASH}</div>`
@@ -5146,7 +5075,6 @@ function _stockOpenDetail(id) {
   const initials = nom.slice(0, 2).toUpperCase();
 
   document.getElementById('stock-detailName').textContent = nom;
-  document.getElementById('stock-detailNomVal').textContent = nom;
 
   // Marque
   const marqueSection = document.getElementById('stock-detailMarqueSection');
@@ -5186,46 +5114,18 @@ function _stockOpenDetail(id) {
   }
 
   // Quantité +/−
-  const qty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
-  _stockRenderHeroStats(qty, s.pourcentage);
+  _stockRenderHeroStats(s);
 
   // Contenance
   const contenanceSection = document.getElementById('stock-detailContenanceSection');
   if (s.contenance || s.unite) {
-    document.getElementById('stock-detailContenance').textContent = `${s.contenance || ''} ${s.unite || ''}`.trim();
+    document.getElementById('stock-detailContenance').textContent = `${_nbFr(s.contenance || '')} ${s.unite || ''}`.trim();
     contenanceSection.style.display = '';
   } else {
     contenanceSection.style.display = 'none';
   }
 
-  // DLC
-  if (s.dlc) {
-    const d = new Date(s.dlc); d.setHours(12);
-    const today = new Date(); today.setHours(0,0,0,0);
-    const diff = Math.round((d - today) / 86400000);
-    const label = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-    const note = diff < 0 ? ` — expiré depuis ${-diff} jour${-diff > 1 ? 's' : ''}` : diff === 0 ? ' — expire aujourd\'hui !' : diff <= 7 ? ` — dans ${diff} jour${diff > 1 ? 's' : ''}` : '';
-    const color = diff < 0 ? 'var(--c-danger)' : diff <= 3 ? 'var(--c-warning)' : diff <= 7 ? 'var(--c-warning)' : '';
-    document.getElementById('stock-detailDlc').innerHTML =
-      `<span${color ? ` style="color:${color};font-weight:600"` : ''}>${label}${note}</span>`;
-  } else {
-    document.getElementById('stock-detailDlc').innerHTML = '<span style="color:var(--grey-d);font-size:13px">Non définie</span>';
-  }
-  document.getElementById('stock-detailDlcInput').value = s.dlc || '';
-  // Chips raccourcis si l'ingrédient a une durée de conservation
-  const quickDiv = document.getElementById('stock-detailDlcQuick');
-  const conservDays = s.ingredient_conservation_jours;
-  if (conservDays) {
-    quickDiv.style.display = 'flex';
-    const makeChip = (label, days) => {
-      const d2 = new Date(); d2.setDate(d2.getDate() + days);
-      const val = _dateLocale(d2);
-      return `<button onclick="document.getElementById('stock-detailDlcInput').value='${val}'" style="background:var(--orange-l);color:var(--c-text);border:1px solid var(--orange);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">${label}</button>`;
-    };
-    quickDiv.innerHTML = makeChip(`+${conservDays} j`, conservDays);
-  } else {
-    quickDiv.style.display = 'none';
-  }
+  _stockDetailDlcRender(s);
 
   // Code-barres
   const bcSection = document.getElementById('stock-detailBarcodeSection');
@@ -5250,69 +5150,27 @@ function stockCloseDetail() {
   document.getElementById('stock-detailPanel').classList.remove('open');
 }
 
-let _pctSaveTimer = null;
-function _stockDetailPctInput(val) {
-  const v = parseInt(val);
-  const color = _pctLabelColor(v);
-  const lbl = document.getElementById('stock-detailPctLabel');
-  if (lbl) { lbl.textContent = _pctLabel(v); lbl.style.color = color; }
-  clearTimeout(_pctSaveTimer);
-  _pctSaveTimer = setTimeout(() => stockDetailPickPct(v), 400);
-}
-
-async function stockDetailPickPct(val) {
-  const id = _stockDetailId;
-  const s = _stockItems.find(i => i.produit_id === id);
-  if (!s) return;
-  s.pourcentage = val;
+// Quantite et niveau : les memes commandes que sur la tuile du Stock.
+function _stockRenderHeroStats(s) {
   const qty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
-  try {
-    await _ecrireApi(`/api/produits/${id}`, 'PATCH', { pourcentage: val });
-    if (val === 0 && qty > 0) {
-      for (let i = 0; i < qty; i++) {
-        await _ecrireApi(`/api/stocks/${id}/consommer`, 'POST', {});
-      }
-      s.packs_pleins = 0; s.unites_ouvert = 0;
-      showToast('Stock vide', 'warn');
-    } else if (val > 0 && qty === 0) {
-      await _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { unites: 1 });
-      s.unites_ouvert = 1;
-    }
-  } catch(e) {
-    // Le curseur a déjà bougé : on revient à ce que dit la base.
-    _echec('Niveau non enregistré', e);
-    await _stockLoad();
-    const vrai = _stockItems.find(i => i.produit_id === id);
-    if (vrai && vrai !== s) _stockRenderHeroStats((vrai.packs_pleins || 0) + (vrai.unites_ouvert || 0), vrai.pourcentage);
-    return;
-  }
-  const newQty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
-  _stockRenderHeroStats(newQty, val);
-  _stockRender();
-}
-
-function _stockRenderHeroStats(qty, pourcentage) {
   const bar = document.getElementById('stock-detailHeroStats');
-  const val = (pourcentage !== null && pourcentage !== undefined) ? pourcentage : 50;
-  const color = _pctLabelColor(val);
-  const label = _pctLabel(val);
   bar.style.display = 'flex';
   bar.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-      <button class="qty-btn" onclick="stockDetailChangeQty(-1)" style="width:32px;height:32px;font-size:18px">−</button>
-      <div style="text-align:center;min-width:44px">
-        <div class="qty-val" id="stock-detailQtyVal2">${qty}</div>
-        <div class="qty-unit" style="font-size:11px">unité${qty > 1 ? 's' : ''}</div>
+    <div class="fiche-qte">
+      <button class="qty-btn" onclick="stockDetailChangeQty(-1)" aria-label="Retirer une unité">${ico('minus','icon-sm')}</button>
+      <div class="fiche-qte-n">
+        <div class="qty-val">${qty}</div>
+        <div class="qty-unit">unité${qty > 1 ? 's' : ''}</div>
       </div>
-      <button class="qty-btn" onclick="stockDetailChangeQty(1)" style="width:32px;height:32px;font-size:18px">+</button>
+      <button class="qty-btn" onclick="stockDetailChangeQty(1)" aria-label="Ajouter une unité">${ico('plus','icon-sm')}</button>
     </div>
-    <div style="width:1px;background:var(--c-border);align-self:stretch;margin:0 4px"></div>
-    <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
-      <input type="range" id="stock-detailPctSlider" min="0" max="100" step="25" value="${val}"
-        style="flex:1;accent-color:var(--orange)"
-        oninput="_stockDetailPctInput(this.value)">
-      <span id="stock-detailPctLabel" style="font-size:13px;font-weight:800;color:${color};min-width:32px;text-align:right">${label}</span>
-    </div>`;
+    <div class="fiche-niveau">${_stockPctSlider(s)}</div>`;
+}
+// Le niveau a pu changer la quantite (ou l'inverse) : la fiche ouverte suit.
+function _stockDetailMaj(id) {
+  if (_stockDetailId !== id || !document.querySelector('#stock-detailPanel.open')) return;
+  const s = _stockItems.find(i => i.produit_id === id);
+  if (s) _stockRenderHeroStats(s);
 }
 
 async function stockDetailChangeQty(delta) {
@@ -5330,9 +5188,8 @@ async function stockDetailChangeQty(delta) {
       fetch(`/api/produits/${_stockDetailId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pourcentage: 100 }) });
     } else { if ((s.unites_ouvert || 0) > 0) s.unites_ouvert--; else if ((s.packs_pleins || 0) > 0) s.packs_pleins--; }
     const newQty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
-    const s2 = _stockItems.find(i => i.produit_id === _stockDetailId);
-    _stockRenderHeroStats(newQty, s2 ? s2.pourcentage : null);
-    _stockRender();
+    _stockRenderHeroStats(s);
+    _stockOrGpRender();
     if (delta < 0 && newQty === 0) showToast('Stock vide', 'warn');
   } catch(e) { _echec('Quantité non modifiée', e); }
 }
@@ -5342,13 +5199,63 @@ function stockOpenEditFromDetail() {
   setTimeout(() => _stockOpenEdit(_stockDetailId), 100);
 }
 
-async function stockDetailSaveDlc() {
-  const val = document.getElementById('stock-detailDlcInput').value || null;
-  try { await _ecrireApi(`/api/stocks/${_stockDetailId}/dlc`, 'PATCH', { dlc: val }); }
-  catch(e) { _echec('Date non enregistrée', e); return; }
-  await _stockLoad();
+// Nombre de jours entiers entre aujourd'hui et une date limite. Les deux dates
+// sont ramenees a minuit : une heure differente ajoutait un jour a la fiche.
+function _dlcJours(dlc) {
+  const auj = new Date(); auj.setHours(0,0,0,0);
+  const d = new Date(dlc); d.setHours(0,0,0,0);
+  return Math.round((d - auj) / 86400000);
+}
+
+function _stockDetailDlcRender(s) {
+  const el = document.getElementById('stock-detailDlc');
+  if (s.dlc) {
+    const diff = _dlcJours(s.dlc);
+    const label = new Date(s.dlc).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const note = diff < 0 ? ` : expiré depuis ${-diff} jour${-diff > 1 ? 's' : ''}` : diff === 0 ? ' : expire aujourd\'hui' : diff <= 7 ? ` : dans ${diff} jour${diff > 1 ? 's' : ''}` : '';
+    el.innerHTML = `<span${diff <= 7 ? ` style="color:var(${diff < 0 ? '--c-danger' : '--c-warning'})"` : ''}>${label}${note}</span>`;
+  } else {
+    el.innerHTML = '<span style="color:var(--c-text-3);font-size:var(--fs-sm)">Non définie</span>';
+  }
+  document.getElementById('stock-detailDlcInput').value = s.dlc || '';
+  // Raccourci si l'ingredient a une duree de conservation.
+  const quick = document.getElementById('stock-detailDlcQuick'), jours = s.ingredient_conservation_jours;
+  quick.style.display = jours ? 'flex' : 'none';
+  if (!jours) return;
+  const d2 = new Date(); d2.setDate(d2.getDate() + jours);
+  quick.innerHTML = `<button class="btn btn--secondary" onclick="stockDetailDlcChange('${_dateLocale(d2)}')">Dans ${jours} jour${jours > 1 ? 's' : ''}</button>`;
+}
+
+// La date s'enregistre des qu'elle est choisie. Au clavier, l'annee passe par
+// 0002, 0020, 0202 : ces valeurs ne sont pas des dates choisies, on les ignore.
+async function stockDetailDlcChange(val) {
   const s = _stockItems.find(i => i.produit_id === _stockDetailId);
-  if (s) _stockOpenDetail(s.produit_id);
+  if (!s || (val && val < '2000') || (val || null) === (s.dlc || null)) return;
+  try { await _ecrireApi(`/api/stocks/${s.produit_id}/dlc`, 'PATCH', { dlc: val || null }); }
+  catch(e) { _echec('Date non enregistrée', e); if (_stockDetailId === s.produit_id) _stockDetailDlcRender(s); return; }
+  s.dlc = val || null;
+  if (_stockDetailId === s.produit_id) _stockDetailDlcRender(s);
+  _stockOrGpRender();
+  showToast(val ? 'Date enregistrée' : 'Date retirée');
+}
+
+async function stockDetailCourses(btn) {
+  const s = _stockItems.find(i => i.produit_id === _stockDetailId);
+  if (s) _ficheVersCourses(btn, {
+    n: s.produit_nom || s.ingredient_nom || '?', icone: s.icone || null,
+    r: s.rayon_nom || s.ingredient_rayon_nom || 'Autre', origin: 'stock',
+    produitId: s.produit_id, ingredientId: s.ingredient_id || null,
+  });
+}
+
+// Panier des fiches produit et ingredient : un article chez le premier marchand.
+async function _ficheVersCourses(btn, article) {
+  btn.disabled = true;
+  try {
+    const { item, merged } = await clAddOrBump({ m: _clMarchands[0] ? String(_clMarchands[0].id) : '0', qty: 1, unit: '', done: false, ...article });
+    showToast(merged ? `${item.n} : ${_nbFr(item.qty)} dans les courses` : `${item.n} ajouté aux courses`);
+  } catch(e) { _echec('Non ajouté aux courses', e); }
+  btn.disabled = false;
 }
 
 function _stockOpenEdit(id) {
@@ -5443,44 +5350,48 @@ function stockEditPickZone(btn, zone) {
   btn.classList.add('active');
 }
 
-function _stockRenderRayonChips() {
-  const grid = document.getElementById('stock-editRayonGrid');
-  if (!grid) return;
-  const parents  = _RAYONS.filter(r => !r.parent_id);
-  const children = _RAYONS.filter(r =>  r.parent_id);
-  const selParent = children.find(c => c.id === _stockEditRayonId)?.parent_id ?? null;
-
-  const parentChips = parents.map(p => {
-    const kids = children.filter(c => c.parent_id === p.id);
-    const isOpen = p.id === selParent || kids.some(c => c.id === _stockEditRayonId);
-    const hasKids = kids.length > 0;
-    const kidsHtml = hasKids
-      ? `<div class="rayon-children-row" style="${isOpen?'':'display:none'}">` +
-        kids.map(c => `<div class="rayon-chip child${c.id===_stockEditRayonId?' active':''}" onclick="stockEditPickRayon(this,${c.id})">${_rayonIcon(c)} ${c.nom}</div>`).join('') +
-        `</div>`
-      : '';
-    return `<div class="rayon-chip${p.id===_stockEditRayonId?' active':''}${hasKids?' has-children':''}${isOpen?' open':''}"
-      onclick="stockToggleRayonParent(this,${p.id},${hasKids})">
-      ${_rayonIcon(p)} ${p.nom}${hasKids?' '+ico('chevron-down','icon-sm'):''}
-    </div>${kidsHtml}`;
-  }).join('');
-
-  grid.innerHTML = `<div class="rayon-chip${!_stockEditRayonId ? ' active' : ''}" onclick="stockEditPickRayon(this,null)">Aucun</div>` + parentChips;
+// ── Choix du rayon, commun aux fiches produit et ingredient ───────────────
+let _rayChoix = null;            // { rayons, actuel, aucun, fait }
+function _rayonChampMaj(id, rayons, actuel) {
+  const el = document.getElementById(id), r = rayons.find(x => x.id === actuel);
+  el.dataset.rayonId = r ? r.id : '';
+  el.innerHTML = `${r ? _rayonIcon(r) : ''}<span>${r ? _escTexte(r.nom) : 'Aucun rayon'}</span>${ico('chevron-right', 'icon-sm')}`;
+}
+// `aucun` : proposer de ne mettre aucun rayon. `fait(id)` recoit le choix.
+function rayonChoisir(rayons, actuel, aucun, fait) {
+  _rayChoix = { rayons, actuel, aucun, fait };
+  document.activeElement?.blur?.();
+  document.getElementById('ray-cherche').value = '';
+  _rayListe();
+  _navFenetreOuvrir('ray-modal');
+  document.getElementById('ray-liste').scrollTop = 0;
+  document.querySelector('#ray-liste .on')?.scrollIntoView({ block: 'center' });
+}
+function rayonChoixFermer() { _navFenetreFermer('ray-modal'); _rayChoix = null; }
+function rayonChoixPrendre(id) { const c = _rayChoix; rayonChoixFermer(); if (c) c.fait(id); }
+function _rayListe() {
+  if (!_rayChoix) return;
+  const { rayons, actuel, aucun } = _rayChoix, q = document.getElementById('ray-cherche').value;
+  const tri = (a, b) => (a.position ?? 9998) - (b.position ?? 9998) || a.nom.localeCompare(b.nom, 'fr');
+  const enfants = id => rayons.filter(r => r.parent_id === id).sort(tri);
+  // Tout ce qui est sous un rayon, meme a deux niveaux, se range sous lui.
+  const dessous = id => enfants(id).flatMap(r => [r, ...dessous(r.id)]);
+  const ligne = (r, sous) => `<button class="ray-ligne${sous ? ' sous' : ''}${r.id === actuel ? ' on' : ''}" onclick="rayonChoixPrendre(${r.id})">${_rayonIcon(r)}<span>${_escTexte(r.nom)}</span>${r.id === actuel ? ico('check') : ''}</button>`;
+  let h = aucun && !q.trim() ? `<button class="ray-ligne${actuel ? '' : ' on'}" onclick="rayonChoixPrendre(null)"><span>Aucun rayon</span>${actuel ? '' : ico('check')}</button>` : '';
+  rayons.filter(r => !r.parent_id).sort(tri).forEach(p => {
+    const kids = dessous(p.id), moi = normMatch(p.nom, q);
+    if (!kids.length) { if (moi) h += ligne(p); return; }
+    const vus = moi ? kids : kids.filter(k => normMatch(k.nom, q));
+    if (vus.length) h += `<div class="ray-groupe">${_rayonIcon(p)} ${_escTexte(p.nom)}</div>` + vus.map(k => ligne(k, true)).join('');
+  });
+  document.getElementById('ray-liste').innerHTML = h || '<div class="vide">Aucun rayon ne correspond</div>';
 }
 
-function stockToggleRayonParent(btn, id, hasKids) {
-  if (!hasKids) { stockEditPickRayon(btn, id); return; }
-  const grid = document.getElementById('stock-editRayonGrid');
-  const isOpen = btn.classList.contains('open');
-  grid.querySelectorAll('.rayon-children-row').forEach(r => r.style.display = 'none');
-  grid.querySelectorAll('.rayon-chip.has-children').forEach(b => b.classList.remove('open'));
-  if (!isOpen) { btn.classList.add('open'); btn.nextElementSibling.style.display = 'flex'; }
-}
-
-function stockEditPickRayon(btn, id) {
+function _stockRenderRayonChips() { _rayonChampMaj('stock-editRayonGrid', _RAYONS, _stockEditRayonId); }
+function stockRayonChoisir() { rayonChoisir(_RAYONS, _stockEditRayonId, true, stockEditPickRayon); }
+function stockEditPickRayon(id) {
   _stockEditRayonId = id || null;
-  document.querySelectorAll('#stock-editRayonGrid .rayon-chip').forEach(c => c.classList.remove('active'));
-  btn.classList.add('active');
+  _stockRenderRayonChips();
 }
 
 function _stockRebuildFilterPills() {
@@ -5568,6 +5479,8 @@ async function _stockPctSave(id, val, pctAvant = null) {
       await _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { unites: 1 });
       if (item) item.unites_ouvert = 1;
       _stockOrGpRender();
+    } else if (_stockDetailId === id && document.querySelector('#stock-detailPanel.open')) {
+      _stockOrGpRender();       // regle depuis la fiche : la liste derriere suit
     }
   } catch(e) {
     // Le curseur a déjà bougé : on revient à ce que dit la base.
@@ -5576,6 +5489,7 @@ async function _stockPctSave(id, val, pctAvant = null) {
     if (item && pctAvant !== null && !Number.isNaN(pctAvant)) item.pourcentage = pctAvant;
     await _stockLoad();
   }
+  _stockDetailMaj(id);
 }
 
 async function stockSearchIng(q) {
@@ -5725,6 +5639,7 @@ window.stockDeleteFromEdit   = stockDeleteFromEdit;
 // ════════════════════════════════════════════════════════════════════════════
 // ── Gestion des produits ─────────────────────────────────────────────────────
 async function _gpLoad() {
+  _attente('stock', _gpRender);
   await _stockFetchData();
   _gpRender();
 }
@@ -5748,7 +5663,7 @@ function _gpRender() {
     const imgHtml = s.icone && (s.icone.startsWith('http') || s.icone.startsWith('/'))
       ? `<img loading="lazy" decoding="async" src="${s.icone}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`
       : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:800;color:var(--c-text-3)">${initiales}</div>`;
-    return `<div onclick="_stockOpenDetail(${s.produit_id})" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--grey-l);cursor:pointer">
+    return `<div onclick="_stockOpenDetail(${s.produit_id})" class="gp-ligne">
       <div class="gp-thumb" style="width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--grey-l);flex-shrink:0">${imgHtml}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.produit_nom || s.ingredient_nom || '—'}</div>
@@ -5767,6 +5682,7 @@ function zsOpen() {
 }
 
 async function _zsLoad() {
+  _attente('zones', _zsRender);
   try {
     _zsZones = await _lireApi('/api/zones-stock'); _panneOff('zones');
   } catch(e) { _panneOn('zones'); }
@@ -5798,9 +5714,9 @@ function _zsRender() {
   html += `<div style="margin-top:18px">
     <div style="font-size:.8rem;color:var(--grey-d);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Nouvelle zone</div>
     <div style="display:flex;gap:8px;align-items:center">
-      <input id="zs-new-emoji" value="📦" style="width:48px;text-align:center;border:1.5px solid var(--grey-l);border-radius:10px;padding:10px 4px;font-size:1.2rem;background:white">
-      <input id="zs-new-nom" placeholder="Nom de la zone…" style="flex:1;border:1.5px solid var(--grey-l);border-radius:10px;padding:10px 12px;font-size:.95rem;background:white" onkeydown="if(event.key==='Enter')zsAdd()">
-      <button onclick="zsAdd()" style="border:none;background:var(--orange);color:white;border-radius:10px;padding:10px 16px;font-size:.9rem;font-weight:800;cursor:pointer">+</button>
+      <input class="ing-panel-input" id="zs-new-emoji" value="📦" aria-label="Emoji de la zone" style="width:56px;flex-shrink:0;text-align:center">
+      <input class="ing-panel-input" id="zs-new-nom" placeholder="Nom de la zone…" onkeydown="if(event.key==='Enter')zsAdd()">
+      <button class="btn btn--primary" onclick="zsAdd()" aria-label="Créer la zone">+</button>
     </div>
   </div>`;
   el.innerHTML = html;
@@ -5828,7 +5744,7 @@ function _zsSaveAndRender() {
 async function zsAdd() {
   const nom = document.getElementById('zs-new-nom')?.value?.trim();
   const emoji = document.getElementById('zs-new-emoji')?.value?.trim() || '📦';
-  if (!nom) { showToast('Entrez un nom de zone', 'warn'); return; }
+  if (!nom) { showToast('Entre un nom de zone', 'warn'); return; }
   try {
     const r = await fetch('/api/zones-stock', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nom, emoji }) });
     const data = await r.json();
@@ -5900,12 +5816,12 @@ async function _zsRestaurer(z) {
 
 let _tagAll         = [];   // [{id, nom, count}]
 let _tagSelectedIds = new Set();
-let _tagSelectMode  = false;
 let _tagMergeTarget = null; // id du tag cible dans le sheet fusion
 let _tagRenaming    = null; // id du tag en cours de renommage inline
 let _tagCreation    = false; // ligne de saisie d'un nouveau tag ouverte (BL-333)
 
 async function _tagLoad() {
+  _attente('tags', _tagRender);
   try {
     _tagAll = await _lireApi('/api/tags'); _panneOff('tags');
   } catch(e) { _panneOn('tags'); }
@@ -5931,7 +5847,7 @@ function _tagRender() {
     const sel = _tagSelectedIds.has(t.id);
     const renaming = _tagRenaming === t.id;
     return `<div class="tag-card${sel ? ' selected' : ''}" data-tag-id="${t.id}" onclick="tagOnCardClick(${t.id}, event)">
-      ${_tagSelectMode ? `<div class="tag-checkbox">${sel ? ico('check','icon-sm') : ''}</div>` : ''}
+      <div class="tag-checkbox" role="checkbox" aria-checked="${sel}" aria-label="Sélectionner ce tag" onclick="event.stopPropagation();tagCocher(${t.id})">${sel ? ico('check','icon-sm') : ''}</div>
       <div class="tag-name">
         ${renaming
           ? `<input id="tag-rename-input-${t.id}" value="${t.nom.replace(/"/g,'&quot;')}" onclick="event.stopPropagation()"
@@ -5943,10 +5859,12 @@ function _tagRender() {
     </div>`;
   }).join('');
   // Focus l'input si renommage
-  if (_tagRenaming !== null) {
+  // Apres la conversion du champ (BL-224) : retirer un champ deja actif
+  // declenche son `onblur`, qui refermait le renommage aussitot.
+  if (_tagRenaming !== null) setTimeout(() => {
     const inp = document.getElementById(`tag-rename-input-${_tagRenaming}`);
     if (inp) { inp.focus(); inp.select(); }
-  }
+  }, 50);
 }
 
 function tagCreerOuvrir() {
@@ -5972,18 +5890,16 @@ async function tagCreer() {
   await _tagLoad();
 }
 
-function tagOnCardClick(id, e) {
-  if (_tagSelectMode) {
-    if (_tagSelectedIds.has(id)) _tagSelectedIds.delete(id);
-    else _tagSelectedIds.add(id);
-    _tagUpdateSelectUI();
-    _tagRender();
-  } else {
-    // Démarrer renommage inline
-    if (_tagRenaming === id) return;
-    _tagRenaming = id;
-    _tagRender();
-  }
+// La coche selectionne, le reste de la ligne renomme (comme Stock et Ingredients).
+function tagCocher(id) {
+  _tagSelectedIds.has(id) ? _tagSelectedIds.delete(id) : _tagSelectedIds.add(id);
+  _tagUpdateSelectUI();
+  _tagRender();
+}
+function tagOnCardClick(id) {
+  if (_tagRenaming === id) return;
+  _tagRenaming = id;
+  _tagRender();
 }
 
 async function tagCommitRename(id) {
@@ -6010,19 +5926,7 @@ function tagCancelRename() {
   _tagRender();
 }
 
-function _tagToggleSelectMode() {
-  _tagSelectMode = !_tagSelectMode;
-  _tagCreation = false;
-  if (!_tagSelectMode) {
-    _tagSelectedIds.clear();
-    _tagRenaming = null;
-  }
-  _tagUpdateSelectUI();
-  _tagRender();
-}
-
 function _tagExitSelectMode() {
-  _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagRenaming = null;
   _tagCreation = false;
@@ -6031,16 +5935,7 @@ function _tagExitSelectMode() {
 }
 
 function _tagUpdateSelectUI() {
-  const btn = document.getElementById('tag-selectBtn');
   const n = _tagSelectedIds.size;
-  if (btn) {
-    if (_tagSelectMode) {
-      btn.innerHTML = ico('close', 'icon-sm') + (n > 0 ? ` Annuler (${n})` : ' Annuler');
-    } else {
-      btn.textContent = 'Sélectionner';
-    }
-    btn.classList.toggle('actif', _tagSelectMode);
-  }
   const lbl = document.getElementById('tag-hd-sel-label');
   if (lbl) lbl.textContent = `${n} sélectionné(s)`;
   const mergeBtn = document.getElementById('tag-hd-merge');
@@ -6066,7 +5961,6 @@ async function tagDeleteSelected() {
   const lot = await _ecrireLot(ids, id => _ecrireApi(`/api/tags/${id}`, 'DELETE'));
   _toastLot(lot, n => `${n} tag(s) supprimé(s)`);
   if (!lot.ok.length) return;
-  _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagUpdateSelectUI();
   await _tagLoad();
@@ -6075,7 +5969,6 @@ async function tagDeleteSelected() {
 async function tagRenameSelected() {
   const ids = [..._tagSelectedIds];
   if (ids.length !== 1) return;
-  _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagUpdateSelectUI();
   _tagRenaming = ids[0];
@@ -6133,14 +6026,12 @@ async function tagConfirmMerge() {
     showToast(`${data.merged} tag(s) fusionné(s) → "${target?.nom}"`);
   } catch(e) { showToast('Erreur réseau', 'error'); return; }
   tagCloseMergeSheet();
-  _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagMergeTarget = null;
   _tagUpdateSelectUI();
   await _tagLoad();
 }
 
-window.tagToggleSelectMode = _tagToggleSelectMode;
 window.tagOnCardClick      = tagOnCardClick;
 window.tagCommitRename     = tagCommitRename;
 window.tagCancelRename     = tagCancelRename;
@@ -6173,6 +6064,7 @@ function stockSfOpen() {
       `<div class="stock-sf-opt${_stockFRayons.has(n) ? ' active' : ''}" onclick="stockSfToggleFrayon(this,'${n.replace(/'/g,"\\'")}')">${e} ${n}</div>`
     ).join('') || '<div style="color:var(--c-text-3);font-size:.82rem">Aucun rayon dans le stock</div>';
   }
+  document.getElementById('stock-sf-pli-rayons').open = _stockFRayons.size > 0;
   // Remettre les sélections tri en état
   document.querySelectorAll('#stock-sf-sort-opts .stock-sf-opt').forEach(o => o.classList.toggle('active', o.dataset.sort === _stockSort));
   document.querySelectorAll('#stock-sf-order-opts .stock-sf-opt').forEach(o => o.classList.toggle('active', o.dataset.order === _stockOrder));
@@ -6205,6 +6097,8 @@ function stockSfPickSort(el, val) {
   document.querySelectorAll('#stock-sf-sort-opts .stock-sf-opt').forEach(o => o.classList.remove('active'));
   el.classList.add('active');
   _stockSort = val;
+  _stockOrder = val === 'date_ajout' ? 'desc' : 'asc';
+  document.querySelectorAll('#stock-sf-order-opts .stock-sf-opt').forEach(o => o.classList.toggle('active', o.dataset.order === _stockOrder));
   // zone/rayon → groupement ; tout autre tri → liste plate
   _stockGroupBy = (val === 'zone') ? 'zone' : (val === 'rayon') ? 'rayon' : 'flat';
   // masquer l'ordre pour zone/rayon (le groupement définit déjà l'ordre visuel)
@@ -6378,9 +6272,12 @@ function _panneOn(src) {
 }
 function _panneOff(src) { _panne.delete(src); _panneDejaLu.add(src); _panneToastVu = false; }
 
-// Dessine l'ecran de panne dans `el` et rend true si `src` n'a rien a montrer.
+// Dessine « Chargement… » ou l'ecran de panne dans `el`, et rend true, tant que
+// `src` n'a jamais ete lu.
 function _panneDans(src, el) {
-  if (!el || !_panne.has(src) || _panneDejaLu.has(src)) return false;
+  if (!el || _panneDejaLu.has(src)) return false;
+  // Pas encore de reponse : ni « vide », ni « rien de prevu ».
+  if (!_panne.has(src)) { el.innerHTML = '<div class="vide">Chargement…</div>'; return true; }
   el.innerHTML = `<div class="panne" role="alert">${ico('alert', 'icon-lg')}
     <div class="panne-titre">Connexion impossible</div>
     <div class="panne-txt">Le serveur ne répond pas. Rien n'est perdu.</div>
@@ -6409,6 +6306,8 @@ const PANNE_CHARGEURS = {
   suggestions: () => _sgcLoad(),
   semaines:    () => _smtLoad(),
 };
+// Premiere lecture : la page dit « Chargement… » au lieu de rester blanche.
+function _attente(src, dessiner) { if (!_panneDejaLu.has(src) && !_panne.has(src)) dessiner(); }
 async function _panneReessayer(src, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
   try { await PANNE_CHARGEURS[src](); } catch (e) { console.warn('[reessayer]', e.message); }
@@ -6481,15 +6380,15 @@ const PAGE_CONFIG = {
   menu:     { title: 'Menu',          fab: false, search: false, fabIcon: '+', dark: false },
   profil:   { title: 'Profil',        fab: false, search: false, fabIcon: '+', dark: false },
   ingredients: { title: 'Ingrédients', fab: true,  search: false, fabIcon: '+', dark: false },
-  rayons:               { title: 'Rayons', ico: 'rayon',               fab: true,  search: false, fabIcon: '+', dark: false },
-  marchands:            { title: 'Marchands', ico: 'shop',           fab: true,  search: false, fabIcon: '+', dark: false },
-  'suggestion-config':  { title: 'Suggestions aléatoires', ico: 'random', fab: true, search: false, fabIcon: '+', dark: false },
-  'semaines-types':     { title: 'Semaines types', ico: 'calendar', fab: true, search: false, fabIcon: '+', dark: false },
-  'zones-stock':        { title: 'Zones de stock', ico: 'zones',          fab: false, search: false, fabIcon: '', dark: false },
-  'tags':               { title: 'Tags recettes', ico: 'tags', fab: true, search: false, fabIcon: '+', dark: false },
-  'produits':           { title: 'Gestion des produits', ico: 'package',    fab: false, search: false, fabIcon: '', dark: false },
-  'backup':             { title: 'Sauvegarde', ico: 'save',              fab: false, search: false, fabIcon: '', dark: false },
-  'personnalisation':   { title: 'Personnalisation', ico: 'settings',         fab: false, search: false, fabIcon: '', dark: false },
+  rayons:               { title: 'Rayons', fab: true,  search: false, fabIcon: '+', dark: false },
+  marchands:            { title: 'Marchands', fab: true,  search: false, fabIcon: '+', dark: false },
+  'suggestion-config':  { title: 'Suggestions aléatoires', fab: true, search: false, fabIcon: '+', dark: false },
+  'semaines-types':     { title: 'Semaines types', fab: true, search: false, fabIcon: '+', dark: false },
+  'zones-stock':        { title: 'Zones de stock', fab: false, search: false, fabIcon: '', dark: false },
+  'tags':               { title: 'Tags recettes', fab: true, search: false, fabIcon: '+', dark: false },
+  'produits':           { title: 'Gestion des produits', fab: false, search: false, fabIcon: '', dark: false },
+  'backup':             { title: 'Sauvegarde', fab: false, search: false, fabIcon: '', dark: false },
+  'personnalisation':   { title: 'Personnalisation', fab: false, search: false, fabIcon: '', dark: false },
 };
 
 // ── Personnalisation : page d'accueil ────────────────────────────────────────
@@ -6549,7 +6448,7 @@ const PAGE_ENTREE = {
   produits:             () => _gpLoad(),
   rayons:               () => _ryLoad(),
   marchands:            () => _mchLoad(),
-  'suggestion-config':  () => { _sgcBarre(true); _sgcLoad(); },
+  'suggestion-config':  () => _sgcLoad(),
   'semaines-types':     () => _smtLoad(),
   'zones-stock':        () => _zsLoad(),
   tags:                 () => _tagLoad(),
@@ -6811,11 +6710,7 @@ function switchPage(tab, page, title) {
   if (tab) tab.classList.add('active');
 
   const cfg = PAGE_CONFIG[page] || { title: title, fab: true, search: false, dark: false };
-  // Le titre peut etre accompagne d'une icone (BL-198). Le texte est pose par
-  // un noeud texte et non par innerHTML : rien n'y est interprete.
-  const hTitre = document.getElementById('header-title');
-  hTitre.innerHTML = cfg.ico ? ico(cfg.ico, 'icon-sm') + ' ' : '';
-  hTitre.append(cfg.title || title);
+  document.getElementById('header-title').textContent = cfg.title || title;
   document.getElementById('content').scrollTo({ top: 0, behavior: 'instant' });
 
   // Header couleur
@@ -6882,10 +6777,6 @@ function switchPage(tab, page, title) {
   // Visibilité fab-search / merge-bar de la page Ingrédients : dépend de TOUTE
   // page affichée, donc hors des tables d'effets.
   if (typeof window.__ingApplyPageVisibility === 'function') window.__ingApplyPageVisibility(page);
-  // Header de la page Tags
-  const tagHA = document.getElementById('tag-headerActions');
-  if (tagHA) tagHA.classList.toggle('visible', page === 'tags');
-
   // Effets de page : on range d'abord ce que les autres pages ont laissé
   // ouvert, puis on charge celle où l'on arrive.
   for (const p in PAGE_RANGEMENT) { if (p !== page) _effetPage(PAGE_RANGEMENT[p]); }
@@ -7028,9 +6919,9 @@ function toggleScannerMode() {
 // caméra : la demande d'autorisation peut rester à l'écran, et un code tapé
 // pendant ce temps partait au stock au lieu des Courses (BL-328).
 const _SCAN_MODES = {
-  stock:     { titre: 'Scanner un produit',       aide: 'Placez le code-barres dans le cadre', zone: true,  liste: true },
-  courses:   { titre: 'Ajouter aux courses',      aide: 'Placez le code-barres dans le cadre', zone: false, liste: true },
-  recherche: { titre: 'Rechercher dans le stock', aide: 'Scannez un produit pour le trouver dans votre stock', zone: false, liste: false },
+  stock:     { titre: 'Scanner un produit',       aide: 'Place le code-barres dans le cadre', zone: true,  liste: true },
+  courses:   { titre: 'Ajouter aux courses',      aide: 'Place le code-barres dans le cadre', zone: false, liste: true },
+  recherche: { titre: 'Rechercher dans le stock', aide: 'Scanne un produit pour le trouver dans ton stock', zone: false, liste: false },
 };
 const _SCAN_SAISIE = 'Saisir manuellement…';
 let _scanMode = 'stock';
@@ -7231,7 +7122,7 @@ async function _startScanner() {
         if (!_nativeDetector) return;
         if (!_scanDone && video.readyState >= 2) {
           if (_calcSharpness(video) < _SHARP_THRESHOLD) {
-            _setHint('Stabilisez — image floue');
+            _setHint('Image floue, ne bouge plus');
             _lastCode = null; _confirmCount = 0;
             _rafId = requestAnimationFrame(loop);
             return;
@@ -7319,7 +7210,7 @@ async function _startScanner() {
     if (_scanDone || !_zxing) return;
     if (video.readyState >= 2 && video.videoWidth > 0) {
       if (_calcSharpness(video) < _SHARP_THRESHOLD) {
-        _setHint('Stabilisez — image floue');
+        _setHint('Image floue, ne bouge plus');
         _lastCode = null; _confirmCount = 0;
         _rafId = requestAnimationFrame(_zxingLoop);
         return;
@@ -7529,10 +7420,10 @@ async function _scanReessayer() {
 async function _scanToutVerifie() {
   if (!_scanList.some(i => i.status === 'erreur')) return true;
   const restants = await _scanReessayer();
-  if (restants) { showToast('Serveur injoignable : vérifiez le Wi-Fi puis réessayez', 'warn'); return false; }
+  if (restants) { showToast('Serveur injoignable : vérifie le Wi-Fi puis réessaie', 'warn'); return false; }
   // Tout est vérifié maintenant, mais l'écran vient de changer : on laisse
   // voir le résultat avant de valider.
-  showToast('Produits vérifiés, vous pouvez valider', 'ok');
+  showToast('Produits vérifiés, tu peux valider', 'ok');
   return false;
 }
 
@@ -7646,7 +7537,7 @@ function _scanSousTitre(item) {
   if (item.status === 'erreur')  return etat('danger', 'alert', 'Vérification impossible');
   if (item.echec)                return etat('danger', 'alert', _escTexte(item.echec));
   if (item.status !== 'known')   return item.nom === item.code
-    ? etat('danger', 'unknown', 'Inconnu : donnez-lui un nom')
+    ? etat('danger', 'unknown', 'Inconnu : donne-lui un nom')
     : etat('warning', 'new', courses ? 'Nouveau produit' : 'Nouveau — sera créé');
   // Vers les courses on range par rayon, pas par zone
   const detail = (courses ? item.rayon : item.zone) || '';
@@ -7735,7 +7626,7 @@ const _SCAN_ENVOI_MS = 15000;
 function _scanAttendre(promesse) {
   let minuteur;
   const limite = new Promise((_, non) => {
-    minuteur = setTimeout(() => non(Object.assign(new Error('Sans réponse : vérifiez avant de réessayer'), { coupure: true })), _SCAN_ENVOI_MS);
+    minuteur = setTimeout(() => non(Object.assign(new Error('Sans réponse : vérifie avant de réessayer'), { coupure: true })), _SCAN_ENVOI_MS);
   });
   return Promise.race([promesse, limite]).finally(() => clearTimeout(minuteur));
 }
@@ -7786,7 +7677,7 @@ async function validateScanList(idx) {
   const items = uneSeule ? [_scanList[idx]].filter(Boolean) : _scanList.slice();
   if (!items.length) { showToast('Liste vide', 'warn'); return; }
   if (items.some(i => i.nom === i.code)) {
-    showToast('Nommez les produits inconnus avant de valider', 'warn');
+    showToast('Nomme les produits inconnus avant de valider', 'warn');
     [...document.querySelectorAll('.scan-item-rename')].find(c => !c.value.trim())?.focus();
     return;
   }
@@ -7998,8 +7889,8 @@ async function openNewProduit(code, nom) {
   const badge = document.getElementById('pnp-off-badge');
   badge.style.display = 'none';
   // Reset zone → première zone disponible (défaut: À définir)
-  _pnpZone = STOCK_ZONES.length > 0 ? STOCK_ZONES[0].key : 'À définir';
-  document.querySelectorAll('.pnp-zone-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  _pnpZonesRender();
+  document.getElementById('pnp-code-section').style.display = code ? '' : 'none';
   document.getElementById('pnp-ing-id').dataset.auto = '';
   _navPanneauOuvert();
   document.getElementById('panel-new-produit').classList.add('open');
@@ -8043,10 +7934,16 @@ function closeNewProduit() {
   _navFenetreFermer('panel-new-produit');
 }
 
-function pnpZone(btn, zone) {
-  _pnpZone = zone;
-  document.querySelectorAll('.pnp-zone-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+// Memes pastilles que « Modifier un produit », la premiere choisie d'office.
+function _pnpZonesRender() {
+  const zones = STOCK_ZONES.filter(z => z.key !== 'À définir');
+  _pnpZone = zones.length ? zones[0].key : 'À définir';
+  document.getElementById('pnp-zone-row').innerHTML = zones.map((z, i) =>
+    `<div class="rayon-chip${i ? '' : ' active'}" data-zone="${_escTexte(z.key).replace(/"/g, '&quot;')}" onclick="pnpZone(this)">${_zoneIco(z)} ${_escTexte(z.key)}</div>`).join('');
+}
+function pnpZone(btn) {
+  _pnpZone = btn.dataset.zone;
+  document.querySelectorAll('#pnp-zone-row .rayon-chip').forEach(b => b.classList.toggle('active', b === btn));
 }
 
 async function pnpSearchIng(q) {
@@ -8237,6 +8134,7 @@ let _clRecipes = [];
 let _clMarchands = [];
 
 async function _clLoad(){
+  _attente('courses', clRender);
   try {
     // Les articles sont ranges PAR marchand : sans les marchands, une liste
     // pleine paraitrait vide. Il faut donc les deux reponses (BL-314).
@@ -8346,7 +8244,7 @@ function clItemHTML(item) {
   const qty    = item.qty || 1;
   const unit   = abbrevUnit(item.unit || '');
   const isDel  = qty <= 1;
-  const qLabel = qty + (unit ? ' '+unit : '');
+  const qLabel = _nbFr(qty) + (unit ? ' '+unit : '');
   const recipe = item.recipeId ? _clRecipes.find(r=>String(r.id)===String(item.recipeId)) : null;
   const recIni = recipe ? (recipe.nom||'?').trim().slice(0,2).toUpperCase() : '';
   const recPhoto = recipe && recipe.photo && (recipe.photo.startsWith('http') || recipe.photo.startsWith('/') || recipe.photo.startsWith('data:'));
@@ -9185,7 +9083,7 @@ document.addEventListener('input', e => {
 // Les champs d'UNE ligne de la v0.10.321 (`data-kc-champ`, donc
 // `white-space: nowrap`) ne sont pas concernes, ni la zone de collage JSON,
 // qui doit garder son propre defilement.
-const _KC_GROW_SEL = '.ev3-step-text-inp, .ev3-desc-input';
+const _KC_GROW_SEL = '.ev3-step-text-inp, .ev3-desc-input, textarea.ev3-ingr-name';
 // Quand le navigateur sait faire, il n'y a rien a ecrire : le CSS suffit.
 // `let` et non `const` : c'est le seul moyen de forcer le repli pour
 // l'eprouver dans un navigateur qui, lui, connait `field-sizing`.
@@ -9287,7 +9185,7 @@ let _phInv = null;
 function _phKo(o) { return (o / 1024).toFixed(0) + ' Ko'; }
 
 // ── Maintenance : un outil deja passe affiche « Fait » et perd son bouton ──
-const _LECTURE_KO = 'Lecture impossible : le serveur ne répond pas. Réessayez dans un instant.';
+const _LECTURE_KO = 'Lecture impossible : le serveur ne répond pas. Réessaie dans un instant.';
 function _bkFait(p, texte) {
   const fait = document.getElementById(p + '-fait');
   fait.innerHTML = texte ? ico('check', 'icon-sm') + ' <span></span>' : '';
@@ -9472,7 +9370,7 @@ async function unVoir() {
   div.textContent = 'Lecture…';
   try {
     const l = await _lireApi('/api/unites/inventaire');
-    if (!l.length) { div.textContent = 'Aucune unité utilisée dans vos recettes.'; btn.style.display = 'none'; return; }
+    if (!l.length) { div.textContent = 'Aucune unité utilisée dans tes recettes.'; btn.style.display = 'none'; return; }
     const aChanger = l.filter(x => x.change);
     const inconnues = l.filter(x => !x.connue);
     let html = '<div style="font-weight:800;margin-bottom:6px">' + l.length + ' écriture(s) trouvée(s)</div>';
@@ -9705,9 +9603,6 @@ function clOpenCtx(e, id) {
   if(spaceBelow<180){ menu.style.bottom=(appRect.bottom-bRect.top+4)+'px'; menu.style.top='auto'; }
   else { menu.style.top=(bRect.bottom-appRect.top+4)+'px'; menu.style.bottom='auto'; }
   const item = _cl.find(i => i.id === id);
-  const isNote = item && item.origin === 'manuel' && !item.ingredientId;
-  const lbl = document.getElementById('cl-ctx-edit-lbl');
-  if (lbl) lbl.textContent = isNote ? 'Modifier le nom / qté' : 'Modifier qté / unité';
   // Sans ingredient_id on ne sait pas quelle fiche ouvrir : on masque l'entree.
   // « Créer comme ingrédient » reste là pour créer le lien qui la fera apparaître.
   const fiche = document.getElementById('cl-ctx-fiche');
@@ -9878,7 +9773,7 @@ async function clConfirmEdit() {
   Object.assign(item, payload);
   clRender();
   clCloseEditModal();
-  const label = item.qty + (item.unit ? ' ' + item.unit : '');
+  const label = _nbFr(item.qty) + (item.unit ? ' ' + item.unit : '');
   showToast(`${item.n} : ${label}`, 'ok');
 }
 
@@ -9926,12 +9821,23 @@ function clUpdateSelBar() {
   const cnt = document.getElementById('cl-sel-count');
   if (!bar) return;
   const n = _clSelected.size;
-  if (cnt) cnt.textContent = n + ' sélectionné' + (n > 1 ? 's' : '');
+  if (cnt) { cnt.textContent = n; cnt.setAttribute('aria-label', n + ' sélectionné' + (n > 1 ? 's' : '')); }
   bar.classList.toggle('on', _clSelMode);
 }
 function clSelChangeMarchand() {
-  if (!_clSelected.size) { showToast('Sélectionnez au moins un article','warn'); return; }
+  if (!_clSelected.size) { showToast('Sélectionne au moins un article','warn'); return; }
   clOpenMmodalBulk();
+}
+function clSelSupprimer() {
+  const ids = [..._clSelected], s = ids.length > 1 ? 's' : '';
+  if (!ids.length) { showToast('Sélectionne au moins un article','warn'); return; }
+  _mchOpenConfirm(`Supprimer ${ids.length} article${s} ?`, `Le${s} article${s} coché${s} quitte${s ? 'nt' : ''} ta liste de courses.`, async () => {
+    const lot = await _ecrireLot(ids, id => _ecrireApi('/api/courses/items/' + id, 'DELETE'));
+    _cl = _cl.filter(i => !lot.ok.includes(i.id));
+    lot.ok.forEach(id => _clSelected.delete(id));
+    _toastLot(lot, n => `${n} article${n > 1 ? 's' : ''} supprimé${n > 1 ? 's' : ''}`);
+    if (!_clSelected.size) clExitSelMode(); else { clRender(); clUpdateSelBar(); }
+  });
 }
 function clOpenMmodalBulk() {
   document.getElementById('cl-msheet-sub').textContent = _clSelected.size + ' article' + (_clSelected.size>1?'s':'') + ' sélectionné' + (_clSelected.size>1?'s':'');
@@ -10126,6 +10032,7 @@ async function _rvEnsureLoaded() {
   await _rvLoading;
 }
 async function loadRecettes() {
+  _attente('recettes', renderList);
   try {
     const data = await _lireApi('/api/recettes');
     _rv = data.map(r => ({ ...r, desc: r.description || '' }));
@@ -10693,7 +10600,7 @@ async function addToMenu(id) {
   if (typeof _rvEnsureLoaded === 'function') { try { await _rvEnsureLoaded(); } catch (_) {} }
   const liste = (typeof _rv !== 'undefined') ? _rv : [];
   const r = liste.find(x => String(x.id) === String(id));
-  if (!r) { showToast('Recette introuvable \u2014 r\u00e9essayez dans un instant', 'error'); return; }
+  if (!r) { showToast('Recette introuvable, réessaie dans un instant', 'error'); return; }
   // Une SEULE fenetre : date, repas et portions s'y choisissent (BL-227).
   // La feuille de choix du jour qui s'ouvrait avant a disparu.
   const cle = mdk(new Date());
@@ -10718,6 +10625,8 @@ const _UNIT_ABBR = {
   'morceau':'x','morceaux':'x','piece':'x','pieces':'x',
   'whole':'','entier':'','entière':'',
 };
+// Nombre affiche a la francaise : 0.23 -> « 0,23 ». Affichage seulement.
+function _nbFr(v) { return String(v ?? '').replace('.', ','); }
 function abbrevUnit(u) {
   if (!u) return '';
   const k = u.trim().toLowerCase();
@@ -10738,7 +10647,7 @@ function fmtGrammesApprox(n) {
 // Quantite lisible d'une ligne d'ingredient, et son poids estime.
 function _rvQuantite(i) {
   const qtyNum = parseFloat(i.qty);
-  const nb = (!isNaN(qtyNum) && qtyNum !== 0) ? String(i.qty) : '';
+  const nb = (!isNaN(qtyNum) && qtyNum !== 0) ? _nbFr(i.qty) : '';
   return {
     qtyNum,
     qtyTxt: [nb, abbrevUnit(i.unite)].filter(Boolean).join(' '),
@@ -11256,7 +11165,7 @@ function ev3TagListe() {
   document.getElementById('ev3-tag-list').innerHTML =
     libres.map(t => `<button class="ev3-tag off" data-tag="${ev3Esc(t.nom)}" onclick="ev3ToggleTag(this.dataset.tag)">${ev3Esc(t.nom)}</button>`).join('') +
     (q && !connu ? `<button class="ev3-tag off" onclick="ev3CreateTag()">${ico('plus','icon-sm')} Créer « ${ev3Esc(q.toLowerCase())} »</button>` : '') ||
-    `<span class="ev3-info-lbl">${q ? 'Ce tag est déjà choisi' : 'Tapez un nom pour créer un tag'}</span>`;
+    `<span class="ev3-info-lbl">${q ? 'Ce tag est déjà choisi' : 'Tape un nom pour créer un tag'}</span>`;
 }
 function ev3ToggleTag(t) {
   _eSelTags = _eSelTags.includes(t) ? _eSelTags.filter(x=>x!==t) : [..._eSelTags, t];
@@ -11375,7 +11284,7 @@ function renderIngrs() {
       const subIni = (i.nom||'?').slice(0,2).toUpperCase();
       const subThumb = subPhoto
         ? `<img loading="lazy" decoding="async" src="${subPhoto}" class="ev3-sub-thumb" onerror="this.style.display='none'">`
-        : `<div style="width:28px;height:28px;border-radius:6px;background:var(--c-info-soft);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:var(--c-info)">${subIni}</div>`;
+        : `<div style="width:28px;height:28px;border-radius:6px;background:var(--c-bg);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:var(--c-text-2)">${subIni}</div>`;
       // Miniature ingrédient normal (image catalogue / initiales / « + » si inconnu)
       const ingThumb = _ev3IngThumbHtml(x);
       return `<div class="ev3-ingr-row" data-idx="${x}">
@@ -11396,11 +11305,13 @@ function renderIngrs() {
                <input class="ev3-note-input" placeholder="Note ou équivalent…" value="${ev3Esc(i.note||'')}" oninput="_eIngr[${x}].note=this.value">
              </div>`
         }
-        <button class="ev3-row-del btn-del" onclick="delIngr(${x})" aria-label="Retirer cet ingrédient">${ico('delete','icon-sm')}</button>
+        <button class="btn-icon--round btn-del ev3-row-del" onclick="delIngr(${x})" aria-label="Retirer cet ingrédient">${ico('delete','icon-sm')}</button>
       </div>`;
     }).join('') +
     '';   // plus de <datalist> : liste maison, filtree sans accents (BL-230)
   ev3BindDrag('e-ingrs', _eIngr, renderIngrs, '.ev3-drag-handle');
+  // Apres la conversion des champs (BL-224), qui remplace les elements.
+  setTimeout(() => _kcGrowTous(document.getElementById('e-ingrs')), 0);
 }
 function addIngr()  { _eIngr.push({nom:'',qty:'',unite:'',note:'',type:'ingredient'}); renderIngrs(); }
 function delIngr(x) { _eIngr.splice(x,1); renderIngrs(); }
@@ -11427,7 +11338,7 @@ function renderSteps() {
           <span>min</span>
         </div>
       </div>
-      <button class="ev3-row-del btn-del" onclick="delStep(${x})" aria-label="Retirer cette étape">${ico('delete','icon-sm')}</button>
+      <button class="btn-icon--round btn-del ev3-row-del" onclick="delStep(${x})" aria-label="Retirer cette étape">${ico('delete','icon-sm')}</button>
     </div>
   `).join('');
   ev3BindDrag('e-steps', _eSteps, renderSteps, '.ev3-step-drag');
@@ -11968,6 +11879,7 @@ async function _mLoad(){
   // page masquee, donc jamais positionnee, et switchPage() vient de remonter
   // #content en haut. Sans ca, la date d'il y a 30 jours restait affichee le temps
   // des chargements ci-dessous (BL-141).
+  _attente('menu', mBuild);
   _mScrollToday();
   // Les cards du menu resolvent leur recette dans _rv (vignette + ouverture du
   // detail) : sans ce chargement, ouvrir la page Menu en premier laissait _rv vide.
@@ -12074,7 +11986,7 @@ function mBuild(scrollY){
       <div class="m-zone" id="mz-${k}"
         ondragover="mZO(event,'${k}')" ondragleave="mZL(event)" ondrop="mZD(event,'${k}')">
         ${rp.length===0?'':MCOLS.map(t=>`<div class="m-colhd" data-t="${t}">${MC[t].l}</div>`).join('')}
-        ${rp.length===0?'<div class="m-empty">Rien de prévu — tapez + pour planifier</div>':''}
+        ${rp.length===0?'<div class="m-empty">Rien de prévu. Touche + pour planifier.</div>':''}
         ${cards}
       </div>
     </div>`;
@@ -12307,7 +12219,7 @@ function mClose(){
   document.querySelector('.m-sh')?.classList.remove('searching');
   mNoteRender(''); mPickRender();
 }
-function mTyp(b){ document.querySelectorAll('.m-tb').forEach(x=>x.classList.remove('on')); b.classList.add('on'); _mT=b.dataset.t; }
+function mTyp(b){ document.querySelectorAll('.m-tb').forEach(x=>x.classList.remove('on')); b.classList.add('on'); _mT=b.dataset.t; if(_mSmt) _mSmt.t=_mT; }
 function mSrch(v){
   if(_mP && v === _mP.n){
     // Valeur = sélection courante : masquer suggestions sans reset
@@ -12349,7 +12261,7 @@ function mResumeRender(){
   const el=document.getElementById('m-resume'); if(!el) return;
   const jour=(document.getElementById('m-dt')?.textContent||'').trim();
   const type=(document.querySelector('.m-tb.on')?.textContent||'').trim();
-  const bouts=_mSmt?[jour]:[jour,type];   // le libelle d'une case dit deja le repas
+  const bouts=_mSmt&&!document.querySelector('.m-sh.semchoix')?[jour]:[jour,type];   // le libelle d'une case dit deja le repas
   bouts.push(_mMode==='ing' ? '× '+_mPortions : _mPortions+' portion'+(_mPortions>1?'s':''));
   el.textContent=bouts.filter(Boolean).join(' \u00b7 ');
 }
@@ -12523,7 +12435,7 @@ async function mRnd(){
 }
 async function mAdd(){
   const v=document.getElementById('m-si').value.trim();
-  if(!v){showToast('Entrez une recette ou un ingrédient','warn');return;}
+  if(!v){showToast('Entre une recette ou un ingrédient','warn');return;}
   const origE = _mEditIdx !== null ? (_md[_mKey]?.[_mEditIdx]?.e || '📝') : '📝';
   const item={...(_mP||{n:v,e:origE}),t:_mT,portions:_mPortions};
   if(item.rid===undefined) item.rid=null; // explicite : efface le lien si le nom a ete retape
@@ -12574,6 +12486,7 @@ function _smtErreur(quoi, e) {
 }
 
 async function _smtLoad() {
+  _attente('semaines', _smtRender);
   try { _smt = await _lireApi('/api/semaines-types'); _panneOff('semaines'); }
   catch (e) { _panneOn('semaines'); }
   _smtRender();
@@ -12583,7 +12496,7 @@ function _smtRender() {
   if (!el || _panneDans('semaines', el)) return;
   if (!_smt.length) {
     el.innerHTML = `<div class="smt-vide">${ico('calendar','icon-lg')}
-      <div>Aucune semaine type. Créez-en une, par exemple « Rapide », puis appliquez-la au Menu en un geste.</div>
+      <div>Aucune semaine type. Crée-en une, par exemple « Rapide », puis applique-la au Menu en un geste.</div>
       <button class="btn btn--primary" onclick="smtCreer()">Créer une semaine type</button></div>`;
     return;
   }
@@ -12592,8 +12505,8 @@ function _smtRender() {
     <div class="smt-info">${s.repas.length} repas</div>
     <div class="smt-carte-acts" onclick="event.stopPropagation()">
       <button class="btn btn--secondary btn--grow" onclick="smtAppliquerOuvrir(${s.id})">Appliquer</button>
-      <button class="btn-icon" onclick="smtDupliquer(${s.id})" aria-label="Dupliquer" title="Dupliquer">${ico('clipboard')}</button>
-      <button class="btn-icon" onclick="smtSupprimer(${s.id})" aria-label="Supprimer" title="Supprimer">${ico('delete')}</button>
+      <button class="btn-icon--round" onclick="smtDupliquer(${s.id})" aria-label="Dupliquer" title="Dupliquer">${ico('clipboard','icon-sm')}</button>
+      <button class="btn-icon--round btn-del" onclick="smtSupprimer(${s.id})" aria-label="Supprimer" title="Supprimer">${ico('delete','icon-sm')}</button>
     </div></div>`).join('');
 }
 
@@ -12660,13 +12573,26 @@ function _smtEditeurRender() {
         ${_thumbRecette({ nom: c.n, photo: c.photo })}
         <div class="smt-case-x"><div class="smt-case-n">${c.supprimee ? 'Recette supprimée' : _escTexte(c.n)}</div>
           <div class="smt-info">${m.l} · ${_mQteTxt(c)}</div></div>
-        <button class="btn-icon" onclick="event.stopPropagation();smtVider(${j},'${c.t}')" aria-label="Vider la case ${nomJour} ${m.l}">${ico('delete')}</button>
+        <button class="btn-icon--round btn-del" onclick="event.stopPropagation();smtVider(${j},'${c.t}')" aria-label="Vider la case ${nomJour} ${m.l}">${ico('delete','icon-sm')}</button>
       </div>`;
     }).join('');
-    const libres = SMT_TYPES.filter(t => !cases.some(c => c.t === t))
-      .map(t => `<button class="smt-libre" onclick="smtCase(${j},'${t}')" aria-label="Ajouter ${nomJour} ${MC[t].l}">${ico('plus','icon-sm')} ${MC[t].l}</button>`).join('');
-    return `<div class="smt-jour"><div class="smt-jour-t">${nomJour}</div>${pleines}${libres ? `<div class="smt-libres">${libres}</div>` : ''}</div>`;
+    const plein = _smtLibres(s, j).length === 0;
+    return `<div class="smt-jour"><div class="smt-jour-t">${nomJour}</div>${pleines}${plein ? '' : `<button class="smt-libre" onclick="smtAjouter(${j})" aria-label="Ajouter un repas ${nomJour.toLowerCase()}">${ico('plus','icon-sm')} Ajouter un repas</button>`}</div>`;
   }).join('');
+}
+const _smtLibres = (s, jour) => SMT_TYPES.filter(t => !s.repas.some(c => c.jour === jour && c.t === t));
+// Le « + » du jour : le repas se choisit dans le panneau, parmi ceux qui sont libres.
+function smtAjouter(jour) {
+  const s = _smtTrouve(_smtId); if (!s) return;
+  const libres = _smtLibres(s, jour); if (!libres.length) return;
+  smtCase(jour, ['n', 'd', 'p', 'g', 'a'].find(t => libres.includes(t)));
+  document.querySelector('.m-sh').classList.add('semchoix');
+  document.getElementById('m-dt').textContent = SMT_JOURS[jour];
+  document.getElementById('m-tt').textContent = 'Ajouter un repas';
+  document.querySelectorAll('.m-tb').forEach(b => {
+    b.style.display = libres.includes(b.dataset.t) ? '' : 'none';
+    b.classList.toggle('on', b.dataset.t === _mT);
+  });
 }
 // Remplir une case : le panneau « Planifier un repas » du Menu, sans le choix
 // du jour ni du repas, deja decides par la case.
@@ -12686,7 +12612,11 @@ function smtCase(jour, t) {
   _mPortions = c.portions; _mPortRender();
   mPickRender(); _mPhotoIngredient();
 }
-function _mSmtFin() { _mSmt = null; document.querySelector('.m-sh')?.classList.remove('semtype'); }
+function _mSmtFin() {
+  _mSmt = null;
+  document.querySelector('.m-sh')?.classList.remove('semtype', 'semchoix');
+  document.querySelectorAll('.m-tb').forEach(b => { b.style.display = ''; });
+}
 async function _smtCaseEnregistrer(item) {
   const { jour, t } = _mSmt;
   try {
@@ -12759,8 +12689,7 @@ function _smtAppRender() {
   const defil = el.querySelector('.smt-apercu')?.scrollTop || 0;
   const rangs = [...el.querySelectorAll('.m-days')].map(r => r.scrollLeft);
   const titre = '<div class="smt-app-t">Appliquer une semaine type</div>';
-  if (_panneDans('semaines', el)) { const b = el.querySelector('button'); b.onclick = null; b.setAttribute('onclick', 'smtAppliquerOuvrir(' + (A.id || '') + ')'); return; }
-  if (!_panneDejaLu.has('semaines')) { el.innerHTML = titre + '<div class="smt-vide">Chargement…</div>'; return; }
+  if (_panneDans('semaines', el)) { el.querySelector('button')?.setAttribute('onclick', 'smtAppliquerOuvrir(' + (A.id || '') + ')'); return; }
   if (!_smt.length) {
     el.innerHTML = titre + `<div class="smt-vide">Aucune semaine type pour l'instant.<br>
       <button class="btn btn--primary" onclick="smtAppliquerFermer();switchPage(null,'semaines-types','Semaines types');smtCreer()">Créer une semaine type</button></div>`;
@@ -12813,7 +12742,7 @@ async function smtAppliquer() {
     A.envoi = false; _smtAppRender();
     // Si seule la reponse s'est perdue, recommencer ne double rien : les cases
     // deja remplies seront ignorees.
-    showToast('Pas de réponse du serveur. Vous pouvez réessayer, sans risque de doublon.', 'error');
+    showToast('Pas de réponse du serveur. Tu peux réessayer, sans risque de doublon.', 'error');
     return;
   }
   A.envoi = false; smtAppliquerFermer();
@@ -12944,8 +12873,7 @@ function _mSelUpdateHeader(){
     // Restaurer le titre selon la page active
     const active = document.querySelector('.page.active');
     const p = active?.id.replace('page-','');
-    const titles = {stock:'Stock Cuisine',courses:'Courses',recettes:'Recettes',menu:'Menu',profil:'Profil',ingredients:'Ingrédients'};
-    ttl.textContent = titles[p] || 'KitchenCore';
+    ttl.textContent = (PAGE_CONFIG[p] || {}).title || 'KitchenCore';
   }
 }
 function mHeaderDotsClick(){
@@ -13022,7 +12950,7 @@ async function mOpenDetailFromCard(k,x){
     // recettes » cassait la navigation (BL-89).
     switchPage(document.querySelector('.nav-tab[data-page="recettes"]'), 'recettes', 'Recettes');
   } else {
-    showToast('Recette non enregistrée — utilisez le crayon pour la modifier','warn');
+    showToast('Recette non enregistrée : utilise le crayon pour la modifier','warn');
   }
 }
 
@@ -13275,7 +13203,7 @@ function mFreeIngRenderList(items){
   } else if(!_mFreeSelected.size && document.getElementById('m-free-ing-input').value.trim().length >= 1){
     html += '<div class="m-free-ing-empty">Aucun ingrédient trouvé</div>';
   } else if(!_mFreeSelected.size){
-    html += '<div class="m-free-ing-empty">Tapez un nom pour rechercher</div>';
+    html += '<div class="m-free-ing-empty">Tape un nom pour rechercher</div>';
   }
   list.innerHTML = html;
 }
@@ -13625,6 +13553,7 @@ function _ingToast(msg, type = 'ok') { showToast(msg, type); }
 
 // ─── Data layer ───
 async function _ingLoadData() {
+  _attente('ingredients', _ingRender);
   await _ingLoadRayons();
   await _ingChargerDoublonsIgnores();
   try {
@@ -13741,15 +13670,13 @@ function ingPeriodeTout() {
 function _ingRender() {
   if (!document.getElementById('ing-ingredientsGrid')) return;
   const grid = document.getElementById('ing-ingredientsGrid');
-  if (_panneDans('ingredients', grid)) { document.getElementById('ing-statsRow').style.display = 'none'; return; }
+  if (_panneDans('ingredients', grid)) return;
   _ingUpdateStats();
 
   if (_ingFDoublons) {
-    document.getElementById('ing-statsRow').style.display = 'none';
     _ingRenderDoublons();
     return;
   }
-  document.getElementById('ing-statsRow').style.display = 'flex';
 
   const items = _ingGetFilteredItems();
   _ingMajBarrePeriode(items.length);
@@ -13843,6 +13770,17 @@ function _ingRenderCard(ing, i, depth) {
       + `<span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:.85rem;font-weight:900;color:#7a8694">${initials}</span>`
     : initials;
   const depthClass = depth > 0 ? ` ing-depth-${Math.min(depth,3)}` : '';
+  // Liste groupee : l'en-tete dit deja le rayon.
+  const parent = depth > 0 && _ingAll.find(p => p.id === ing.parent_id);
+  const rayonVu = _ingGroupByRayon() && (!parent || _ingGetEffectiveRayon(parent).rayon === effRayon.rayon);
+  const infos = [
+    rayonVu ? '' : effRayon.rayon
+      ? `<span class="ing-badge rayon${effRayon.inherited?' inherited':''}">${_rayonIcon(effRayon.rayon)} ${effRayon.rayon.nom}${effRayon.inherited?' ↑':''}</span>`
+      : `<span class="ing-badge warning">${ico('alert','icon-sm')} Sans rayon</span>`,
+    recipeCount > 0 ? `<span class="ing-badge recipes">${ico('cook','icon-sm')} ${recipeCount} recette${recipeCount>1?'s':''}</span>` : '',
+    _ingEstNouveau(ing) ? `<span class="ing-badge nouveau">${ico('new','icon-sm')} Nouveau</span>` : '',
+    ing.toujours_dispo ? `<span class="ing-badge pantry">${ico('pantry','icon-sm')} Toujours en cuisine</span>` : '',
+  ].join('');
 
   return `<div class="ing-card${selected?' selected':''}${depthClass}" data-ing-id="${ing.id}" draggable="true" style="animation-delay:${i*0.03}s"
     onclick="ingOnCardClick('${ing.id}', event)">
@@ -13850,15 +13788,10 @@ function _ingRenderCard(ing, i, depth) {
     <div class="ing-avatar ${hasImage?'has-img':'no-img'}">${avatarContent}</div>
     <div class="ing-info">
       <div class="ing-name">${ing.name}</div>
-      <div class="ing-meta">
-        ${effRayon.rayon ? `<span class="ing-badge rayon${effRayon.inherited?' inherited':''}">${_rayonIcon(effRayon.rayon)} ${effRayon.rayon.nom}${effRayon.inherited?' ↑':''}</span>` : `<span class="ing-badge warning">⚠️ Sans rayon</span>`}
-        ${recipeCount > 0 ? `<span class="ing-badge recipes">${ico('cook','icon-sm')} ${recipeCount} recette${recipeCount>1?'s':''}</span>` : ''}
-        ${ing.toujours_dispo ? `<span class="ing-badge pantry">${ico('pantry','icon-sm')} Toujours en cuisine</span>` : ''}
-        ${_ingEstNouveau(ing) ? `<span class="ing-badge nouveau">${ico('new','icon-sm')} Nouveau</span>` : ''}
-      </div>
+      ${infos ? `<div class="ing-meta">${infos}</div>` : ''}
     </div>
     <div class="ing-actions">
-      <button class="ing-btn" draggable="false" onclick="ingOpenEditPanel('${ing.id}', event)" title="Modifier" aria-label="Modifier">${ico('edit','icon-sm')}</button>
+      <button class="btn-icon--round" draggable="false" onclick="ingOpenEditPanel('${ing.id}', event)" title="Modifier" aria-label="Modifier">${ico('edit','icon-sm')}</button>
     </div>
     <div class="ing-drag-handle" draggable="false" ontouchstart="event.preventDefault()" onclick="event.stopPropagation()" title="Glisser pour rattacher à un parent">⠿</div>
   </div>`;
@@ -13977,7 +13910,7 @@ function _ingDragSetup() {
   // ── Souris (desktop) : glisser-déposer natif HTML5, immédiat (pas d'appui long) ──
   grid.addEventListener('dragstart', e => {
     const card = e.target.closest('.ing-card');
-    if (!card || e.target.closest('.ing-btn, .ing-checkbox')) { e.preventDefault(); return; }
+    if (!card || e.target.closest('.ing-actions, .ing-checkbox')) { e.preventDefault(); return; }
     srcId = card.dataset.ingId; srcCard = card; active = true;
     card.classList.add('ing-dragging');
     e.dataTransfer.effectAllowed = 'move';
@@ -14185,12 +14118,9 @@ function _ingEffectiveRayonId(ing) {
 }
 
 function _ingUpdateStats() {
-  const elT = document.getElementById('ing-statTotal');
-  const elSR = document.getElementById('ing-statSansRayon');
-  const elSI = document.getElementById('ing-statSansImage');
-  if (elT) elT.textContent = _ingAll.length;
-  if (elSR) elSR.textContent = _ingAll.filter(i => !_ingEffectiveRayonId(i)).length;
-  if (elSI) elSI.textContent = _ingAll.filter(i => !i.imageUrl && (!i.emoji || i.emoji === '🥫')).length;
+  const nb = { total: _ingAll.length, 'sans-rayon': _ingAll.filter(i => !_ingEffectiveRayonId(i)).length,
+               'sans-image': _ingAll.filter(i => !i.imageUrl && (!i.emoji || i.emoji === '🥫')).length };
+  document.querySelectorAll('[data-ingnb]').forEach(e => { e.textContent = nb[e.dataset.ingnb]; });
 }
 
 // Ordre des rayons dans le magasin. rayons.position n'est PAS unique : les
@@ -14246,13 +14176,12 @@ function _ingGetFilteredItems() {
   items.sort((a, b) => {
     let cmp;
     if (_ingSort === 'recent') {
-      // Les plus recents d'abord, donc on compare a l'envers ; ceux qui n'ont
-      // pas de date vont toujours EN DERNIER, quel que soit l'ordre.
+      // Ceux qui n'ont pas de date vont toujours EN DERNIER, quel que soit l'ordre.
       const da = _ingDateAjout(a.createdAt), dbb = _ingDateAjout(b.createdAt);
       if (!da && !dbb) cmp = (a.name || '').localeCompare(b.name || '', 'fr');
       else if (!da) return 1;
       else if (!dbb) return -1;
-      else cmp = dbb - da || (a.name || '').localeCompare(b.name || '', 'fr');
+      else cmp = da - dbb || (a.name || '').localeCompare(b.name || '', 'fr');
     } else if (_ingSort === 'recettes') {
       cmp = (a.usedIn?.length || 0) - (b.usedIn?.length || 0) || (a.name || '').localeCompare(b.name || '', 'fr');
     } else if (_ingSort === 'rayon') {
@@ -14448,7 +14377,6 @@ function _ingOpenDetailPanel(id) {
   const initials = (ing.name || '?').slice(0, 2);
 
   document.getElementById('ing-detailName').textContent = ing.name;
-  document.getElementById('ing-detailNameVal').textContent = ing.name;
   // Sans date (ingredient d'avant le suivi), la ligne ne s'affiche pas du tout
   // plutot que d'annoncer une date inventee (BL-241).
   const dAjout = _ingDateCourte(ing.createdAt);
@@ -14851,7 +14779,7 @@ function _ingOpenEditPanel(id, e, depuisFiche) {
   }
 
   // Rayon grid
-  _ingRenderRayonGrid('ing-rayonGrid', ing.rayon_id);
+  _rayonChampMaj('ing-rayonGrid', _ingRayons, ing.rayon_id);
 
   // Recipes
   const _rvSrc2 = (typeof _rv !== 'undefined' && Array.isArray(_rv)) ? _rv : [];
@@ -14882,7 +14810,7 @@ SAISIES.ingredient = {
   sel: '#ing-editPanel.open',
   etat: () => [
     ['ing-editName','ing-editNomPluriel','ing-editConservation','ing-editImageUrl'].map(_val),
-    _ingGetSelectedRayon('ing-rayonGrid'), [..._ingSaisonActive].sort((a, b) => a - b), !!_ingPendingPhotoFile,
+    document.getElementById('ing-rayonGrid').dataset.rayonId, [..._ingSaisonActive].sort((a, b) => a - b), !!_ingPendingPhotoFile,
     _ingAliasesToAdd, _ingAliasesToDelete, _ingConvToAdd, _ingConvToDelete,
   ],
   enregistrer: () => _ingSaveIngredient(),
@@ -14922,6 +14850,18 @@ function ingToggleRayonParent(containerId, id, btn, hasKids) {
 }
 window.ingToggleRayonParent = ingToggleRayonParent;
 
+window.ingRayonChoisir = function() {
+  const actuel = parseInt(document.getElementById('ing-rayonGrid').dataset.rayonId) || null;
+  rayonChoisir(_ingRayons, actuel, false, id => _rayonChampMaj('ing-rayonGrid', _ingRayons, id));
+};
+window.ingDetailCourses = function(btn) {
+  const ing = _ingAll.find(i => i.id === _ingDetailId);
+  if (ing) _ficheVersCourses(btn, {
+    n: ing.name, icone: _ingGetEffectiveImage(ing).url || null,
+    r: (_ingGetEffectiveRayon(ing).rayon || {}).nom || 'Autre', origin: 'manuel', ingredientId: ing._dbId,
+  });
+};
+
 function _ingSelectRayon(containerId, id, btn) {
   document.querySelectorAll(`#${containerId} .rayon-chip`).forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -14938,7 +14878,7 @@ async function _ingSaveIngredient() {
   if (!ing) return;
 
   const newName  = document.getElementById('ing-editName').value.trim() || ing.name;
-  const newRayon = _ingGetSelectedRayon('ing-rayonGrid') ?? ing.rayon_id;
+  const newRayon = parseInt(document.getElementById('ing-rayonGrid').dataset.rayonId) || ing.rayon_id;
   let   imageUrl = document.getElementById('ing-editImageUrl').value.trim();
 
   try {
@@ -15420,6 +15360,9 @@ function ingSfPickSort(el, val) {
   document.querySelectorAll('#ing-sf-sort-opts .stock-sf-opt').forEach(o => o.classList.remove('active'));
   el.classList.add('active');
   _ingSort = val;
+  // Par date, les plus recents d'abord, comme sur Recettes et Stock.
+  _ingOrder = val === 'recent' ? 'desc' : 'asc';
+  document.querySelectorAll('#ing-sf-order-opts .stock-sf-opt').forEach(o => o.classList.toggle('active', o.dataset.order === _ingOrder));
 }
 
 function ingSfPickOrder(el, val) {
@@ -15654,6 +15597,7 @@ let _ryImgUrl = null;      // URL existante en BDD
 
 // ── Chargement ────────────────────────────────────────────────────────────────
 async function _ryLoad() {
+  _attente('rayons', _ryRender);
   try {
     _ryData = await _lireApi('/api/rayons'); _panneOff('rayons');
   } catch(e) { _panneOn('rayons'); }
@@ -15669,7 +15613,7 @@ function _ryCardHTML(r, level, hasChildren, collapsed) {
     ? `<div class="ry-img"><img loading="lazy" decoding="async" src="${r.icone}" alt=""></div>`
     : `<div class="ry-img">${r.emoji || '📦'}</div>`;
   const collapseBtn = (level===0 && hasChildren)
-    ? `<button class="ry-btn" onclick="event.stopPropagation();_ryToggleCollapse(${r.id})" aria-label="Déplier">${collapsed?ico('chevron-right','icon-sm'):ico('chevron-down','icon-sm')}</button>`
+    ? `<button class="btn-icon--round" onclick="event.stopPropagation();_ryToggleCollapse(${r.id})" aria-label="Déplier">${collapsed?ico('chevron-right','icon-sm'):ico('chevron-down','icon-sm')}</button>`
     : '';
   return `<div class="${cls}" data-ry-id="${r.id}" data-level="${level}">
     <div class="mch-rayon-handle" style="color:var(--grey-d);font-size:1.1rem;cursor:grab;padding:4px 6px;touch-action:none">⠿</div>
@@ -15677,8 +15621,8 @@ function _ryCardHTML(r, level, hasChildren, collapsed) {
     <div style="flex:1;min-width:0"><div class="ry-nom">${r.nom}</div></div>
     <div class="ry-actions">
       ${collapseBtn}
-      <button class="ry-btn" onclick="event.stopPropagation();_ryOpenModal(${r.id})" aria-label="Modifier">${ico('edit','icon-sm')}</button>
-      <button class="ry-btn" onclick="event.stopPropagation();_ryConfirmDelete(${r.id})" aria-label="Supprimer">${ico('delete','icon-sm')}</button>
+      <button class="btn-icon--round" onclick="event.stopPropagation();_ryOpenModal(${r.id})" aria-label="Modifier">${ico('edit','icon-sm')}</button>
+      <button class="btn-icon--round btn-del" onclick="event.stopPropagation();_ryConfirmDelete(${r.id})" aria-label="Supprimer">${ico('delete','icon-sm')}</button>
     </div>
   </div>`;
 }
@@ -15830,7 +15774,7 @@ function _ryInitDragDrop() {
   list0.addEventListener('touchstart', e => {
     resetTouch();
     const card = e.target.closest('.ry-card');
-    if (!card || e.target.closest('.ry-btn')) return;
+    if (!card || e.target.closest('.ry-actions')) return;
     const t = e.touches[0];
     startX = t.clientX; startY = t.clientY;
     touchSrcId = parseInt(card.dataset.ryId);
@@ -16161,7 +16105,7 @@ const _mchRayExpanded = new Set(); // clés "marchandId:rayonId" des groupes de 
 async function _mchLoad() {
   if (_mchLoading) return;
   _mchLoading = true;
-  document.getElementById('mch-content').innerHTML = `<div class="mch-empty"><div class="mch-empty-ico">${ico('wait','icon-lg')}</div><div class="mch-empty-txt">Chargement…</div></div>`;
+  _attente('marchands', () => _panneDans('marchands', document.getElementById('mch-content')));
   try {
     _mchData = await _lireApi('/api/marchands'); _panneOff('marchands');
     _mchRender();
@@ -16203,8 +16147,8 @@ function _mchRenderMarchand(m) {
         <div class="mch-sub">${nb} rayon${nb>1?'s':''}</div>
       </div>
       <div class="mch-actions">
-        <button class="mch-btn" onclick="_mchOpenModalMarchand(${m.id})" aria-label="Modifier">${ico('edit','icon-sm')}</button>
-        <button class="mch-btn" onclick="_mchConfirmDeleteMarchand(${m.id})" aria-label="Supprimer">${ico('delete','icon-sm')}</button>
+        <button class="btn-icon--round" onclick="_mchOpenModalMarchand(${m.id})" aria-label="Modifier">${ico('edit','icon-sm')}</button>
+        <button class="btn-icon--round btn-del" onclick="_mchConfirmDeleteMarchand(${m.id})" aria-label="Supprimer">${ico('delete','icon-sm')}</button>
       </div>
     </div>
     <div class="mch-rayons-section">
@@ -16652,12 +16596,12 @@ const SGC_COND_TYPES = [
 let _sgcRules = [], _sgcNextId = 1, _sgcTags = [];
 
 window._sgcLoad = async function() {
+  _attente('suggestions', () => _panneDans('suggestions', document.getElementById('sgc-list')));
   try { _sgcTags = (await fetch('/api/tags').then(r=>r.json())).map(t=>t.nom||t); } catch(_){}
   try {
     _sgcRules = await _lireApi('/api/suggestion-rules');
     _sgcNextId = (_sgcRules.reduce((m,r)=>Math.max(m,r.id||0),0))+1;
     _panneOff('suggestions');
-    if (document.getElementById('page-suggestion-config').classList.contains('active')) _sgcBarre(true);
   } catch(_) {
     _panneOn('suggestions');
     // « Enregistrer » REMPLACE toutes les regles : sur une liste jamais lue,
@@ -16665,8 +16609,8 @@ window._sgcLoad = async function() {
     if (_panneDans('suggestions', document.getElementById('sgc-list'))) { _sgcBarre(false); return; }
   }
   _sgcSortOnce();
-  _sgcRender();
   if (!_panne.has('suggestions')) _sgcMemoriser();
+  _sgcRender();
 };
 
 // `_open` (regle depliee) est de l'affichage, pas une saisie.
@@ -16708,7 +16652,21 @@ function _sgcRender() {
     _sgcRules.forEach((rule,idx) => { html += _sgcRuleHtml(rule,idx); });
   }
   el.innerHTML = html;   // la barre vit hors de la liste, voir _sgcBarre()
+  _sgcBarreMaj();
 }
+
+// La barre Annuler / Enregistrer n'apparait que si les regles different de la
+// base. Un nombre et le meme en texte sont la meme saisie.
+const _sgcMeme = j => JSON.stringify(JSON.parse(j, (k, v) => typeof v === 'number' ? String(v) : v));
+function _sgcBarreMaj() {
+  if (!document.getElementById('page-suggestion-config').classList.contains('active')) return;
+  window._sgcBarre(_sgcMeme(_sgcJson()) !== _sgcMeme(_sgcCopie));
+}
+// Nom et nombre de jours ne s'enregistrent qu'a la sortie du champ : la barre
+// arrive des la frappe.
+document.getElementById('sgc-list').addEventListener('input', e => {
+  if (e.target.matches('input, textarea') && e.target.value !== e.target.defaultValue) window._sgcBarre(true);
+});
 
 // Affiche ou masque la barre d'actions, et remonte le FAB en consequence.
 // Appelee par PAGE_ENTREE / PAGE_RANGEMENT : la barre n'appartient pas a la
@@ -16748,7 +16706,7 @@ function _sgcRuleHtml(rule, idx) {
             valEl=`<input type="number" class="sgc-val days" min="1" max="365" value="${c.val||7}" onchange="_sgcSetCondVal(${idx},${ci},this.value)"><span style="font-size:.82rem;color:var(--text2);white-space:nowrap">jours</span>`;
           }
         }
-        const actions = `<div class="sgc-cond-val">${valEl}<button class="sgc-cdel btn-del" onclick="_sgcDelCond(${idx},${ci})" aria-label="Retirer cette condition">${ico('delete','icon-sm')}</button></div>`;
+        const actions = `<div class="sgc-cond-val">${valEl}<button class="btn-icon--round btn-del sgc-suppr" onclick="_sgcDelCond(${idx},${ci})" aria-label="Retirer cette condition">${ico('delete','icon-sm')}</button></div>`;
         return `<div class="sgc-cond-row">${opBtn}${typeEl}${actions}</div>`;
       }).join('')
     : `<div style="color:var(--text2);font-size:.85rem;padding:4px 0">Aucune condition.</div>`;
@@ -16760,7 +16718,7 @@ function _sgcRuleHtml(rule, idx) {
         <input class="sgc-name" value="${(rule.name||'').replace(/"/g,'&quot;')}" placeholder="Nom de la règle" onchange="_sgcUpdateName(${idx},this.value)">
         <div class="sgc-subtitle">${dLabel} · ${mLabel}</div>
       </div>
-      <button class="sgc-del btn-del" onclick="event.stopPropagation();_sgcDelRule(${idx})" aria-label="Supprimer la règle">${ico('delete','icon-sm')}</button>
+      <button class="btn-icon--round btn-del sgc-suppr" onclick="event.stopPropagation();_sgcDelRule(${idx})" aria-label="Supprimer la règle">${ico('delete','icon-sm')}</button>
       <span class="sgc-chevron${isOpen?' open':''}">${ico('chevron-down','icon-sm')}</span>
     </div>
     <div class="sgc-body${isOpen?'':' hidden'}">
@@ -16779,18 +16737,18 @@ window._sgcAddRule      = function() { if (_panne.has('suggestions') && !_panneD
 window._sgcDelRule      = function(idx) { if(!confirm(`Supprimer "${_sgcRules[idx].name}" ?`)) return; _sgcRules.splice(idx,1); _sgcRender(); };
 window._sgcToggleActive = function(idx) { _sgcRules[idx].active=!_sgcRules[idx].active; _sgcRender(); };
 window._sgcToggleOpen   = function(idx) { _sgcRules[idx]._open=_sgcRules[idx]._open===false; _sgcRender(); };
-window._sgcUpdateName   = function(idx,v) { _sgcRules[idx].name=v; };
-window._sgcToggleDay    = function(idx,d) { const a=_sgcRules[idx].days||[]; const p=a.indexOf(d); p===-1?a.push(d):a.splice(p,1); _sgcRules[idx].days=a; _sgcRender(); };
-window._sgcToggleMeal   = function(idx,m) { const a=_sgcRules[idx].meals||[]; const p=a.indexOf(m); p===-1?a.push(m):a.splice(p,1); _sgcRules[idx].meals=a; _sgcRender(); };
+window._sgcUpdateName   = function(idx,v) { _sgcRules[idx].name=v; _sgcBarreMaj(); };
+window._sgcToggleDay    = function(idx,d) { const a=_sgcRules[idx].days||[]; const p=a.indexOf(d); p===-1?a.push(d):a.splice(p,1); _sgcRules[idx].days=a.sort((x,y)=>x-y); _sgcRender(); };
+window._sgcToggleMeal   = function(idx,m) { const a=_sgcRules[idx].meals||[]; const p=a.indexOf(m); p===-1?a.push(m):a.splice(p,1); _sgcRules[idx].meals=SGC_MEALS.map(x=>x.id).filter(x=>a.includes(x)); _sgcRender(); };
 window._sgcAddCond      = function(idx) { (_sgcRules[idx].conditions=_sgcRules[idx].conditions||[]).push({op:'ET',type:'tag_neq',val:_sgcTags[0]||'base'}); _sgcRender(); };
 window._sgcDelCond      = function(idx,ci) { _sgcRules[idx].conditions.splice(ci,1); _sgcRender(); };
 window._sgcToggleOp     = function(idx,ci) { const c=_sgcRules[idx].conditions[ci]; c.op=c.op==='ET'?'OU':'ET'; _sgcRender(); };
 window._sgcSetCondType  = function(idx,ci,type){ const c=_sgcRules[idx].conditions[ci]; c.type=type; const info=SGC_COND_TYPES.find(t=>t.id===type); c.val=info?.valType==='days'?'7':(_sgcTags[0]||'base'); _sgcRender(); };
-window._sgcSetCondVal   = function(idx,ci,v) { _sgcRules[idx].conditions[ci].val=v; };
+window._sgcSetCondVal   = function(idx,ci,v) { _sgcRules[idx].conditions[ci].val=v; _sgcBarreMaj(); };
 window._sgcSave         = async function() {
   try {
     await _ecrireApi('/api/suggestion-rules','PUT',_sgcRules);
-    _sgcMemoriser();
+    _sgcMemoriser(); _sgcBarreMaj();
     showToast('Règles enregistrées','ok');
     return true;
   } catch(e) { _echec('Règles non enregistrées', e); return false; }

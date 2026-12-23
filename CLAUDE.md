@@ -86,6 +86,18 @@ Les cases à cocher des tuiles **Stock et Ingrédients** sont converties ensembl
 **Piège du découpage par ligne** : plusieurs règles partagent parfois une même ligne (`} .foo { … }`). Une suppression qui avale la fin de ligne emporterait la voisine ; le filtre anti-chevauchement l'a évité, au prix de survivantes qu'un second passage a rattrapées. Il faut donc **rejouer le nettoyage jusqu'à ce qu'il ne trouve plus rien**.
 **Limite d'un test sur le DOM, à ne pas oublier** : il prouve « pas utilisé **ici** », jamais « jamais utilisé ». `.ing-depth-1/2/3` ne correspondait à rien dans le jeu d'essai simplement parce qu'aucun ingrédient n'y est rattaché à un parent. C'est la lecture du code qui tranche, pas l'écran.
 **Les 9 classes encore signalées sont toutes expliquées** : 5 composants de la charte gardés exprès (`search-fab`, `search-fab-input`, `thumb--lg`, `btn-icon--sm`, `btn--danger-solid` — c'est l'API de `DESIGN.md`, pas un reste), 3 vivantes mais construites à l'exécution (`ing-depth-*`), et `.md`, qui n'est pas une classe.
+**Audit visuel, 27 points (v0.10.345, BL-349)**
+Liste complète : `EXPORTS/audit-visuel-2026-12-23.html`. Refusé par Baptiste : le point 4 (boutons flottants de Trier & Filtrer). En discussion : le point 8 (barre des saisons).
+**Chargement** : `_panneDans(src, el)` dessine aussi « Chargement… » tant que `src` n'a jamais été lu, et chaque chargeur commence par `_attente(src, dessiner)`. Une nouvelle page fait pareil, sinon elle reste blanche.
+**Rayon** : `rayonChoisir(rayons, actuel, aucun, fait)` ouvre la feuille de choix avec recherche ; le champ `.ray-champ` porte le choix dans `dataset.rayonId`. Seule l'action groupée des Ingrédients garde l'ancienne grille.
+**Fiche produit** : la date s'enregistre dès qu'elle est choisie (`stockDetailDlcChange`), `_dlcJours()` est l'unique calcul des jours restants, le niveau est le curseur de la tuile (`_stockPctSlider`).
+**Suggestions** : `_sgcBarreMaj()` n'affiche la barre que si les règles diffèrent de la base. Ne pas y appeler `saisieModifiee()` : boucle infinie.
+**Semaines types** : un seul « + » par jour (`smtAjouter`). `.m-sh.semchoix` rouvre la rangée des repas, limitée aux libres ; `_mSmtFin()` remet tout en place.
+**Tags** : coches toujours visibles, plus de mode sélection. Renommer se refermait aussitôt : la conversion du champ (BL-224) retire l'élément actif et déclenche son `onblur`. **Donner le focus après la conversion** (`setTimeout`), comme `tagCreerOuvrir()`.
+**Noms d'ingrédients de l'éditeur** : ils passent à la ligne. Dans une colonne flex, `flex:1` fait ignorer la hauteur écrite par `_kcGrow()` (repli iPad), d'où `flex:none`.
+**Tablette** : deux colonnes dès 768 px pour Recettes, Ingrédients et Produits ; un ingrédient qui a des enfants prend toute la largeur.
+**Messages** : `.toast-wrap` est au-dessus des panneaux (z-index 500), ils étaient cachés dessous.
+
 **Ingrédient au Menu et durées des étapes (v0.10.344, BL-350 / 351)**
 **BL-350** : un ingrédient planifié seul (`_mEstIngredient(r)` : emoji carotte, sans `rid`) a une quantité, rangée dans la **même colonne `portions`** et affichée « × 3 » par `_mQteTxt()`. Elle part à 1 à l'ajout ; chaque mode du panneau garde la sienne (`_mQteAutre`). L'ajout aux courses la reprend. Une note libre qui porte le nom d'un ingrédient compte toujours pour 1.
 **BL-351** : `mEdit()` ne lisait que la photo des recettes. Il prend celle du repas, sinon celle du catalogue (`_mPhotoIngredient()`). `mAdd()` envoie toujours `photo` (null au besoin), sinon la photo du repas précédent restait. Les semaines types suivent (`photoIngredientSeul()`, server.js).

@@ -160,6 +160,10 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 - **Place** : à droite de la ligne, **sauf** quand la poubelle remplace une autre commande (dans un sélecteur de quantité, elle prend la place du « moins » dès qu'on ne peut plus descendre). Là, c'est la même commande qui change de sens : la déplacer casserait le geste.
 - **La croix ne supprime jamais.** `close` ferme ou annule ; supprimer, c'est `delete-outline`.
 
+**Modifier et supprimer** (v0.10.345) — sur une ligne ou une carte, toujours `.btn-icon--round` : rond, fond blanc, bord gris. 34 px dans les listes de réglages.
+
+**Enregistrer** (v0.10.345) — formulaire plein écran : bouton rond flottant avec la disquette. Feuille : `.btn--primary` « Enregistrer », jamais « Valider ». « Annuler » est toujours `.btn--ghost`.
+
 **Contrôles posés sur une photo** — `.hero-bar`, barre absolue en haut de l'image (le conteneur est en `position: relative`). Elle **ne prend aucune hauteur** : c'est tout son intérêt.
 - Lisibilité : dégradé `--c-scrim-dark` vers transparent. Il **fonce ce qu'il y a dessous**, donc le blanc reste lisible sur une photo claire comme sur le fond pâle d'un objet sans photo. Un dégradé trop léger ne suffit pas : mesuré à l'écran, à 45 % d'opacité les étoiles vides devenaient invisibles sur l'orange pâle.
 - `pointer-events: none` sur la barre et `auto` sur ses enfants : la photo dessous reste cliquable partout sauf sur les contrôles.
@@ -192,7 +196,7 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 
 **Chip / badge** — `.chip` : rayon `--r-pill`, `--fs-xs`, fond `*-soft`, texte de la couleur forte associée.
 
-**Champ** — `.field` : hauteur 44 px, rayon `--r-sm`, bordure `--c-border`, focus `--c-primary`. Toujours un label visible ; le placeholder n'est pas un label.
+**Champ** — `.ing-panel-input` : fond `--c-surface`, bordure 1,5 px `--c-border`, rayon `--r-md`, focus `--c-primary`, partout pareil (v0.10.345). Exceptions : les lignes sans bord de l'éditeur de recette et le scanner. Toujours un label visible ; le placeholder n'est pas un label.
 
 **FAB** — un seul par écran, en bas à droite au-dessus de la bottom-nav.
 
@@ -203,6 +207,8 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 - **« Plus d'options », c'est `dots-vertical`, partout** — header, panneau, ligne de liste, carte. Jamais « ⋮ » ni « ••• » écrits en texte, ni la version horizontale de l'icône.
 - Bottom-nav (hauteur `--bottom-h`), 3 à 5 entrées, icône + libellé court.
 - **Couleurs de la bottom-nav** : onglet inactif = icône **et** libellé en `--c-text-3` ; onglet actif = icône `--c-on-primary` sur une pastille **pleine** `--c-primary`, libellé `--c-text` en `--fw-heavy` (BL-316 : la sélection doit se voir même en noir et blanc) (rayon `--r-pill`, environ 56 × 32 px) derrière l'icône. **Aucune icône de la bottom-nav n'hérite de `--c-text`** : une barre d'icônes noires se lit comme une barre d'outils, pas comme une navigation.
+- **Titres** (v0.10.345) : aucune icône dans un titre de page, de feuille ou de bloc. Le même nom dans le menu et en haut de la page.
+- **Tablette** (≥ 768 px) : les listes de cartes passent sur deux colonnes.
 - Seul le contenu défile.
 - **Un conteneur qui défile sous un bouton flottant réserve `--fab-clear` en bas** (hauteur du bouton + sa marge + une respiration). Sans cette marge, la dernière ligne de la liste reste sous le bouton et on ne peut jamais l'atteindre.
 - Respect des safe-areas (`env(safe-area-inset-*)`).
@@ -218,6 +224,7 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 6. **Champs de saisie** : aucun champ ne doit déclencher le bandeau de mots de passe du téléphone. Les signaux (`autocomplete`, `autocapitalize`, `autocorrect`, `spellcheck`, `data-lpignore`, `data-1p-ignore`, `data-bwignore`, `data-form-type`, et un `name` neutre) sont posés **par le code, en un seul endroit**, jamais balise par balise : un champ créé en JS doit les recevoir aussi. Un champ qui cherche vraiment est en `type="search"`, le signal le plus fort.
 6. Cibles tactiles : 44 × 44 px minimum, 8 px entre deux cibles. Quand le dessin doit rester petit, un calque `::after` transparent agrandit la zone d'appui et **s'arrête à mi-chemin du voisin** (v0.10.342).
 6 bis. **Sur l'orange, le texte et les icônes sont blancs** (`--c-on-primary`), jamais noirs (choix de Baptiste, v0.10.341) ; un petit texte y est en `--fs-sm` / `--fw-heavy` pour rester lisible. **Contraste** (BL-316) : 4,5 minimum pour un texte, 3 pour un gros texte gras (≥ 18,6 px) ou une icône. **Un seul orange**, `#E8671A` (choix de Baptiste : pas de version foncée à côté) ; il vaut 3,3 sur blanc, donc **jamais de petit texte orange, ni de petit texte blanc sur orange**. Orange = fonds, contours, icônes, étoiles. Un texte à mettre en avant est en `--c-text` gras, un lien est souligné. Exception acceptée : le libellé blanc des boutons pleins, en 16 px gras. Les libellés de repas ont leur propre teinte `--c-meal-*-text`.
+7 bis. L'app dit **« tu »**, jamais « vous ». Les nombres s'écrivent avec une virgule (`_nbFr`). Le bleu ne sert qu'au déjeuner et aux messages d'information.
 7. Libellés : verbes d'action (« Ajouter au stock »), pas « OK ».
 8. Couleur jamais seule : un statut a aussi une icône ou un texte.
 9. **Pastille de filtre** : son contenu est son texte, et rien d'autre. **Pas de coche, et surtout pas de place réservée pour une coche** — un creux vide sur chaque pastille se voit plus que la coche elle-même. L'état choisi = fond `--c-primary-soft`, contour orange épaissi par un `box-shadow` intérieur, texte `--c-text` en `--fw-heavy` ; la pastille **ne change pas de taille** en passant de l'un à l'autre, donc rien ne se décale. Exception à la règle 8 assumée : ici la couleur est seule, parce que la pastille garde son libellé et que le choix vient d'être fait par l'utilisateur lui-même.
