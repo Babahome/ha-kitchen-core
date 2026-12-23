@@ -2689,6 +2689,9 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
    bas avec les formulaires la banaliserait. */
 .mch-overlay { position: absolute; inset: 0; background: var(--c-overlay); display: none; place-items: center; z-index: 200; padding: var(--sp-5); }
 .mch-overlay.open { display: grid; }
+/* Au-dessus de tous les panneaux d'edition (400 au plus). */
+.quitter-overlay { z-index: 450; }
+.quitter-btns { display: flex; flex-direction: column; gap: var(--sp-2); }
 .mch-modal-box { background: var(--c-surface); border-radius:var(--r-lg); padding: var(--sp-5); width: 100%; max-width: 360px; box-shadow: var(--shadow-2); }
 .mch-modal-title { font-size:var(--fs-md); font-weight:var(--fw-heavy); margin-bottom: 16px; }
 .mch-form-group { margin-bottom: 14px; }
@@ -3238,7 +3241,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <!-- Panel édition recette -->
   <div class="panel edit" id="panel-edit">
     <div class="panel-head">
-      <button class="p-back" onclick="closeEdit()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
+      <button class="p-back" onclick="saisieQuitter('recette')" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
       <div class="p-title" id="edit-title">Nouvelle recette</div>
       <button class="p-more-btn" onclick="copyEditJson()" title="Copier le JSON" aria-label="Copier le JSON"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg></button>
     </div>
@@ -3854,6 +3857,18 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     </div>
   </div>
 
+  <!-- ── QUITTER UN FORMULAIRE MODIFIÉ (BL-325) ── Le voile = continuer. -->
+  <div class="mch-overlay quitter-overlay" id="quitter-modal" data-voile onclick="if(event.target===this)saisieContinuer()">
+    <div class="mch-modal-box" role="dialog" aria-modal="true" aria-labelledby="quitter-titre">
+      <div class="mch-modal-title" id="quitter-titre">Modifications non enregistrées</div>
+      <div class="quitter-btns">
+        <button class="btn btn--primary btn--block" id="quitter-ok" onclick="saisieEnregistrer()">Enregistrer</button>
+        <button class="btn btn--danger btn--block" onclick="saisieAbandonner()">Abandonner les modifications</button>
+        <button class="btn btn--ghost btn--block" onclick="saisieContinuer()">Continuer la saisie</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DRAWER -->
   <div class="drawer-overlay" id="overlay" onclick="toggleDrawer()"></div>
   <div class="drawer" id="drawer">
@@ -4016,7 +4031,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <!-- EDIT PANEL -->
   <div class="ing-edit-panel" id="ing-editPanel">
     <div class="ing-panel-head">
-      <button class="ing-panel-back" onclick="ingCloseEditPanel()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
+      <button class="ing-panel-back" onclick="saisieQuitter('ingredient')" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
       <span class="ing-panel-title" id="ing-editTitle"></span>
       <span></span>
     </div>
@@ -4212,7 +4227,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <!-- ══ PANEL CRÉATION PRODUIT ════════════════════════════════════════════ -->
   <div id="panel-new-produit">
     <div class="pnp-header">
-      <div class="pnp-back" onclick="closeNewProduit()" role="button" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></div>
+      <div class="pnp-back" onclick="saisieQuitter('nouveauProduit')" role="button" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></div>
       <div class="pnp-title">Nouveau produit</div>
       <div class="pnp-save" onclick="saveNewProduit()">Enregistrer</div>
     </div>
@@ -4312,7 +4327,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
   <!-- ══ PANEL ÉDITION PRODUIT ════════════════════════════════════════════════ -->
   <div class="stock-edit-panel" id="stock-editPanel">
     <div class="ing-panel-head">
-      <button class="ing-panel-back" onclick="stockCloseEdit()" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
+      <button class="ing-panel-back" onclick="saisieQuitter('produit')" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
       <span class="ing-panel-title" id="stock-editTitle"></span>
       <span></span>
     </div>
@@ -5286,7 +5301,10 @@ function _stockOpenEdit(id) {
   document.getElementById('stock-editIngSuggest').style.display = 'none';
   _stockRenderIngPreview(s.ingredient_icone || null);
 
+  // Pas d'entree d'historique ici : on reprend celle de la fiche, qui vient de
+  // se fermer (stockOpenEditFromDetail, seul appelant).
   document.getElementById('stock-editPanel').classList.add('open');
+  saisieDepart('produit');
 }
 
 // Date limite suggérée = aujourd'hui + durée de conservation de l'ingrédient.
@@ -5307,7 +5325,7 @@ function stockDlcSuggPick() {
 }
 
 function stockCloseEdit() {
-  document.getElementById('stock-editPanel').classList.remove('open');
+  _navFenetreFermer('stock-editPanel');
   _stockEditingId = null;
 }
 
@@ -6394,19 +6412,18 @@ let _navRetourEnCours = false;   // true pendant une navigation declenchee par l
 // l'ordre suffit, pas besoin de suivre l'ordre d'ouverture reel.
 const NAV_PANNEAUX = [
   ['#scanner-modal.open',      () => scannerQuitter(true)],
-  ['#rv-import-overlay.open',  () => rvImportClose()],
-  ['#m-modal.on',              () => mClose()],
-  ['#m-ing-modal.on',          () => mIngClose()],
-  ['#m-free-ing-modal.on',     () => mFreeIngClose()],
-  ['#smt-app.on',              () => smtAppliquerFermer()],
+  // Le retour vaut « continuer » : le formulaire reste, avec son entree.
+  ['#quitter-modal.open',      () => { saisieContinuer(); _navPanneauOuvert(); }],
+  // Toute feuille ou fenetre a voile, presente ou future : on passe par le
+  // clic sur son voile, donc par sa propre fonction de fermeture (BL-330).
+  ['.sheet-overlay.on, .sheet-overlay.open, [data-voile].on, [data-voile].open', () => _sheetFermer(_sheetOuverte())],
   ['#smt-panel.open',          () => smtFermer()],
-  ['#cl-mmodal.on',            () => clCloseMmodal()],
-  ['#mch-modal.open',          () => document.getElementById('mch-modal').classList.remove('open')],
-  ['#panel-edit.open',         () => closeEdit()],
+  ['#panel-edit.open',         () => saisieQuitter('recette', true)],
   ['#panel-detail.open',       () => closeDetail()],
-  ['#ing-editPanel.open',      () => ingCloseEditPanel()],
+  ['#ing-editPanel.open',      () => saisieQuitter('ingredient', true)],
   ['#ing-detailPanel.open',    () => ingCloseDetailPanel()],
-  ['#stock-editPanel.open',    () => stockCloseEdit()],
+  ['#panel-new-produit.open',  () => saisieQuitter('nouveauProduit', true)],
+  ['#stock-editPanel.open',    () => saisieQuitter('produit', true)],
   ['#stock-detailPanel.open',  () => stockCloseDetail()],
   // Le volet lateral en dernier : il est sous les panneaux. Sans lui ici,
   // le retour changeait de page en le laissant ouvert par-dessus (BL-211).
@@ -6418,7 +6435,9 @@ const NAV_PANNEAUX = [
 function _navFermerPanneau() {
   for (const [sel, fermer] of NAV_PANNEAUX) {
     if (document.querySelector(sel)) {
+      _navFermeture = true;
       try { fermer(); } catch(e) { console.warn('[retour] fermeture :', e.message); }
+      finally { _navFermeture = false; }
       return true;
     }
   }
@@ -6434,6 +6453,129 @@ function _navPanneauOuvert() {
     history.pushState({ kcPanneau: true, kcPage: page }, '');
   } catch(e) {}
 }
+
+// Fermeture par un bouton et non par le retour : on retire l'entree posee a
+// l'ouverture, sinon le retour suivant ne ferait rien (BL-330). A ne pas
+// appeler si un autre panneau s'ouvre dans la foulee : history.back() est
+// differe et retirerait l'entree du nouveau.
+let _navFermeture = false;       // true pendant une fermeture par le retour
+let _navIgnorer = 0;             // popstate que nous avons provoques nous-memes
+function _navPanneauFerme() {
+  try {
+    if (_navFermeture || !(history.state && history.state.kcPanneau)) return;
+    _navIgnorer++;
+    history.back();
+  } catch(e) {}
+}
+// Fenetres des pages Rayons et Marchands, et formulaires (BL-330, BL-325).
+function _navFenetreOuvrir(id) {
+  const el = document.getElementById(id);
+  if (!el.classList.contains('open')) _navPanneauOuvert();
+  el.classList.add('open');
+}
+function _navFenetreFermer(id) {
+  const el = document.getElementById(id);
+  if (!el.classList.contains('open')) return;
+  el.classList.remove('open');
+  _navPanneauFerme();
+}
+
+// ── Quitter un formulaire sans perdre la saisie (BL-325) ───────────────────
+// Un formulaire = quatre choses : le selecteur qui dit qu'il est a l'ecran, un
+// texte qui resume sa saisie, sa fonction d'enregistrement, sa fermeture.
+// `saisieDepart()` photographie la saisie a l'ouverture ; elle est « modifiee »
+// si le resume a change depuis. Revenir a la valeur d'origine ne demande rien.
+// Les modules Ingredients et Suggestions, enfermes dans leur IIFE, ajoutent le
+// leur eux-memes.
+const _val = id => document.getElementById(id).value.trim();
+const SAISIES = {
+  recette: {
+    sel: '#panel-edit.open',
+    etat: () => [
+      ['e-nom','ev3-photo-hidden','e-desc','e-portions','e-prep','e-cuisson','e-source','e-remarque'].map(_val),
+      [..._eSelTags].sort(), _eNote, !!_eFavori,
+      // Une ligne encore vide n'est pas une saisie.
+      _eIngr.map(i => [i.nom, i.qty, i.unite, i.note].map(v => String(v ?? '').trim()).concat(i.type || 'ingredient')).filter(l => l.slice(0, 4).some(Boolean)),
+      _eSteps.map(s => [s.titre, s.texte, s.timer || ''].map(v => String(v ?? '').trim())).filter(l => l.some(Boolean)),
+    ],
+    enregistrer: () => saveRecette(),
+    fermer: () => { closeEdit(); _navPanneauFerme(); },
+  },
+  produit: {
+    sel: '#stock-editPanel.open',
+    etat: () => [
+      ['stock-editNom','stock-editMarque','stock-editContenance','stock-editUnite','stock-editDlc','stock-editIngId'].map(_val),
+      _stockEditZone, _stockEditRayonId || null, !!_stockPendingPhotoFile,
+    ],
+    enregistrer: () => stockSaveEdit(),
+    fermer: () => stockCloseEdit(),
+  },
+  nouveauProduit: {
+    sel: '#panel-new-produit.open',
+    etat: () => {
+      // L'ingredient rattache tout seul d'apres le nom n'est pas une saisie.
+      const ing = document.getElementById('pnp-ing-id');
+      return [['pnp-nom','pnp-marque','pnp-contenance','pnp-unite'].map(_val), _pnpZone,
+              ing.value === ing.dataset.auto ? '' : ing.value];
+    },
+    enregistrer: () => saveNewProduit(),
+    fermer: () => closeNewProduit(),
+  },
+};
+const _saisieAvant = {};
+let _saisieEnCours = null;       // { cle, suite } pendant que la question est posee
+function _saisieResume(cle) { return JSON.stringify(SAISIES[cle].etat()); }
+function saisieDepart(cle)  { _saisieAvant[cle] = _saisieResume(cle); }
+function saisieModifiee(cle) {
+  const s = SAISIES[cle];
+  return !!s && cle in _saisieAvant && !!document.querySelector(s.sel) && _saisieResume(cle) !== _saisieAvant[cle];
+}
+// Fleche de l'ecran et retour du telephone : meme regle.
+function saisieQuitter(cle, parRetour) {
+  if (!saisieModifiee(cle)) { SAISIES[cle].fermer(); return; }
+  if (parRetour) _navPanneauOuvert();   // le retour a consomme l'entree, on la remet
+  _saisieDemander(cle, () => SAISIES[cle].fermer());
+}
+// `suite` : ce qu'il faut faire apres « Abandonner ». Apres « Enregistrer »,
+// un panneau se ferme lui-meme ; une page (SAISIES.x.page) a besoin de `suite`.
+function _saisieDemander(cle, suite) {
+  _saisieEnCours = { cle, suite };
+  document.activeElement?.blur?.();     // le clavier cacherait la question
+  document.getElementById('quitter-modal').classList.add('open');
+}
+function saisieContinuer() {
+  _saisieEnCours = null;
+  document.getElementById('quitter-modal').classList.remove('open');
+}
+function saisieAbandonner() {
+  const q = _saisieEnCours; saisieContinuer(); if (!q) return;
+  SAISIES[q.cle].abandonner?.();
+  q.suite();
+}
+async function saisieEnregistrer() {
+  const q = _saisieEnCours; saisieContinuer(); if (!q) return;
+  // En cas d'echec la fonction l'annonce et laisse la saisie a l'ecran.
+  const ok = await SAISIES[q.cle].enregistrer();
+  if (SAISIES[q.cle].page && ok) q.suite();
+}
+// Page dont la saisie vit a l'ecran (Suggestions) : appele en tete de
+// switchPage. true = on reste, la question est posee.
+function _saisieRetientPage(vers, aller) {
+  const cle = Object.keys(SAISIES).find(c => SAISIES[c].page && saisieModifiee(c));
+  if (!cle) return false;
+  const page = SAISIES[cle].page;
+  if (vers === page) return true;       // deja dessus : recharger effacerait la saisie
+  if (_navRetourEnCours) {
+    try { history.pushState({ kcPage: page }, ''); } catch(e) {}
+    aller = () => history.back();       // rejoue le meme retour, saisie reglee
+  }
+  _saisieDemander(cle, aller);
+  return true;
+}
+// Fermeture de l'onglet ou rechargement : le navigateur pose sa propre question.
+window.addEventListener('beforeunload', e => {
+  if (Object.keys(SAISIES).some(saisieModifiee)) { e.preventDefault(); e.returnValue = ''; }
+});
 
 // Appele a la fin de switchPage. Rien n'est empile quand la navigation vient
 // elle-meme du bouton retour, sinon on ne remonterait jamais.
@@ -6459,6 +6601,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // panneau. On regarde l'ecran. Si un panneau est ouvert, l'entree qui vient
     // d'etre consommee est celle posee a son ouverture : on le ferme, et il n'y
     // a rien a remettre dans l'historique.
+    if (_navIgnorer) { _navIgnorer--; return; }   // retrait d'entree, voir _navPanneauFerme
     if (_navFermerPanneau()) return;
     const page = (e.state || {}).kcPage;
     if (!page || !document.getElementById('page-' + page)) return;  // rien de connu : on laisse quitter
@@ -6471,6 +6614,8 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function switchPage(tab, page, title) {
+  // Une saisie non enregistree retient la page (BL-325).
+  if (_saisieRetientPage(page, () => switchPage(tab, page, title))) return;
   // Le volet ne doit jamais survivre a un changement de page (BL-211).
   // Les entrees du volet le ferment deja elles-memes ; ceci couvre les
   // navigations declenchees par le code.
@@ -7665,7 +7810,10 @@ async function openNewProduit(code, nom) {
   // Reset zone → première zone disponible (défaut: À définir)
   _pnpZone = STOCK_ZONES.length > 0 ? STOCK_ZONES[0].key : 'À définir';
   document.querySelectorAll('.pnp-zone-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.getElementById('pnp-ing-id').dataset.auto = '';
+  _navPanneauOuvert();
   document.getElementById('panel-new-produit').classList.add('open');
+  saisieDepart('nouveauProduit');
   // Le nom pre-rempli doit chercher son ingredient comme une saisie au clavier.
   if (nom) pnpAutoMatchIng(nom);
 
@@ -7702,7 +7850,7 @@ async function openNewProduit(code, nom) {
 }
 
 function closeNewProduit() {
-  document.getElementById('panel-new-produit').classList.remove('open');
+  _navFenetreFermer('panel-new-produit');
 }
 
 function pnpZone(btn, zone) {
@@ -7786,7 +7934,11 @@ async function pnpAutoMatchIng(nomProduit) {
   // UN SEUL candidat : on le pose dans le champ, donc Baptiste le VOIT et
   // peut le changer. PLUSIEURS : on ne lie rien et on les propose — lier en
   // silence sur une correspondance douteuse est ce que la fiche interdit.
-  if (cands.length === 1) { pnpPickIng(cands[0].id, cands[0].nom); return; }
+  if (cands.length === 1) {
+    pnpPickIng(cands[0].id, cands[0].nom);
+    document.getElementById('pnp-ing-id').dataset.auto = cands[0].id;
+    return;
+  }
   if (cands.length > 1) _pnpProposer(cands);
 }
 
@@ -10239,8 +10391,10 @@ function fmtGrammesApprox(n) {
 }
 
 // ── DETAIL ────────────────────────────────────────────────────────────────────
-async function openDetail(id) {
-  _navPanneauOuvert();
+// Rouverte sur elle-meme (note, favori, apres une modification), la fiche a deja
+// son entree d'historique.
+async function openDetail(id, sansEntree) {
+  if (!sansEntree && !document.getElementById('panel-detail').classList.contains('open')) _navPanneauOuvert();
   let r = _rv.find(x=>String(x.id)===String(id)); if(!r) return;
   _currentId = id;
   try {
@@ -10554,11 +10708,13 @@ async function openEdit(id) {
   if(!_eSteps.length) _eSteps = [{titre:'',texte:'',timer:0}];
   document.getElementById('edit-title').textContent = r ? 'Modifier' : 'Nouvelle recette';
   buildFormV3(r);
+  _navPanneauOuvert();
   document.getElementById('panel-edit').classList.add('open');
   // APRES l'ouverture : `buildFormV3()` a rempli les champs pendant que le
   // panneau etait encore en `display:none`, ou toute hauteur mesuree vaut
   // zero (BL-237).
   _kcGrowTous(document.getElementById('panel-edit'));
+  saisieDepart('recette');
 }
 function closeEdit() { document.getElementById('panel-edit').classList.remove('open'); }
 
@@ -10889,7 +11045,10 @@ async function saveRecette() {
     if(!res.ok){ showToast(data.error||'Erreur sauvegarde','error'); return; }
     await loadRecettes();
     closeEdit();
-    if(_editId) openDetail(data.id);
+    // L'entree du formulaire : reprise par la fiche si elle s'ouvre, sinon retiree.
+    const ficheAOuvrir = _editId && !document.getElementById('panel-detail').classList.contains('open');
+    if (!ficheAOuvrir) _navPanneauFerme();
+    if(_editId) openDetail(data.id, true);
     showToast(_editId?'Recette mise à jour':'Recette créée','ok');
   } catch(e) { showToast('Erreur sauvegarde','error'); }
 }
@@ -13977,7 +14136,7 @@ function _ingPantryRefreshPanel(ingId, isPantry){
 }
 
 function _ingCloseEditPanel() {
-  document.getElementById('ing-editPanel').classList.remove('open');
+  _navFenetreFermer('ing-editPanel');
   _ingEditingId = null;
 }
 
@@ -14149,15 +14308,16 @@ function _ingRemoveConversion(id, unite) {
 
 function _ingOpenEditFromDetail() {
   _ingCloseDetailPanel();
-  setTimeout(() => _ingOpenEditPanel(_ingDetailId), 100);
+  setTimeout(() => _ingOpenEditPanel(_ingDetailId, null, true), 100);
 }
 
 // ─── Edit Panel ───
-function _ingOpenEditPanel(id, e) {
-  _navPanneauOuvert();
+// `depuisFiche` : la fiche vient de se fermer, on reprend son entree d'historique.
+function _ingOpenEditPanel(id, e, depuisFiche) {
   if (e) e.stopPropagation();
   const ing = _ingAll.find(i => i.id === id);
   if (!ing) return;
+  if (!depuisFiche) _navPanneauOuvert();
   _ingEditingId = id;
   _ingPendingPhotoFile = null;
   _ingAliasesLoaded   = [];
@@ -14242,7 +14402,18 @@ function _ingOpenEditPanel(id, e) {
   }
 
   document.getElementById('ing-editPanel').classList.add('open');
+  saisieDepart('ingredient');
 }
+SAISIES.ingredient = {
+  sel: '#ing-editPanel.open',
+  etat: () => [
+    ['ing-editName','ing-editNomPluriel','ing-editConservation','ing-editImageUrl'].map(_val),
+    _ingGetSelectedRayon('ing-rayonGrid'), [..._ingSaisonActive].sort((a, b) => a - b), !!_ingPendingPhotoFile,
+    _ingAliasesToAdd, _ingAliasesToDelete, _ingConvToAdd, _ingConvToDelete,
+  ],
+  enregistrer: () => _ingSaveIngredient(),
+  fermer: () => _ingCloseEditPanel(),
+};
 
 function _ingRenderRayonGrid(containerId, selected) {
   const parents  = _ingRayons.filter(r => !r.parent_id);
@@ -15395,11 +15566,11 @@ function _ryOpenModal(id) {
     roots.map(x => `<option value="${x.id}"${r?.parent_id === x.id ? ' selected' : ''}>${x.nom}</option>`).join('');
   // Bouton dissocier si enfant
   document.getElementById('ry-dissocier-btn').style.display = (r?.parent_id) ? 'inline-block' : 'none';
-  document.getElementById('ry-modal').classList.add('open');
+  _navFenetreOuvrir('ry-modal');
   setTimeout(() => document.getElementById('ry-nom-input').focus(), 120);
 }
 
-function _ryCloseModal() { document.getElementById('ry-modal').classList.remove('open'); }
+function _ryCloseModal() { _navFenetreFermer('ry-modal'); }
 
 function _ryHandleImg(event) {
   const file = event.target.files[0];
@@ -15484,8 +15655,8 @@ function _ryConfirmDelete(id) {
 }
 
 // ── Import bulk ───────────────────────────────────────────────────────────────
-function _ryShowImportModal() { document.getElementById('ry-import-modal').classList.add('open'); }
-function _ryCloseImportModal() { document.getElementById('ry-import-modal').classList.remove('open'); }
+function _ryShowImportModal() { _navFenetreOuvrir('ry-import-modal'); }
+function _ryCloseImportModal() { _navFenetreFermer('ry-import-modal'); }
 
 const _RY_CARREFOUR = [
   { nom:'Fruits et Légumes', emoji:'🥦', children:[
@@ -15785,12 +15956,12 @@ function _mchOpenModalMarchand(id) {
     if (ts) ts.value = '';
   }
   _mchUpdateImagePreview();
-  document.getElementById('mch-modal').classList.add('open');
+  _navFenetreOuvrir('mch-modal');
   setTimeout(() => nomInp.focus(), 120);
 }
 
 function _mchCloseModalMarchand() {
-  document.getElementById('mch-modal').classList.remove('open');
+  _navFenetreFermer('mch-modal');
 }
 
 async function _mchSaveMarchand() {
@@ -15840,12 +16011,12 @@ function _mchOpenModalRayon(mId, rId) {
     nomInp.value = '';
   }
   _mchRayUpdateImagePreview();
-  document.getElementById('mch-ray-modal').classList.add('open');
+  _navFenetreOuvrir('mch-ray-modal');
   setTimeout(() => nomInp.focus(), 120);
 }
 
 function _mchCloseModalRayon() {
-  document.getElementById('mch-ray-modal').classList.remove('open');
+  _navFenetreFermer('mch-ray-modal');
 }
 
 async function _mchSaveRayon() {
@@ -15880,9 +16051,9 @@ function _mchOpenConfirm(title, body, cb) {
   document.getElementById('mch-confirm-title').textContent = title;
   document.getElementById('mch-confirm-body').textContent  = body;
   document.getElementById('mch-confirm-ok-btn').onclick = () => { _mchCloseConfirm(); cb(); };
-  document.getElementById('mch-confirm-modal').classList.add('open');
+  _navFenetreOuvrir('mch-confirm-modal');
 }
-function _mchCloseConfirm() { document.getElementById('mch-confirm-modal').classList.remove('open'); }
+function _mchCloseConfirm() { _navFenetreFermer('mch-confirm-modal'); }
 
 function _mchConfirmDeleteMarchand(id) {
   const m = _mchData.find(x => x.id === id);
@@ -16085,6 +16256,27 @@ window._sgcLoad = async function() {
   }
   _sgcSortOnce();
   _sgcRender();
+  if (!_panne.has('suggestions')) _sgcMemoriser();
+};
+
+// `_open` (regle depliee) est de l'affichage, pas une saisie.
+const _sgcJson = () => JSON.stringify(_sgcRules, (k, v) => k === '_open' ? undefined : v);
+let _sgcCopie = '[]';            // regles telles qu'en base, pour « Abandonner »
+function _sgcMemoriser() { _sgcCopie = _sgcJson(); saisieDepart('suggestions'); }
+SAISIES.suggestions = {
+  sel: '#page-suggestion-config.active',
+  page: 'suggestion-config',
+  etat: () => {
+    // Le nom et le nombre de jours s'enregistrent au `change`, donc a la sortie
+    // du champ : le retour du telephone peut arriver avant.
+    const ch = document.activeElement;
+    if (ch && ch.closest('#sgc-list') && ch.matches('input, textarea') && ch.value !== ch.defaultValue) ch.dispatchEvent(new Event('change'));
+    return JSON.parse(_sgcJson(), (k, v) => typeof v === 'number' ? String(v) : v);
+  },
+  enregistrer: () => _sgcSave(),
+  // Sans reseau, la page se rouvre sur la copie en memoire : elle doit etre
+  // celle de la base, pas les modifications abandonnees.
+  abandonner: () => { _sgcRules = JSON.parse(_sgcCopie); saisieDepart('suggestions'); },
 };
 
 function _sgcSortOnce() {
@@ -16187,9 +16379,12 @@ window._sgcSetCondType  = function(idx,ci,type){ const c=_sgcRules[idx].conditio
 window._sgcSetCondVal   = function(idx,ci,v) { _sgcRules[idx].conditions[ci].val=v; };
 window._sgcSave         = async function() {
   try {
-    await fetch('/api/suggestion-rules',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_sgcRules)});
+    const r = await fetch('/api/suggestion-rules',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_sgcRules)});
+    if (!r.ok) throw new Error(r.status);
+    _sgcMemoriser();
     showToast('Règles enregistrées','ok');
-  } catch(_) { showToast('Erreur lors de l\'enregistrement','err'); }
+    return true;
+  } catch(_) { showToast('Règles non enregistrées : le serveur ne répond pas','err'); return false; }
 };
 })();
 
