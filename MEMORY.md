@@ -9,7 +9,7 @@ qui n'a accès ni aux mémoires locales de la machine de Baptiste ni à son Noti
 **À lire au début de toute session**, avec [CLAUDE.md](CLAUDE.md) (règles de code, historique
 détaillé des versions) et [DESIGN.md](DESIGN.md) (charte visuelle, tokens CSS).
 
-Dernière mise à jour : 23 décembre 2026 — v0.10.339.
+Dernière mise à jour : 23 décembre 2026 — v0.10.340.
 
 ---
 

@@ -884,7 +884,12 @@ app.patch('/api/ingredients/:id', (req, res) => {
   ['nom','categorie','rayon_id','seuil_alerte','icone','saison','nom_pluriel','parent_id','duree_conservation_jours','toujours_dispo'].forEach(k => { if (req.body[k] !== undefined) { f.push(k+'=?'); v.push(req.body[k]); } });
   if (!f.length) return res.status(400).json({ error: 'Rien à modifier' });
   v.push(req.params.id);
-  db.prepare(`UPDATE ingredients SET ${f.join(',')} WHERE id=?`).run(...v);
+  try {
+    db.prepare(`UPDATE ingredients SET ${f.join(',')} WHERE id=?`).run(...v);
+  } catch(e) {
+    const pris = e.message.includes('UNIQUE');
+    return res.status(pris ? 409 : 500).json({ error: pris ? 'ce nom existe déjà' : e.message });
+  }
   res.json(db.prepare('SELECT * FROM ingredients WHERE id=?').get(req.params.id));
 });
 
@@ -917,12 +922,26 @@ app.post('/api/produits/:id/photo', (req, res) => {
 });
 
 app.delete('/api/ingredients/:id', (req, res) => {
+  const { id } = req.params;
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   try {
-    const n = db.prepare('SELECT COUNT(*) as n FROM produits WHERE ingredient_id=?').get(req.params.id).n;
-    if (n > 0) return res.status(409).json({ error: `${n} produit(s) lié(s)` });
-  } catch(_) {}
-  db.prepare('DELETE FROM ingredients WHERE id=?').run(req.params.id);
-  res.status(204).end();
+    // Dit pourquoi au lieu de laisser la base refuser avec une erreur 500 (BL-321).
+    const nr = db.prepare('SELECT COUNT(DISTINCT recette_id) as n FROM recette_ingredients WHERE ingredient_id=?').get(id).n;
+    const np = db.prepare('SELECT COUNT(*) as n FROM produits WHERE ingredient_id=?').get(id).n;
+    const raisons = [nr && `utilisé dans ${pl(nr, 'recette')}`, np && `lié à ${pl(np, 'produit')}`].filter(Boolean);
+    if (raisons.length) return res.status(409).json({ error: raisons.join(' et ') });
+    db.transaction(() => {
+      // Simples liens : l'article de courses garde son nom, les
+      // sous-ingrédients remontent à la racine.
+      db.prepare('UPDATE courses_items SET ingredient_id=NULL WHERE ingredient_id=?').run(id);
+      db.prepare('UPDATE ingredients SET parent_id=NULL WHERE parent_id=?').run(id);
+      db.prepare('DELETE FROM ingredients WHERE id=?').run(id);
+    })();
+    res.status(204).end();
+  } catch(e) {
+    console.error('[DELETE /api/ingredients/:id]', e.message);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // ── Aliases routes ──────────────────────────────────────────────────────────
@@ -1227,10 +1246,21 @@ app.patch('/api/produits/:id', (req, res) => {
 
 app.delete('/api/produits/:id', (req, res) => {
   const { id } = req.params;
-  db.prepare('DELETE FROM mouvements WHERE produit_id=?').run(id);
-  db.prepare('DELETE FROM stocks WHERE produit_id=?').run(id);
-  db.prepare('DELETE FROM produits WHERE id=?').run(id);
-  res.json({ ok: true });
+  try {
+    // Tout ou rien. Un article de courses qui cite le produit bloquait la
+    // dernière ligne : le stock était déjà effacé et le produit restait,
+    // invisible partout (BL-321). L'article garde son nom, il perd le lien.
+    db.transaction(() => {
+      db.prepare('UPDATE courses_items SET produit_id=NULL WHERE produit_id=?').run(id);
+      db.prepare('DELETE FROM mouvements WHERE produit_id=?').run(id);
+      db.prepare('DELETE FROM stocks WHERE produit_id=?').run(id);
+      db.prepare('DELETE FROM produits WHERE id=?').run(id);
+    })();
+    res.json({ ok: true });
+  } catch(e) {
+    console.error('[DELETE /api/produits/:id]', e.message);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -2248,7 +2278,7 @@ app.post('/api/rayons', (req, res) => {
     const r = db.prepare('INSERT INTO rayons(nom,emoji,parent_id) VALUES(?,?,?)').run(nom.trim(), emoji, parent_id || null);
     res.status(201).json(db.prepare('SELECT * FROM rayons WHERE id=?').get(r.lastInsertRowid));
   } catch(e) {
-    res.status(e.message.includes('UNIQUE') ? 409 : 500).json({ error: e.message.includes('UNIQUE') ? 'Rayon déjà existant' : e.message });
+    res.status(e.message.includes('UNIQUE') ? 409 : 500).json({ error: e.message.includes('UNIQUE') ? 'ce nom existe déjà' : e.message });
   }
 });
 
@@ -2257,23 +2287,20 @@ app.post('/api/rayons/bulk-import', (req, res) => {
   if (!Array.isArray(rayons)) return res.status(400).json({ error: 'rayons[] requis' });
   try {
     const ins = db.prepare('INSERT OR IGNORE INTO rayons(nom,emoji,parent_id,position) VALUES(?,?,?,?)');
-    let imported = 0;
+    let imported = 0;   // rayons réellement créés, pas ceux qui existaient déjà
     db.transaction(() => {
       rayons.forEach((r, pi) => {
-        ins.run(r.nom.trim(), r.emoji || '📦', null, pi);
+        imported += ins.run(r.nom.trim(), r.emoji || '📦', null, pi).changes;
         const parent = db.prepare('SELECT id FROM rayons WHERE nom=?').get(r.nom.trim());
         if (!parent) return;
         (r.children || []).forEach((c, ci) => {
-          ins.run(c.nom.trim(), c.emoji || '📦', parent.id, ci);
-          imported++;
+          imported += ins.run(c.nom.trim(), c.emoji || '📦', parent.id, ci).changes;
           const child = db.prepare('SELECT id FROM rayons WHERE nom=?').get(c.nom.trim());
           if (!child) return;
           (c.children || []).forEach((g, gi) => {
-            ins.run(g.nom.trim(), g.emoji || '📦', child.id, gi);
-            imported++;
+            imported += ins.run(g.nom.trim(), g.emoji || '📦', child.id, gi).changes;
           });
         });
-        imported++;
       });
     })();
     res.json({ ok: true, imported });
@@ -2316,7 +2343,8 @@ app.patch('/api/rayons/:id', (req, res) => {
     db.prepare(`UPDATE rayons SET ${f.join(',')} WHERE id=?`).run(...v);
     res.json(db.prepare('SELECT * FROM rayons WHERE id=?').get(req.params.id));
   } catch(e) {
-    res.status(409).json({ error: 'Nom déjà utilisé' });
+    const pris = e.message.includes('UNIQUE');
+    res.status(pris ? 409 : 500).json({ error: pris ? 'ce nom existe déjà' : e.message });
   }
 });
 
@@ -2379,10 +2407,10 @@ app.get('/api/marchands', (_req, res) => {
 });
 
 app.post('/api/marchands', (req, res) => {
-  const { nom, emoji='🏪', image=null } = req.body;
+  const { nom, emoji='🏪', image=null, search_url='' } = req.body;
   if (!nom?.trim()) return res.status(400).json({ error: 'nom requis' });
   const pos = db.prepare('SELECT COALESCE(MAX(position)+1,0) AS p FROM marchands').get().p;
-  const r = db.prepare('INSERT INTO marchands(nom,emoji,image,position) VALUES(?,?,?,?)').run(nom.trim(), emoji, image, pos);
+  const r = db.prepare('INSERT INTO marchands(nom,emoji,image,position,search_url) VALUES(?,?,?,?,?)').run(nom.trim(), emoji, image, pos, String(search_url || '').trim());
   res.status(201).json(getMarchand(r.lastInsertRowid));
 });
 

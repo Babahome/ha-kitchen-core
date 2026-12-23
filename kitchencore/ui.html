@@ -3056,7 +3056,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         <div class="bk-card">
           <div class="bk-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Exporter mes données</div>
           <div class="bk-desc">Télécharge un fichier contenant toutes vos recettes, ingrédients, stocks, courses et photos. À envoyer ensuite à la personne qui veut importer vos données (mail, clé USB…).</div>
-          <button class="btn btn--primary btn--block" id="bk-export-btn" onclick="bkExport()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Télécharger la sauvegarde</button>
+          <button class="btn btn--primary btn--block" onclick="bkExport(this)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Télécharger la sauvegarde</button>
         </div>
 
         <div class="bk-card">
@@ -3070,13 +3070,17 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
             <div class="bk-sep"></div>
             <div style="font-size:.85rem;font-weight:800;margin-bottom:4px">Comment importer ?</div>
             <label class="bk-radio">
-              <input type="radio" name="bk-mode" value="replace" checked>
-              <div><span class="t">Remplacer tout</span><span class="s">Efface toutes les données actuelles de l'app et les remplace par celles du fichier. Recommandé si l'app est vide.</span></div>
-            </label>
-            <label class="bk-radio">
-              <input type="radio" name="bk-mode" value="merge">
+              <input type="radio" name="bk-mode" value="merge" checked autocomplete="off" onchange="bkModeChange()">
               <div><span class="t">Ajouter sans effacer</span><span class="s">Ajoute les données du fichier à celles déjà présentes (les doublons de noms sont réutilisés, rien n'est effacé).</span></div>
             </label>
+            <label class="bk-radio">
+              <input type="radio" name="bk-mode" value="replace" autocomplete="off" onchange="bkModeChange()">
+              <div><span class="t">Remplacer tout</span><span class="s">Efface toutes les données actuelles de l'app et les remplace par celles du fichier. Recommandé si l'app est vide.</span></div>
+            </label>
+            <div id="bk-avant" class="bk-result" style="display:none">
+              <div style="margin-bottom:10px">Tout ce qui est dans l'app sera effacé. Gardez d'abord une copie, pour pouvoir revenir en arrière.</div>
+              <button class="btn btn--secondary btn--block" onclick="bkExport(this)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg> Télécharger une sauvegarde</button>
+            </div>
             <button class="btn btn--primary btn--block" id="bk-import-btn" onclick="bkImport()" style="margin-top:8px"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg> Importer</button>
           </div>
 
@@ -4781,10 +4785,7 @@ async function _stockRestaurer(id, avant) {
       if (avant.pourcentage !== undefined) item.pourcentage = avant.pourcentage;
     }
     if (avant.pourcentage !== undefined && avant.pourcentage !== null) {
-      await fetch(`/api/produits/${id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pourcentage: avant.pourcentage })
-      });
+      await _ecrireApi(`/api/produits/${id}`, 'PATCH', { pourcentage: avant.pourcentage });
     }
     _stockOrGpRender();
     showToast('Remis dans le stock', 'ok');
@@ -4867,9 +4868,7 @@ async function stockChangeQty(id, delta, btn) {
   try {
     const endpoint = delta > 0 ? 'ajouter' : 'consommer';
     const body = delta > 0 ? { packs: 1 } : {};
-    await fetch(`/api/stocks/${id}/${endpoint}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
+    await _ecrireApi(`/api/stocks/${id}/${endpoint}`, 'POST', body);
     const item = _stockItems.find(s => s.produit_id === id);
     if (item) {
       if (delta > 0) {
@@ -4880,7 +4879,7 @@ async function stockChangeQty(id, delta, btn) {
     }
     _stockRender();
     if (delta < 0 && qty - 1 === 0) showToast('Stock vide', 'warn');
-  } catch(e) { showToast('Erreur réseau', 'error'); }
+  } catch(e) { _echec('Quantité non modifiée', e); }
 }
 
 function stockToggleSelectMode() {
@@ -4945,13 +4944,13 @@ async function stockDeleteSelected() {
   const ids = [..._stockSelectedIds];
   if (!ids.length) return;
   if (!confirm(`Supprimer ${ids.length} produit(s) définitivement ?`)) return;
-  try {
-    await Promise.all(ids.map(id => fetch(`/api/produits/${id}`, { method: 'DELETE' })));
-    _stockSelectMode = false;
-    _stockSelectedIds.clear();
-    await _stockLoad();
-    showToast(`${ids.length} produit(s) supprimé(s)`);
-  } catch(e) { showToast('Erreur suppression', 'error'); }
+  const lot = await _ecrireLot(ids, id => _ecrireApi(`/api/produits/${id}`, 'DELETE'));
+  // Ce qui n'a pas pu être supprimé reste coché, prêt pour un nouvel essai.
+  lot.ok.forEach(id => _stockSelectedIds.delete(id));
+  if (!_stockSelectedIds.size) _stockSelectMode = false;
+  await _stockLoad();
+  _stockUpdateFab();
+  _toastLot(lot, n => `${n} produit(s) supprimé(s)`);
 }
 
 async function stockAddSelectedToCourses() {
@@ -4999,17 +4998,12 @@ async function stockChangeZoneSelected(zone) {
   stockCloseZonePicker();
   const ids = [..._stockSelectedIds];
   if (!ids.length) return;
-  try {
-    await Promise.all(ids.map(id => fetch(`/api/stocks/${id}/ajouter`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ packs: 0, zone })
-    })));
-    _stockSelectedIds.clear();
-    _stockSelectMode = false;
-    await _stockLoad();
-    showToast(`Zone mise à jour : ${zone}`);
-  } catch(e) { showToast('Erreur réseau', 'error'); }
+  const lot = await _ecrireLot(ids, id => _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { packs: 0, zone }));
+  lot.ok.forEach(id => _stockSelectedIds.delete(id));
+  if (!_stockSelectedIds.size) _stockSelectMode = false;
+  await _stockLoad();
+  _stockUpdateFab();
+  _toastLot(lot, n => `${n} produit(s) rangé(s) dans ${zone}`);
 }
 
 window.stockToggleSelectMode      = stockToggleSelectMode;
@@ -5163,18 +5157,25 @@ async function stockDetailPickPct(val) {
   s.pourcentage = val;
   const qty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
   try {
-    await fetch(`/api/produits/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pourcentage: val }) });
+    await _ecrireApi(`/api/produits/${id}`, 'PATCH', { pourcentage: val });
     if (val === 0 && qty > 0) {
       for (let i = 0; i < qty; i++) {
-        await fetch(`/api/stocks/${id}/consommer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        await _ecrireApi(`/api/stocks/${id}/consommer`, 'POST', {});
       }
       s.packs_pleins = 0; s.unites_ouvert = 0;
       showToast('Stock vide', 'warn');
     } else if (val > 0 && qty === 0) {
-      await fetch(`/api/stocks/${id}/ajouter`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unites: 1 }) });
+      await _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { unites: 1 });
       s.unites_ouvert = 1;
     }
-  } catch(e) { showToast('Erreur réseau', 'error'); }
+  } catch(e) {
+    // Le curseur a déjà bougé : on revient à ce que dit la base.
+    _echec('Niveau non enregistré', e);
+    await _stockLoad();
+    const vrai = _stockItems.find(i => i.produit_id === id);
+    if (vrai && vrai !== s) _stockRenderHeroStats((vrai.packs_pleins || 0) + (vrai.unites_ouvert || 0), vrai.pourcentage);
+    return;
+  }
   const newQty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
   _stockRenderHeroStats(newQty, val);
   _stockRender();
@@ -5212,9 +5213,7 @@ async function stockDetailChangeQty(delta) {
   try {
     const endpoint = delta > 0 ? 'ajouter' : 'consommer';
     const body = delta > 0 ? { packs: 1 } : {};
-    await fetch(`/api/stocks/${_stockDetailId}/${endpoint}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
+    await _ecrireApi(`/api/stocks/${_stockDetailId}/${endpoint}`, 'POST', body);
     if (delta > 0) {
       s.packs_pleins = (s.packs_pleins || 0) + 1;
       s.pourcentage = 100;
@@ -5225,7 +5224,7 @@ async function stockDetailChangeQty(delta) {
     _stockRenderHeroStats(newQty, s2 ? s2.pourcentage : null);
     _stockRender();
     if (delta < 0 && newQty === 0) showToast('Stock vide', 'warn');
-  } catch(e) { showToast('Erreur réseau', 'error'); }
+  } catch(e) { _echec('Quantité non modifiée', e); }
 }
 
 function stockOpenEditFromDetail() {
@@ -5235,9 +5234,8 @@ function stockOpenEditFromDetail() {
 
 async function stockDetailSaveDlc() {
   const val = document.getElementById('stock-detailDlcInput').value || null;
-  await fetch(`/api/stocks/${_stockDetailId}/dlc`, {
-    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dlc: val })
-  });
+  try { await _ecrireApi(`/api/stocks/${_stockDetailId}/dlc`, 'PATCH', { dlc: val }); }
+  catch(e) { _echec('Date non enregistrée', e); return; }
   await _stockLoad();
   const s = _stockItems.find(i => i.produit_id === _stockDetailId);
   if (s) _stockOpenDetail(s.produit_id);
@@ -5439,10 +5437,7 @@ function _pctLabelColor(v) {
 async function _stockPctSave(id, val, pctAvant = null) {
   if (!id) return;
   try {
-    await fetch(`/api/produits/${id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pourcentage: val })
-    });
+    await _ecrireApi(`/api/produits/${id}`, 'PATCH', { pourcentage: val });
     const item = _stockItems.find(i => i.produit_id === id);
     const qty = item ? (item.packs_pleins || 0) + (item.unites_ouvert || 0) : 0;
     // Mettre le niveau a zero vide le stock, et le remonter au-dessus de zero
@@ -5454,17 +5449,23 @@ async function _stockPctSave(id, val, pctAvant = null) {
                       unites: item ? (item.unites_ouvert || 0) : 0,
                       pourcentage: pctAvant };
       for (let i = 0; i < qty; i++) {
-        await fetch(`/api/stocks/${id}/consommer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        await _ecrireApi(`/api/stocks/${id}/consommer`, 'POST', {});
       }
       if (item) { item.packs_pleins = 0; item.unites_ouvert = 0; }
       showToast('Stock vide', 'warn', { label: 'Annuler', onClick: () => _stockRestaurer(id, avant) });
       _stockOrGpRender();
     } else if (val > 0 && qty === 0) {
-      await fetch(`/api/stocks/${id}/ajouter`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unites: 1 }) });
+      await _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { unites: 1 });
       if (item) item.unites_ouvert = 1;
       _stockOrGpRender();
     }
-  } catch(e) { showToast('Erreur réseau', 'error'); }
+  } catch(e) {
+    // Le curseur a déjà bougé : on revient à ce que dit la base.
+    _echec('Niveau non enregistré', e);
+    const item = _stockItems.find(i => i.produit_id === id);
+    if (item && pctAvant !== null && !Number.isNaN(pctAvant)) item.pourcentage = pctAvant;
+    await _stockLoad();
+  }
 }
 
 async function stockSearchIng(q) {
@@ -5546,12 +5547,7 @@ async function stockSaveEdit() {
         r.onerror = reject;
         r.readAsDataURL(_stockPendingPhotoFile);
       });
-      const upRes = await fetch(`/api/produits/${id}/photo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base64, mime: _stockPendingPhotoFile.type || 'image/jpeg' })
-      });
-      if (!upRes.ok) { showToast('Erreur upload photo', 'error'); return; }
+      await _ecrireApi(`/api/produits/${id}/photo`, 'POST', { base64, mime: _stockPendingPhotoFile.type || 'image/jpeg' });
       photoUploaded = true;
     }
 
@@ -5566,33 +5562,21 @@ async function stockSaveEdit() {
       unite: document.getElementById('stock-editUnite').value.trim() || null,
       rayon_id: _stockEditRayonId || null,
     };
-    const rp = await fetch(`/api/produits/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    if (!rp.ok) throw new Error('Erreur sauvegarde');
+    await _ecrireApi(`/api/produits/${id}`, 'PATCH', body);
 
     // 3. Sauvegarder la DLC
-    const dlcVal = document.getElementById('stock-editDlc').value || null;
-    await fetch(`/api/stocks/${id}/dlc`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dlc: dlcVal })
-    });
+    await _ecrireApi(`/api/stocks/${id}/dlc`, 'PATCH', { dlc: document.getElementById('stock-editDlc').value || null });
 
     // 4. Changer la zone si nécessaire
     const s = _stockItems.find(i => i.produit_id === id);
     if (s && _stockEditZone !== s.zone) {
-      await fetch(`/api/stocks/${id}/ajouter`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packs: 0, zone: _stockEditZone })
-      });
+      await _ecrireApi(`/api/stocks/${id}/ajouter`, 'POST', { packs: 0, zone: _stockEditZone });
     }
 
     stockCloseEdit();
     await _stockLoad();
     showToast('Produit mis à jour');
-  } catch(e) { showToast('Erreur sauvegarde', 'error'); }
+  } catch(e) { _echec('Produit non enregistré', e); }
 }
 
 async function stockDeleteFromEdit() {
@@ -5601,12 +5585,11 @@ async function stockDeleteFromEdit() {
   const s = _stockItems.find(i => i.produit_id === id);
   const nom = s?.produit_nom || '?';
   if (!confirm(`Supprimer "${nom}" définitivement ?`)) return;
-  try {
-    await fetch(`/api/produits/${id}`, { method: 'DELETE' });
-    stockCloseEdit();
-    await _stockLoad();
-    showToast('Produit supprimé');
-  } catch(e) { showToast('Erreur suppression', 'error'); }
+  try { await _ecrireApi(`/api/produits/${id}`, 'DELETE'); }
+  catch(e) { _echec('Produit non supprimé', e); return; }
+  stockCloseEdit();
+  await _stockLoad();
+  showToast('Produit supprimé');
 }
 
 window._stockOpenDetail      = _stockOpenDetail;
@@ -5935,14 +5918,9 @@ async function tagDeleteSelected() {
     ? `Supprimer ${ids.length} tag(s) ? ${withRecipes.length} sont utilisés dans des recettes (ils seront retirés).`
     : `Supprimer ${ids.length} tag(s) ?`;
   if (!confirm(msg)) return;
-  let ok = 0;
-  for (const id of ids) {
-    try {
-      const r = await fetch(`/api/tags/${id}`, { method: 'DELETE' });
-      if (r.ok || r.status === 204) ok++;
-    } catch(e) {}
-  }
-  showToast(`${ok} tag(s) supprimé(s)`);
+  const lot = await _ecrireLot(ids, id => _ecrireApi(`/api/tags/${id}`, 'DELETE'));
+  _toastLot(lot, n => `${n} tag(s) supprimé(s)`);
+  if (!lot.ok.length) return;
   _tagSelectMode = false;
   _tagSelectedIds.clear();
   _tagUpdateSelectUI();
@@ -6206,7 +6184,8 @@ function showToast(msg, type = 'ok', action = null) {
   // Un toast qu'on doit avoir le temps de lire ET de toucher reste plus
   // longtemps, et son compte a rebours s'arrete tant que le doigt est pose :
   // six secondes ne suffisent pas toujours pour lire, viser et appuyer.
-  let reste = avecAction ? 6000 : 2800;
+  // Une raison d'echec demande plus de temps de lecture qu'un « Enregistre ».
+  let reste = avecAction ? 6000 : (type === 'ok' ? 2800 : 5000);
   let debut = 0, minuteur = null;
   const fermer = () => {
     minuteur = null;
@@ -6296,6 +6275,44 @@ async function _lireApi(url) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } finally { clearTimeout(minuteur); }
+}
+
+// Pendant de _lireApi pour les ecritures (BL-321). Ne rend la main que si le
+// serveur a CONFIRME ; sinon leve une erreur dont le message est la raison, en
+// francais. Toute annonce de reussite se place donc apres un `await` d'ici :
+// un simple `await fetch()` ne leve rien quand le serveur refuse.
+async function _ecrireApi(url, method, corps) {
+  let r;
+  try {
+    r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' },
+                           body: corps === undefined ? undefined : JSON.stringify(corps) });
+  } catch (_) { throw Object.assign(new Error('le serveur ne répond pas'), { injoignable: true }); }
+  if (r.status === 204) return null;
+  let d = null;
+  try { d = await r.json(); } catch (_) {}
+  if (r.ok && d !== null) return d;
+  // Les refus (4xx) portent une phrase ecrite pour l'utilisateur ; une erreur
+  // 500 porte du texte technique, une 502 vient de Home Assistant.
+  if (r.status < 500 && d && d.error) throw new Error(d.error);
+  throw new Error(r.status >= 502 ? 'le serveur ne répond pas' : 'erreur du serveur');
+}
+function _echec(quoi, e) { showToast(quoi + ' : ' + e.message, 'error'); }
+
+// La meme ecriture pour plusieurs elements, l'un apres l'autre.
+async function _ecrireLot(liste, faire) {
+  const lot = { ok: [], rates: [] };
+  for (const x of liste) {
+    try { await faire(x); lot.ok.push(x); }
+    catch (e) { lot.rates.push(e.message); }
+  }
+  return lot;
+}
+// `phrase(n)` annonce les n reussites ; les echecs suivent avec leurs raisons.
+function _toastLot(lot, phrase) {
+  const n = lot.ok.length, r = lot.rates.length;
+  if (!r) { showToast(phrase(n), 'ok'); return; }
+  const raisons = [...new Set(lot.rates)].slice(0, 2).join(' ; ');
+  showToast((n ? phrase(n) + '. ' : '') + `${r} en échec : ${raisons}`, n ? 'warn' : 'error');
 }
 
 // ── Init zones max-height ────────────────────────────────────────────────────
@@ -7615,7 +7632,7 @@ async function validateScanList(idx) {
       } catch(e) {
         // `fetch` lève une TypeError quand il ne joint pas le serveur : inutile
         // de faire attendre les lignes suivantes, elles échoueraient aussi.
-        const injoignable = e instanceof TypeError;
+        const injoignable = e instanceof TypeError || e.injoignable;
         item.echec = injoignable ? 'Serveur injoignable' : (e.message || 'Échec de l\'ajout');
         if (injoignable || e.coupure) {
           items.slice(n + 1).forEach(i => { i.echec = 'Pas encore ajouté'; });
@@ -8403,21 +8420,28 @@ function clRecipesSectionHTML() {
   return `<div class="cl-rl-wrap"><div class="cl-rl-title">${ico('cook','icon-sm')} Recettes liées</div>${cards}</div>`;
 }
 
-function clRecipePortions(recipeId, delta) {
-  const rec = _clRecipes.find(r=>r.id===recipeId); if(!rec) return;
+async function clRecipePortions(recipeId, delta) {
+  const rec = _clRecipes.find(r=>r.id===recipeId); if(!rec || rec._envoi) return;
   const newP = rec.portions + delta;
-  if(newP<=0){
-    _cl=_cl.filter(i=>i.recipeId!==recipeId);
-    _clRecipes=_clRecipes.filter(r=>r.id!==recipeId);
-    fetch('/api/courses/recipes/'+encodeURIComponent(recipeId),{method:'DELETE'}).catch(()=>{});
-    clRender(); showToast('Recette supprimée','ok'); return;
-  }
-  const ratio = newP/rec.portions;
-  _cl.forEach(i=>{ if(i.recipeId===recipeId) i.qty=Math.round((i.qty||1)*ratio*10)/10; });
-  rec.portions=newP;
-  fetch('/api/courses/recipes/'+encodeURIComponent(recipeId),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({portions:newP,qty_ratio:ratio})}).catch(()=>{});
-  clRender();
-  showToast(`${rec.nom} : ${newP} portion${newP>1?'s':''}`, 'ok');
+  const url = '/api/courses/recipes/'+encodeURIComponent(recipeId);
+  // Le serveur multiplie les quantites par un RATIO : deux appuis envoyes
+  // depuis le meme nombre de portions l'appliqueraient deux fois.
+  rec._envoi = true;
+  try {
+    if(newP<=0){
+      await _ecrireApi(url, 'DELETE');
+      _cl=_cl.filter(i=>i.recipeId!==recipeId);
+      _clRecipes=_clRecipes.filter(r=>r.id!==recipeId);
+      clRender(); showToast('Recette supprimée','ok'); return;
+    }
+    const ratio = newP/rec.portions;
+    await _ecrireApi(url, 'PUT', {portions:newP,qty_ratio:ratio});
+    _cl.forEach(i=>{ if(i.recipeId===recipeId) i.qty=Math.round((i.qty||1)*ratio*10)/10; });
+    rec.portions=newP;
+    clRender();
+    showToast(`${rec.nom} : ${newP} portion${newP>1?'s':''}`, 'ok');
+  } catch(e) { _echec('Portions non modifiées', e); }
+  finally { rec._envoi = false; }
 }
 function clShowBadge(e,recipeId) {
   e.stopPropagation();
@@ -8630,13 +8654,13 @@ function _clVeilleFinDeListe(){
   clVeilleOff(true);
   showToast('Liste terminée — mode courses arrêté','ok');
 }
-function clDeleteDone(){
+async function clDeleteDone(){
   const done = _cl.filter(i=>i.done);
   if(!done.length){ showToast('Aucun élément coché','warn'); return; }
-  done.forEach(i=>{ fetch('/api/courses/items/'+i.id,{method:'DELETE'}).catch(()=>{}); });
-  _cl = _cl.filter(i=>!i.done);
+  const lot = await _ecrireLot(done.map(i=>i.id), id => _ecrireApi('/api/courses/items/'+id, 'DELETE'));
+  _cl = _cl.filter(i=>!lot.ok.includes(i.id));
   clRender();
-  showToast(done.length+' élément'+(done.length>1?'s':'')+' supprimé'+(done.length>1?'s':''),'ok');
+  _toastLot(lot, n => n+' élément'+(n>1?'s':'')+' supprimé'+(n>1?'s':''));
 }
 async function clQty(id,d) { const i=_cl.find(x=>x.id===id); if(i){const q=Math.max(1,(i.qty||1)+d);i.qty=q;fetch('/api/courses/items/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({qty:q})}).catch(()=>{});clRender();} }
 function clToggleRayon(mKey, rayon){ const items=_cl.filter(i=>String(i.m)===String(mKey)&&i.r===rayon); const allDone=items.every(i=>i.done); items.forEach(i=>{i.done=!allDone;fetch('/api/courses/items/'+i.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:i.done})}).catch(()=>{});}); clRender(); }
@@ -8650,11 +8674,7 @@ function clToggleRayon(mKey, rayon){ const items=_cl.filter(i=>String(i.m)===Str
 // Renvoie { item, merged } ; leve si la requete echoue.
 async function clAddOrBump(item) {
   const payload = { qty: 1, done: false, origin: 'manuel', ...item };
-  const res = await fetch('/api/courses/items', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const data = await res.json();
+  const data = await _ecrireApi('/api/courses/items', 'POST', payload);
   const id = String(data.id);
   const ligne = _cl.find(i => String(i.id) === id);
   if (ligne) {
@@ -9545,13 +9565,13 @@ async function clCtxToIngredient() {
     } else if(!res.ok){showToast('Erreur création ingrédient','error');return;}
     else { ing=await res.json(); }
     // Lier l'item courses à l'ingrédient officiel
-    await fetch('/api/courses/items/'+item.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ingredientId:ing.id})}).catch(()=>{});
+    await _ecrireApi('/api/courses/items/'+item.id,'PUT',{ingredientId:ing.id});
     item.ingredientId=String(ing.id);
     item.icone=ing.icone||item.icone;
     item.r=ing.rayon_nom||item.r;
     clRender();
     showToast(msg,'ok');
-  } catch(e){showToast('Erreur réseau','error');}
+  } catch(e){_echec('Article non lié à l\'ingrédient',e);}
 }
 const CL_UNIT_SUGGESTIONS = ['pièce','pack','kg','g','L','cl','ml','bouteille','boîte','sachet','tranche','portion'];
 let _clEditingId = null;
@@ -9607,29 +9627,25 @@ function clEditPickUnit(u) {
   clRenderUnitChips(input.value);
 }
 
-function clConfirmEdit() {
+async function clConfirmEdit() {
   const item = _cl.find(i => i.id === _clEditingId); if (!item) return;
   const isNote  = item.origin === 'manuel' && !item.ingredientId;
   const rawQty  = parseFloat(document.getElementById('cl-edit-qty').value);
   const rawUnit = document.getElementById('cl-edit-unit').value.trim();
   if (isNaN(rawQty) || rawQty <= 0) { showToast('Quantité invalide','warn'); return; }
   const payload = { qty: Math.round(rawQty * 10) / 10, unit: rawUnit };
-  item.qty  = payload.qty;
-  item.unit = rawUnit;
   if (isNote) {
     const rawNom = document.getElementById('cl-edit-nom').value.trim();
     if (!rawNom) { showToast('Nom requis','warn'); return; }
     payload.n = rawNom;
-    item.n = rawNom;
   }
-  fetch('/api/courses/items/' + item.id, {
-    method: 'PUT',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(payload)
-  }).catch(() => {});
+  // La fenetre reste ouverte tant que le serveur n'a pas confirme (BL-321).
+  try { await _ecrireApi('/api/courses/items/' + item.id, 'PUT', payload); }
+  catch(e) { _echec('Article non modifié', e); return; }
+  Object.assign(item, payload);
   clRender();
   clCloseEditModal();
-  const label = item.qty + (item.unit ? ' ' + item.unit : '');
+  const label = item.qty + (item.unit ? ' ' + item.unit : '');
   showToast(`${item.n} : ${label}`, 'ok');
 }
 
@@ -9698,15 +9714,13 @@ function clOpenMmodalBulk() {
   }).join('');
   document.getElementById('cl-mmodal').classList.add('on');
 }
-function clSetMarchandBulk(m) {
-  _clSelected.forEach(id => {
-    const i = _cl.find(x => x.id === id);
-    if (i) { i.m = m; fetch('/api/courses/items/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({m})}).catch(()=>{}); }
-  });
+async function clSetMarchandBulk(m) {
+  const lot = await _ecrireLot([..._clSelected], id => _ecrireApi('/api/courses/items/'+id, 'PUT', {m}));
+  lot.ok.forEach(id => { const i = _cl.find(x => x.id === id); if (i) i.m = m; });
+  _toastLot(lot, n => n + ' article' + (n>1?'s':'') + ' déplacé' + (n>1?'s':''));
+  if (!lot.ok.length) return;
   clCloseMmodal();
-  const n = _clSelected.size;
   clExitSelMode();
-  showToast('' + n + ' article' + (n>1?'s':'') + ' déplacé' + (n>1?'s':''), 'ok');
 }
 
 // ── Modal marchand ────────────────────────────────────────────────────────────
@@ -9732,17 +9746,19 @@ function clOpenMmodal(id) {
   document.getElementById('cl-mmodal').classList.add('on');
 }
 function clCloseMmodal(){ document.getElementById('cl-mmodal').classList.remove('on'); }
-function clSetMarchand(id,m){
+async function clSetMarchand(id,m){
   const i = _cl.find(x=>x.id===id);
   if (i) {
-    i.m = m;
     const corps = { m };
     // L'article manquait CHEZ CE MARCHAND : en changer rend l'etat caduc
     // (BL-236). C'est la suite rapide « introuvable chez X, essayons Y ».
-    if (clIntrouvableOff(i, true)) {
+    if (i.introuvable) {
       corps.introuvable = false; corps.introuvableChez = null; corps.introuvableLe = null;
     }
-    _clPatch(id, corps);
+    try { await _ecrireApi('/api/courses/items/' + id, 'PUT', corps); }
+    catch(e) { _echec('Marchand non modifié', e); return; }
+    i.m = m;
+    clIntrouvableOff(i, true);
     clRender();
   }
   clCloseMmodal(); showToast('Marchand mis à jour','ok');
@@ -10321,12 +10337,10 @@ function closeCtx() { document.getElementById('ctx-menu')?.classList.remove('ope
 
 async function deleteRecette(id) {
   if(!confirm('Supprimer cette recette ?')) return;
-  try {
-    const res = await fetch('/api/recettes/'+id, { method:'DELETE' });
-    if(res.status === 409) { const d=await res.json(); showToast(d.error||'Impossible de supprimer','warn'); return; }
-    await loadRecettes();
-    showToast('Recette supprimée','ok');
-  } catch(e) { showToast('Erreur suppression','error'); }
+  try { await _ecrireApi('/api/recettes/'+id, 'DELETE'); }
+  catch(e) { _echec('Recette non supprimée', e); return; }
+  await loadRecettes();
+  showToast('Recette supprimée','ok');
 }
 async function addToCourses(id) {
   const sid = String(id);
@@ -10676,11 +10690,13 @@ function detailMenuToggle(e) {
 }
 function detailMenuClose() { document.getElementById('detail-ctx')?.classList.remove('open'); }
 async function setNote(id,n) {
-  await fetch('/api/recettes/'+id+'/note', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({note:n}) });
+  try { await _ecrireApi('/api/recettes/'+id+'/note', 'POST', {note:n}); }
+  catch(e) { _echec('Note non enregistrée', e); return; }
   await loadRecettes(); openDetail(id);
 }
 async function toggleFav(id) {
-  await fetch('/api/recettes/'+id+'/favori', { method:'POST' });
+  try { await _ecrireApi('/api/recettes/'+id+'/favori', 'POST'); }
+  catch(e) { _echec('Favori non enregistré', e); return; }
   await loadRecettes(); openDetail(id);
 }
 
@@ -11035,14 +11051,12 @@ async function saveRecette() {
     etapes:       _eSteps.filter(s=>s.texte.trim()),
   };
   try {
-    let res, data;
+    let data;
     if(_editId) {
-      res  = await fetch('/api/recettes/'+_editId, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      data = await _ecrireApi('/api/recettes/'+_editId, 'PATCH', payload);
     } else {
-      res  = await fetch('/api/recettes', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      data = await _ecrireApi('/api/recettes', 'POST', payload);
     }
-    data = await res.json();
-    if(!res.ok){ showToast(data.error||'Erreur sauvegarde','error'); return; }
     await loadRecettes();
     closeEdit();
     // L'entree du formulaire : reprise par la fiche si elle s'ouvre, sinon retiree.
@@ -11050,7 +11064,7 @@ async function saveRecette() {
     if (!ficheAOuvrir) _navPanneauFerme();
     if(_editId) openDetail(data.id, true);
     showToast(_editId?'Recette mise à jour':'Recette créée','ok');
-  } catch(e) { showToast('Erreur sauvegarde','error'); }
+  } catch(e) { _echec('Recette non enregistrée', e); }
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -12095,20 +12109,19 @@ async function mAdd(){
   try{
     if(_mEditIdx!==null){
       const id=_md[_mKey][_mEditIdx]?.id;
-      if(id) await fetch('/api/menu/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+      if(id) await _ecrireApi('/api/menu/'+id,'PUT',item);
       _md[_mKey][_mEditIdx]={...item,id};
       mSrt(_mKey);
       mClose(); mBuild(); showToast('Repas modifié','ok');
     } else {
-      const res=await fetch('/api/menu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:_mKey,...item})});
-      const {id}=await res.json();
+      const {id}=await _ecrireApi('/api/menu','POST',{date:_mKey,...item});
       _md[_mKey].push({...item,id}); mSrt(_mKey);
       // `mClose()` remet `_mDepuisRecette` a faux : on le lit avant.
       const cleAjout = _mKey, versLeMenu = _mDepuisRecette;
       mClose(); mBuild(); showToast('Ajouté au menu','ok');
       if (versLeMenu) _mAllerAuRepas(cleAjout, id);
     }
-  }catch(e){showToast('Erreur réseau','error');}
+  }catch(e){_echec('Repas non enregistré',e);}
 }
 
 // ── Semaines types (BL-270) ────────────────────────────────────────────────
@@ -12130,16 +12143,10 @@ function _smtMaj(s) {
 }
 // Ecrit, et leve une erreur si le serveur n'a pas dit oui.
 async function _smtEcrire(url, method, corps) {
-  const r = await fetch('/api/semaines-types' + url, { method,
-    headers: { 'Content-Type': 'application/json' }, body: corps ? JSON.stringify(corps) : undefined });
-  if (!r.ok) {
-    let msg = ''; try { msg = (await r.json()).error; } catch (_) {}
-    throw new Error(msg || 'le serveur ne répond pas');
-  }
-  return r.status === 204 ? null : r.json();
+  return _ecrireApi('/api/semaines-types' + url, method, corps);
 }
 function _smtErreur(quoi, e) {
-  showToast(quoi + ' : ' + (e instanceof TypeError ? 'le serveur ne répond pas' : e.message), 'error');
+  _echec(quoi, e);
 }
 
 async function _smtLoad() {
@@ -12437,10 +12444,17 @@ function _mApplyColType(fk, fx, tk, clientX){
   if(!it || !MCOLS.includes(it.t)) return;
   const t = _mColTypeAt(tk, clientX);
   if(!t || t === it.t) return;
-  it.t = t;
-  if(it.id) fetch('/api/menu/' + it.id, {method:'PUT', headers:{'Content-Type':'application/json'},
-                                         body: JSON.stringify({t})}).catch(()=>{});
-  showToast('Déplacé en ' + MC[t].l.toLowerCase(), 'ok');
+  const avant = it.t;
+  it.t = t;   // tout de suite : le deplacement qui suit range la carte par type
+  if(!it.id) return;
+  _ecrireApi('/api/menu/' + it.id, 'PUT', {t})
+    .then(() => showToast('Déplacé en ' + MC[t].l.toLowerCase(), 'ok'))
+    .catch(e => {
+      it.t = avant;
+      if((_md[tk] || []).includes(it)) mSrt(tk);
+      mBuild(document.getElementById('content')?.scrollTop);
+      _echec('Repas non déplacé', e);
+    });
 }
 
 // ── Drag desktop ────────────────────────────────────────────────────────────
@@ -12832,44 +12846,45 @@ function mFreeIngUpdateBtn(){
 async function mFreeIngConfirm(){
   if(_mFreeSelected.size === 0){ showToast('Aucun ingrédient sélectionné','warn'); return; }
   const defaultM = _clMarchands[0] ? String(_clMarchands[0].id) : '0';
-  let nbAdded = 0;
-  for(const [nom, it] of _mFreeSelected){
-    const item = {n:nom, icone:it.icone||null, m:defaultM, r:it.rayon||'Autre', qty:1, done:false, origin:'manuel'};
-    try{
-      await clAddOrBump(item);
-      nbAdded++;
-    }catch(e){}
-  }
+  const lot = await _ecrireLot([..._mFreeSelected.keys()], async nom => {
+    const it = _mFreeSelected.get(nom);
+    await clAddOrBump({n:nom, icone:it.icone||null, m:defaultM, r:it.rayon||'Autre', qty:1, done:false, origin:'manuel'});
+    _mFreeSelected.delete(nom);   // ne pas le rajouter si on reessaie
+  });
   if(typeof clRender === 'function') clRender();
-  showToast(''+nbAdded+' ingrédient'+(nbAdded>1?'s':'')+' ajouté'+(nbAdded>1?'s':'')+' aux courses','ok');
+  _toastLot(lot, n => n+' ingrédient'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' aux courses');
+  if(lot.rates.length){ mFreeIngRenderList([]); mFreeIngUpdateBtn(); return; }
   mFreeIngClose();
 }
 
 async function mIngConfirm(){
   if(_mIngChecked.size===0){ showToast('Aucun ingrédient sélectionné','warn'); return; }
-  let nbAdded = 0;
-  for(const recipe of _mIngData){
-    const sid = recipe.recipeId;
+  const lot = await _ecrireLot([..._mIngChecked], async key => {
+    const [sid, i] = key.split('|');
+    const recipe = _mIngData.find(r => String(r.recipeId) === sid), ing = recipe.ingredients[i];
+    if(!ing.nom) return;
+    // La recette d'abord : ses lignes disparaissent avec elle, elles ne
+    // doivent pas exister sans elle.
     if(!_clRecipes.find(cr=>String(cr.id)===sid)){
       const recObj = {id:sid, nom:recipe.recipeName, photo:recipe.photo||null, portions:recipe.portions};
+      await _ecrireApi('/api/courses/recipes', 'POST', recObj);
       _clRecipes.push(recObj);
-      fetch('/api/courses/recipes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(recObj)}).catch(()=>{});
     }
-    for(let i=0;i<recipe.ingredients.length;i++){
-      const ing = recipe.ingredients[i];
-      if(!_mIngChecked.has(sid+'|'+i) || !ing.nom) continue;
-      const item = {n:ing.nom, icone:ing.ingredient_icone||null, m:_clMarchands[0]?String(_clMarchands[0].id):'0', r:ing.rayon_nom||'Autre',
-                    qty:parseFloat(ing.qty)||1, unit:ing.unite||'', done:false, origin:'recette', recipeId:sid};
-      try{
-        const res = await fetch('/api/courses/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
-        const {id} = await res.json();
-        _cl.push({...item, id});
-        nbAdded++;
-      }catch(e){}
-    }
-  }
+    const item = {n:ing.nom, icone:ing.ingredient_icone||null, m:_clMarchands[0]?String(_clMarchands[0].id):'0', r:ing.rayon_nom||'Autre',
+                  qty:parseFloat(ing.qty)||1, unit:ing.unite||'', done:false, origin:'recette', recipeId:sid};
+    const {id} = await _ecrireApi('/api/courses/items', 'POST', item);
+    _cl.push({...item, id});
+  });
   clRender();
-  showToast(''+nbAdded+' ingrédient'+(nbAdded>1?'s':'')+' ajouté'+(nbAdded>1?'s':'')+' aux courses','ok');
+  _toastLot(lot, n => n+' ingrédient'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' aux courses');
+  if(lot.rates.length){
+    // Seuls les ingredients refuses restent coches : reessayer ne double rien.
+    lot.ok.forEach(k => _mIngChecked.delete(k));
+    const cles = _mIngData.flatMap(r => r.ingredients.map((_, i) => r.recipeId+'|'+i));
+    document.querySelectorAll('#m-ing-list .m-ing-check').forEach((el, n) => el.classList.toggle('on', _mIngChecked.has(cles[n])));
+    mIngUpdateCount();
+    return;
+  }
   mIngClose();
   if(_mSelMode) mSelExit();
 }
@@ -13811,19 +13826,15 @@ function _ingUpdateSelectModeUI() {
 async function _ingSetPantrySelected(valeur) {
   const ids = [..._ingSelectedIds];
   if (!ids.length) return;
-  let ok = 0;
-  for (const id of ids) {
-    const ing = _ingAll.find(i => i.id === id);
-    if (!ing) continue;
-    if (await _pantrySet(ing._dbId, valeur)) ok++;
-  }
+  const lot = await _ingEcrireLot(ids, 'PATCH', { toujours_dispo: valeur ? 1 : 0 });
+  _toastLot(lot, n => valeur
+    ? n + ' ingrédient(s) marqué(s) « toujours en cuisine »'
+    : n + ' ingrédient(s) retiré(s) de « toujours en cuisine »');
+  if (!lot.ok.length) return;
   await _ingLoadData();
   _ingRender();
   _ingSelectedIds.clear();
   _ingUpdateSelectModeUI();
-  _ingToast(valeur
-    ? ok + ' ingrédient(s) marqué(s) « toujours en cuisine »'
-    : ok + ' ingrédient(s) retiré(s) de « toujours en cuisine »');
 }
 
 function _ingDeselectAll() {
@@ -14476,13 +14487,7 @@ async function _ingSaveIngredient() {
         r.onerror = reject;
         r.readAsDataURL(_ingPendingPhotoFile);
       });
-      const upRes = await fetch(`/api/ingredients/${ing._dbId}/photo`, {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ base64, mime: _ingPendingPhotoFile.type || 'image/jpeg' })
-      });
-      if (!upRes.ok) { _ingToast('Erreur upload photo', 'error'); return; }
-      const { url } = await upRes.json();
+      const { url } = await _ecrireApi(`/api/ingredients/${ing._dbId}/photo`, 'POST', { base64, mime: _ingPendingPhotoFile.type || 'image/jpeg' });
       imageUrl = url;
       _ingPendingPhotoFile = null;
     }
@@ -14491,75 +14496,59 @@ async function _ingSaveIngredient() {
     const conservationRaw = document.getElementById('ing-editConservation').value.trim();
     const body = { nom: newName, rayon_id: newRayon, saison: JSON.stringify([..._ingSaisonActive].sort((a,b)=>a-b)), nom_pluriel: nomPluriel || null, duree_conservation_jours: conservationRaw ? parseInt(conservationRaw) : null };
     if (imageUrl) body.icone = imageUrl;
-    const res = await fetch('/api/ingredients/'+ing._dbId, {
-      method: 'PATCH',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(body)
-    });
-    if (!res.ok) { const d=await res.json(); _ingToast(d.error||'Erreur', 'error'); return; }
+    await _ecrireApi('/api/ingredients/'+ing._dbId, 'PATCH', body);
 
-    // Sauvegarder les aliases (suppressions puis ajouts)
-    const aliasBase = '/api/ingredients/' + ing._dbId + '/aliases';
-    await Promise.all(_ingAliasesToDelete.map(aid =>
-      fetch(`${aliasBase}/${aid}`, { method: 'DELETE' }).catch(() => {})
-    ));
-    for (const alias of _ingAliasesToAdd) {
-      try {
-        const ar = await fetch(aliasBase, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ alias }) });
-        if (!ar.ok) { const d = await ar.json(); _ingToast(d.error || 'Alias non ajouté', 'error'); }
-      } catch(_) {}
-    }
-
-    // Sauvegarder les conversions (suppressions puis ajouts / mises à jour)
-    await Promise.all(_ingConvToDelete.map(cid =>
-      fetch('/api/conversions/' + cid, { method: 'DELETE' }).catch(() => {})
-    ));
-    const convBase = '/api/ingredients/' + ing._dbId + '/conversions';
-    for (const conv of _ingConvToAdd) {
-      try {
-        const cr = await fetch(convBase, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(conv) });
-        if (!cr.ok) { const d = await cr.json(); _ingToast(d.error || 'Conversion non ajoutée', 'error'); }
-      } catch(_) {}
-    }
+    // Alias et conversions : suppressions puis ajouts. La fiche est déjà
+    // enregistrée ; ce qui échoue ici est nommé dans le message final.
+    const base = '/api/ingredients/' + ing._dbId, rates = [];
+    const essai = async (quoi, ...args) => { try { await _ecrireApi(...args); } catch(e) { rates.push(`${quoi} (${e.message})`); } };
+    for (const aid of _ingAliasesToDelete) await essai('alias à retirer', `${base}/aliases/${aid}`, 'DELETE');
+    for (const alias of _ingAliasesToAdd)  await essai(`alias « ${alias} »`, base + '/aliases', 'POST', { alias });
+    for (const cid of _ingConvToDelete)    await essai('conversion à retirer', '/api/conversions/' + cid, 'DELETE');
+    for (const conv of _ingConvToAdd)      await essai(`conversion « ${conv.unite || 'pièce'} »`, base + '/conversions', 'POST', conv);
     _ingConvToDelete = []; _ingConvToAdd = [];
 
     await _ingLoadData();
     _ingCloseEditPanel();
-    _ingToast('Ingrédient mis à jour');
-  } catch(e) { _ingToast('Erreur sauvegarde', 'error'); }
+    if (rates.length) _ingToast('Ingrédient mis à jour, sauf : ' + rates.join(', '), 'warn');
+    else _ingToast('Ingrédient mis à jour');
+  } catch(e) { _echec('Ingrédient non enregistré', e); }
+}
+
+// La meme ecriture sur les ingredients selectionnes ; le nom precede la raison.
+function _ingEcrireLot(ids, method, corps) {
+  return _ecrireLot(ids, async id => {
+    const ing = _ingAll.find(i => i.id === id);
+    if (!ing) return;
+    try { await _ecrireApi('/api/ingredients/' + ing._dbId, method, corps); }
+    catch (e) { throw new Error(`« ${ing.name} » ${e.message}`); }
+  });
 }
 
 async function _ingDissociateParent() {
   const id = document.getElementById('ing-editIngId').value;
   const ing = _ingAll.find(i => i.id === id);
   if (!ing) return;
-  try {
-    const r = await fetch('/api/ingredients/' + ing._dbId, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ parent_id: null })
-    });
-    if (!r.ok) { _ingToast('Erreur', 'error'); return; }
-    ing.parent_id = null;
-    document.getElementById('ing-editParentSection').style.display = 'none';
-    _ingToast('Lien supprimé');
-    await _ingLoadData();
-  } catch(_) { _ingToast('Erreur réseau', 'error'); }
+  try { await _ecrireApi('/api/ingredients/' + ing._dbId, 'PATCH', { parent_id: null }); }
+  catch(e) { _echec('Lien non supprimé', e); return; }
+  ing.parent_id = null;
+  document.getElementById('ing-editParentSection').style.display = 'none';
+  _ingToast('Lien supprimé');
+  await _ingLoadData();
 }
 
 async function _ingDeleteIngredient() {
   const id = document.getElementById('ing-editIngId').value;
   const ing = _ingAll.find(i => i.id === id);
   if (!ing) return;
-  const rc = ing.usedIn ? ing.usedIn.length : 0;
-  const warn = rc > 0 ? `\n⚠️ Utilisé dans ${rc} recette${rc>1?'s':''}.` : '';
-  if (!confirm(`Supprimer "${ing.name}" ?${warn}`)) return;
-  try {
-    const res = await fetch('/api/ingredients/'+ing._dbId, { method:'DELETE' });
-    if (res.status === 409) { const d=await res.json(); _ingToast(d.error||'Impossible de supprimer', 'error'); return; }
-    await _ingLoadData();
-    _ingCloseEditPanel();
-    _ingToast('Ingrédient supprimé');
-  } catch(e) { _ingToast('Erreur suppression', 'error'); }
+  if (!confirm(`Supprimer "${ing.name}" ?`)) return;
+  // Un ingrédient utilisé dans une recette ou lié à un produit est refusé par
+  // le serveur, avec la raison (BL-321).
+  try { await _ecrireApi('/api/ingredients/'+ing._dbId, 'DELETE'); }
+  catch(e) { _echec('Ingrédient non supprimé', e); return; }
+  await _ingLoadData();
+  _ingCloseEditPanel();
+  _ingToast('Ingrédient supprimé');
 }
 
 function _ingTriggerImageUpload() {
@@ -14704,27 +14693,12 @@ async function _ingDeleteSelected() {
   const ids = [..._ingSelectedIds];
   if (!ids.length) return;
   const names = ids.map(id => (_ingAll.find(i => i.id === id) || {}).name).filter(Boolean).join(', ');
-  const withRecipes = ids.map(id => {
-    const ing = _ingAll.find(i => i.id === id);
-    return ing && ing.usedIn && ing.usedIn.length > 0 ? `${ing.name} (${ing.usedIn.length} recette${ing.usedIn.length>1?'s':''})` : null;
-  }).filter(Boolean);
-  const warn = withRecipes.length > 0 ? `\n⚠️ Utilisé dans des recettes : ${withRecipes.join(', ')}` : '';
-  if (!confirm(`Supprimer ${ids.length} ingrédient(s) ?\n${names}${warn}`)) return;
-  let ok = 0, blocked = 0;
-  for (const id of ids) {
-    const ing = _ingAll.find(i => i.id === id);
-    if (!ing) continue;
-    try {
-      const res = await fetch('/api/ingredients/' + ing._dbId, { method: 'DELETE' });
-      if (res.status === 409) blocked++;
-      else ok++;
-    } catch(e) { blocked++; }
-  }
+  if (!confirm(`Supprimer ${ids.length} ingrédient(s) ?\n${names}\n\nCeux qui servent dans une recette ou un produit seront gardés.`)) return;
+  const lot = await _ingEcrireLot(ids, 'DELETE');
   await _ingLoadData();
-  _ingSelectedIds.clear();
+  lot.ok.forEach(id => _ingSelectedIds.delete(id));   // les refusés restent cochés
   _ingUpdateSelectModeUI();
-  if (blocked > 0) _ingToast(`${ok} supprimé(s), ${blocked} lié(s) à des produits — ignoré(s)`, 'warn');
-  else _ingToast(`${ok} ingrédient(s) supprimé(s)`);
+  _toastLot(lot, n => `${n} ingrédient(s) supprimé(s)`);
 }
 
 // ─── Changer rayon multi-sélection ───
@@ -14742,23 +14716,11 @@ function _ingCloseRayonSheet() { _ingHideSheet('ing-rayonSheet'); }
 async function _ingApplyRayonSelected() {
   const newRayon = _ingGetSelectedRayon('ing-rayonSheetGrid');
   if (!newRayon) { _ingToast('Choisir un rayon', 'warn'); return; }
-  const ids = [..._ingSelectedIds];
-  let ok = 0;
-  for (const id of ids) {
-    const ing = _ingAll.find(i => i.id === id);
-    if (!ing) continue;
-    try {
-      await fetch('/api/ingredients/' + ing._dbId, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rayon_id: newRayon })
-      });
-      ok++;
-    } catch(e) {}
-  }
+  const lot = await _ingEcrireLot([..._ingSelectedIds], 'PATCH', { rayon_id: newRayon });
+  _toastLot(lot, n => `Rayon mis à jour pour ${n} ingrédient(s)`);
+  if (!lot.ok.length) return;
   await _ingLoadData();
   _ingCloseRayonSheet();
-  _ingToast(`Rayon mis à jour pour ${ok} ingrédient(s)`);
 }
 
 // ─── Changer saison multi-sélection ───
@@ -14837,24 +14799,12 @@ function _ingOpenSaisonSheet() {
 function _ingCloseSaisonSheet() { _ingHideSheet('ing-saisonSheet'); }
 
 async function _ingApplySaisonSelected() {
-  const ids = [..._ingSelectedIds];
-  const saisonJson = JSON.stringify([..._ingBulkSaisonActive].sort((a,b) => a-b));
-  let ok = 0;
-  for (const id of ids) {
-    const ing = _ingAll.find(i => i.id === id);
-    if (!ing) continue;
-    try {
-      await fetch('/api/ingredients/' + ing._dbId, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ saison: saisonJson })
-      });
-      ok++;
-    } catch(e) {}
-  }
+  const saison = JSON.stringify([..._ingBulkSaisonActive].sort((a,b) => a-b));
+  const lot = await _ingEcrireLot([..._ingSelectedIds], 'PATCH', { saison });
+  _toastLot(lot, n => `Saison mise à jour pour ${n} ingrédient(s)`);
+  if (!lot.ok.length) return;
   await _ingLoadData();
   _ingCloseSaisonSheet();
-  _ingToast(`Saison mise à jour pour ${ok} ingrédient(s)`);
 }
 
 // ─── Créer ingrédient depuis la recherche ───
@@ -15546,8 +15496,8 @@ function _ryCommitOrder() {
     }
   });
   order.forEach(({id, position}) => { const r = _ryData.find(x => x.id === id); if (r) r.position = position; });
-  fetch('/api/rayons/order', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order}) })
-    .catch(() => showToast('Erreur sauvegarde ordre', 'err'));
+  _ecrireApi('/api/rayons/order', 'PUT', {order})
+    .catch(e => { _echec('Ordre non enregistré', e); _ryLoad(); });
 }
 
 // ── Modal créer/éditer ────────────────────────────────────────────────────────
@@ -15605,39 +15555,38 @@ function _ryUpdateImgPreview() {
 async function _rySave() {
   const nom = document.getElementById('ry-nom-input').value.trim();
   if (!nom) { showToast('Le nom est obligatoire', 'err'); return; }
-  const parent_id = document.getElementById('ry-parent-select').value || null;
+  const parent_id = parseInt(document.getElementById('ry-parent-select').value) || null;
+  const creation = !_ryEditId;
   try {
-    let rayonId = _ryEditId;
-    if (rayonId) {
-      await fetch(`/api/rayons/${rayonId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom, parent_id: parent_id ? parseInt(parent_id) : null}) });
+    if (creation) {
+      // Retenu tout de suite : si la photo échoue, réessayer ne recrée pas le rayon.
+      _ryEditId = (await _ecrireApi('/api/rayons', 'POST', {nom, emoji:'📦', parent_id})).id;
     } else {
-      const res = await fetch('/api/rayons', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom, emoji:'📦', parent_id: parent_id ? parseInt(parent_id) : null}) });
-      const d = await res.json();
-      rayonId = d.id;
+      await _ecrireApi(`/api/rayons/${_ryEditId}`, 'PATCH', {nom, parent_id});
     }
-    if (_ryImg && rayonId) {
-      const b64 = _ryImg.split(',')[1];
-      await fetch(`/api/rayons/${rayonId}/photo`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({base64:b64, mime:'image/jpeg'}) });
-    } else if (!_ryImg && !_ryImgUrl && rayonId && _ryEditId) {
-      await fetch(`/api/rayons/${rayonId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({icone: null}) });
+  } catch(e) { _echec('Rayon non enregistré', e); return; }
+  try {
+    if (_ryImg) {
+      await _ecrireApi(`/api/rayons/${_ryEditId}/photo`, 'POST', {base64:_ryImg.split(',')[1], mime:'image/jpeg'});
+    } else if (!_ryImgUrl && !creation) {
+      await _ecrireApi(`/api/rayons/${_ryEditId}`, 'PATCH', {icone: null});
     }
-    showToast(_ryEditId ? 'Rayon modifié' : 'Rayon créé', 'ok');
-    _ryCloseModal();
-    await _ryLoad();
-  } catch(e) { showToast('Erreur enregistrement', 'err'); }
+  } catch(e) { _echec('Rayon enregistré, mais pas sa photo', e); await _ryLoad(); return; }
+  showToast(creation ? 'Rayon créé' : 'Rayon modifié', 'ok');
+  _ryCloseModal();
+  await _ryLoad();
 }
 
 async function _ryDissocier() {
   if (!_ryEditId) return;
-  try {
-    await fetch(`/api/rayons/${_ryEditId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({parent_id: null}) });
-    showToast('Dissocié', 'ok');
-    _ryCloseModal();
-    await _ryLoad();
-  } catch(e) { showToast('Erreur', 'err'); }
+  try { await _ecrireApi(`/api/rayons/${_ryEditId}`, 'PATCH', {parent_id: null}); }
+  catch(e) { _echec('Rayon non dissocié', e); return; }
+  showToast('Dissocié', 'ok');
+  _ryCloseModal();
+  await _ryLoad();
 }
 
-function _ryConfirmDelete(id) {
+async function _ryConfirmDelete(id) {
   const r = _ryData.find(x => x.id === id);
   if (!r) return;
   const children = _ryData.filter(x => x.parent_id === id);
@@ -15645,13 +15594,10 @@ function _ryConfirmDelete(id) {
     ? `"${r.nom}" a ${children.length} sous-rayon(s). Supprimer quand même ?`
     : `Supprimer le rayon "${r.nom}" ?`;
   if (!confirm(msg)) return;
-  fetch(`/api/rayons/${id}`, { method:'DELETE' })
-    .then(async res => {
-      if (!res.ok) { const d = await res.json(); showToast(d.error || 'Erreur', 'err'); return; }
-      showToast('Rayon supprimé', 'warn');
-      await _ryLoad();
-    })
-    .catch(() => showToast('Erreur réseau', 'err'));
+  try { await _ecrireApi(`/api/rayons/${id}`, 'DELETE'); }
+  catch(e) { _echec('Rayon non supprimé', e); return; }
+  showToast('Rayon supprimé', 'ok');
+  await _ryLoad();
 }
 
 // ── Import bulk ───────────────────────────────────────────────────────────────
@@ -15721,17 +15667,13 @@ const _RY_CARREFOUR = [
 ];
 
 async function _ryImportCarrefour() {
+  let d;
+  try { d = await _ecrireApi('/api/rayons/bulk-import', 'POST', { rayons: _RY_CARREFOUR }); }
+  catch(e) { _echec('Rayons non importés', e); return; }
   _ryCloseImportModal();
-  try {
-    const r = await fetch('/api/rayons/bulk-import', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ rayons: _RY_CARREFOUR })
-    });
-    const d = await r.json();
-    if (!r.ok) { showToast(d.error || 'Erreur import', 'err'); return; }
-    showToast(`${d.imported} rayons importés`, 'ok');
-    await _ryLoad();
-  } catch(e) { showToast('Erreur réseau', 'err'); }
+  if (d.imported) showToast(`${d.imported} rayons importés`, 'ok');
+  else showToast('Rien à importer : ces rayons existent déjà', 'warn');
+  await _ryLoad();
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -15968,26 +15910,23 @@ async function _mchSaveMarchand() {
   const nom = document.getElementById('mch-nom-input').value.trim();
   if (!nom) { showToast('Le nom est obligatoire', 'err'); return; }
   const image = _mchCurrentImage || null;
-  const search_url = (document.getElementById('mch-url-input')?.value || '').trim();
-  const templateKey = document.getElementById('mch-template-select')?.value || '';
+  const search_url = document.getElementById('mch-url-input').value.trim();
+  const modele = _MCH_TEMPLATES[document.getElementById('mch-template-select').value] || [];
   try {
     if (_mchEditId) {
-      await fetch(`/api/marchands/${_mchEditId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom, image, search_url}) });
+      await _ecrireApi(`/api/marchands/${_mchEditId}`, 'PATCH', {nom, image, search_url});
       showToast('Marchand modifié', 'ok');
     } else {
-      const created = await fetch('/api/marchands', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom, image}) }).then(r => r.json());
-      if (templateKey && _MCH_TEMPLATES[templateKey]) {
-        for (const r of _MCH_TEMPLATES[templateKey]) {
-          await fetch(`/api/marchands/${created.id}/rayons`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(r) });
-        }
-        showToast(`Marchand ajouté avec ${_MCH_TEMPLATES[templateKey].length} rayons`, 'ok');
-      } else {
-        showToast('Marchand ajouté', 'ok');
-      }
+      const { id } = await _ecrireApi('/api/marchands', 'POST', {nom, image, search_url});
+      // Le marchand existe désormais : un rayon refusé ne doit pas laisser la
+      // fenêtre ouverte, réessayer créerait le marchand en double.
+      const lot = await _ecrireLot(modele, r => _ecrireApi(`/api/marchands/${id}/rayons`, 'POST', r));
+      if (lot.rates.length) showToast(`Marchand ajouté, mais ${lot.rates.length} rayon(s) sur ${modele.length} n'ont pas pu être préremplis`, 'warn');
+      else showToast(modele.length ? `Marchand ajouté avec ${modele.length} rayons` : 'Marchand ajouté', 'ok');
     }
-    _mchCloseModalMarchand();
-    await _mchLoad();
-  } catch(e) { showToast('Erreur lors de l\'enregistrement', 'err'); }
+  } catch(e) { _echec('Marchand non enregistré', e); return; }
+  _mchCloseModalMarchand();
+  await _mchLoad();
 }
 
 // ── Modal rayon ───────────────────────────────────────────────────────────────
@@ -16022,27 +15961,25 @@ function _mchCloseModalRayon() {
 async function _mchSaveRayon() {
   const nom = document.getElementById('mch-ray-nom-input').value.trim();
   if (!nom) { showToast('Le nom est obligatoire', 'err'); return; }
+  const creation = !_mchEditRayonId;
   try {
-    let rayonId = _mchEditRayonId;
-    if (rayonId) {
-      await fetch(`/api/rayons/${rayonId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom}) });
+    if (creation) {
+      _mchEditRayonId = (await _ecrireApi(`/api/marchands/${_mchEditRayonMId}/rayons`, 'POST', {nom, emoji:'📦'})).id;
     } else {
-      const res = await fetch(`/api/marchands/${_mchEditRayonMId}/rayons`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nom, emoji:'📦'}) });
-      const data = await res.json();
-      rayonId = data.rayon_id || data.id;
+      await _ecrireApi(`/api/rayons/${_mchEditRayonId}`, 'PATCH', {nom});
     }
-    // Upload photo si nouvelle image sélectionnée
-    if (_mchRayCurrentImage && rayonId) {
-      const b64 = _mchRayCurrentImage.split(',')[1];
-      await fetch(`/api/rayons/${rayonId}/photo`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({base64:b64, mime:'image/jpeg'}) });
-    } else if (!_mchRayCurrentImage && !_mchRayCurrentImageUrl && rayonId) {
+  } catch(e) { _echec('Rayon non enregistré', e); return; }
+  try {
+    if (_mchRayCurrentImage) {
+      await _ecrireApi(`/api/rayons/${_mchEditRayonId}/photo`, 'POST', {base64:_mchRayCurrentImage.split(',')[1], mime:'image/jpeg'});
+    } else if (!_mchRayCurrentImageUrl && !creation) {
       // Image supprimée → effacer icone en BDD
-      await fetch(`/api/rayons/${rayonId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({icone:null}) });
+      await _ecrireApi(`/api/rayons/${_mchEditRayonId}`, 'PATCH', {icone:null});
     }
-    showToast(_mchEditRayonId ? 'Rayon modifié' : 'Rayon ajouté', 'ok');
-    _mchCloseModalRayon();
-    await _mchLoad();
-  } catch(e) { showToast('Erreur lors de l\'enregistrement', 'err'); }
+  } catch(e) { _echec('Rayon enregistré, mais pas sa photo', e); await _mchLoad(); return; }
+  showToast(creation ? 'Rayon ajouté' : 'Rayon modifié', 'ok');
+  _mchCloseModalRayon();
+  await _mchLoad();
 }
 
 // ── Confirmations suppression ─────────────────────────────────────────────────
@@ -16059,13 +15996,12 @@ function _mchConfirmDeleteMarchand(id) {
   const m = _mchData.find(x => x.id === id);
   _mchOpenConfirm(
     `Supprimer "${m.nom}" ?`,
-    `Ce marchand et ses ${m.rayons.length} rayon(s) seront supprimés définitivement.`,
+    'Ce marchand et son ordre de parcours seront supprimés. Tes rayons sont conservés.',
     async () => {
-      try {
-        await fetch(`/api/marchands/${id}`, { method:'DELETE' });
-        showToast('Marchand supprimé', 'warn');
-        await _mchLoad();
-      } catch(e) { showToast('Erreur suppression', 'err'); }
+      try { await _ecrireApi(`/api/marchands/${id}`, 'DELETE'); }
+      catch(e) { _echec('Marchand non supprimé', e); return; }
+      showToast('Marchand supprimé', 'ok');
+      await _mchLoad();
     }
   );
 }
@@ -16077,11 +16013,10 @@ function _mchConfirmDeleteRayon(mId, rId) {
     `Supprimer le rayon "${r.nom}" ?`,
     `Il sera retiré de "${m.nom}".`,
     async () => {
-      try {
-        await fetch(`/api/marchands/${mId}/rayons/${rId}`, { method:'DELETE' });
-        showToast('Rayon supprimé', 'warn');
-        await _mchLoad();
-      } catch(e) { showToast('Erreur suppression', 'err'); }
+      try { await _ecrireApi(`/api/marchands/${mId}/rayons/${rId}`, 'DELETE'); }
+      catch(e) { _echec('Rayon non supprimé', e); return; }
+      showToast('Rayon supprimé', 'ok');
+      await _mchLoad();
     }
   );
 }
@@ -16208,8 +16143,8 @@ async function _mchCommitOrder(mId, list) {
     });
   });
   try {
-    await fetch(`/api/marchands/${mId}/rayons/order`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order}) });
-  } catch(e) { showToast('Erreur sauvegarde ordre', 'err'); }
+    await _ecrireApi(`/api/marchands/${mId}/rayons/order`, 'PUT', {order});
+  } catch(e) { _echec('Ordre non enregistré', e); await _mchLoad(); }
 }
 
 // Fermer les modaux marchands en cliquant sur l'overlay
@@ -16379,21 +16314,25 @@ window._sgcSetCondType  = function(idx,ci,type){ const c=_sgcRules[idx].conditio
 window._sgcSetCondVal   = function(idx,ci,v) { _sgcRules[idx].conditions[ci].val=v; };
 window._sgcSave         = async function() {
   try {
-    const r = await fetch('/api/suggestion-rules',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_sgcRules)});
-    if (!r.ok) throw new Error(r.status);
+    await _ecrireApi('/api/suggestion-rules','PUT',_sgcRules);
     _sgcMemoriser();
     showToast('Règles enregistrées','ok');
     return true;
-  } catch(_) { showToast('Règles non enregistrées : le serveur ne répond pas','err'); return false; }
+  } catch(e) { _echec('Règles non enregistrées', e); return false; }
 };
 })();
 
 // ── Page Sauvegarde (import / export) ──────────────────────────────────────
 let _bkPendingImport = null;
 
-window.bkExport = async function() {
-  const btn = document.getElementById('bk-export-btn');
-  const original = btn.textContent;
+// « Remplacer » efface tout : on propose une copie avant (BL-332).
+window.bkModeChange = function() {
+  const remplacer = document.querySelector('input[name="bk-mode"]:checked').value === 'replace';
+  document.getElementById('bk-avant').style.display = remplacer ? '' : 'none';
+};
+
+window.bkExport = async function(btn) {
+  const original = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = ico('wait', 'icon-sm') + ' Préparation…';
   try {
     const res = await fetch('/api/backup/export');
@@ -16409,9 +16348,9 @@ window.bkExport = async function() {
     URL.revokeObjectURL(url);
     showToast('Sauvegarde téléchargée', 'ok');
   } catch(e) {
-    showToast('Erreur lors de l\'export', 'err');
+    showToast('Sauvegarde non téléchargée : le serveur ne répond pas', 'err');
   } finally {
-    btn.disabled = false; btn.textContent = original;
+    btn.disabled = false; btn.innerHTML = original;
   }
 };
 
@@ -16428,6 +16367,9 @@ window.bkFileSelected = function(e) {
       const photos = (data.meta && data.meta.photos_count) || 0;
       document.getElementById('bk-file-summary').innerHTML =
         `Fichier : <b>${file.name}</b><br>${c.recettes || 0} recette(s) · ${c.ingredients || 0} ingrédient(s) · ${c.produits || 0} produit(s) · ${photos} photo(s)`;
+      // Jamais « Remplacer » par héritage du fichier précédent.
+      document.querySelector('input[name="bk-mode"][value="merge"]').checked = true;
+      bkModeChange();
       document.getElementById('bk-import-options').style.display = 'block';
       document.getElementById('bk-result').style.display = 'none';
     } catch(err) {
@@ -16464,7 +16406,7 @@ window.bkImport = async function() {
   if (mode === 'replace' && !confirm("Cela va effacer toutes les données actuelles de l'app (recettes, ingrédients, stock, courses…) et les remplacer par celles du fichier. Cette action est irréversible. Continuer ?")) return;
   if (mode === 'merge' && !confirm('Ajouter les données du fichier à celles déjà présentes, sans rien effacer ?')) return;
   const btn = document.getElementById('bk-import-btn');
-  const original = btn.textContent;
+  const original = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = ico('wait', 'icon-sm') + ' Import des données…';
   try {
     const res = await fetch('/api/backup/import', {
@@ -16501,7 +16443,7 @@ window.bkImport = async function() {
     setTimeout(() => location.reload(), 1500);
   } catch(e) {
     showToast('Erreur : ' + e.message, 'err');
-    btn.disabled = false; btn.textContent = original;
+    btn.disabled = false; btn.innerHTML = original;
   }
 };
 
