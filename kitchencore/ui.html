@@ -332,14 +332,17 @@
 .cl-chk::after, .m-ing-check::after { content: ''; position: absolute; inset: -8px; }
 
 /* Icones (BL-198) : la couleur vient du texte parent, d'ou currentColor.
-   vertical-align:-.15em aligne l'icone sur la ligne de base du texte a cote. */
+   Le CENTRE de l'icone se pose au milieu des lettres (.33em au-dessus de la
+   ligne de base en Nunito), quelles que soient la taille de l'icone et celle
+   du texte. Une taille particuliere se donne par --ico, jamais par width. */
 .icon {
-  width: var(--icon-md); height: var(--icon-md);
+  --ico: var(--icon-md);
+  width: var(--ico); height: var(--ico);
   fill: currentColor; flex-shrink: 0;
-  vertical-align: -.15em;
+  vertical-align: calc(.33em - var(--ico) / 2);
 }
-.icon-sm { width: var(--icon-sm); height: var(--icon-sm); }
-.icon-lg { width: var(--icon-lg); height: var(--icon-lg); }
+.icon-sm { --ico: var(--icon-sm); }
+.icon-lg { --ico: var(--icon-lg); }
 
 /* ── RESET ─────────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2024,7 +2027,7 @@ body:not([data-menu-sel]) .m-hd-sel, body[data-menu-sel] .m-hd-std { display: no
     border-radius:var(--r-md);
     box-shadow: inset 0 0 0 1px var(--c-border);
   }
-  .ing-avatar.no-img { background: var(--c-border); font-size:var(--fs-sm); font-weight:var(--fw-heavy); color: var(--c-text-2); letter-spacing: .02em; }
+  .ing-avatar.no-img { background: var(--c-primary-soft); font-size:var(--fs-sm); font-weight:var(--fw-heavy); color: var(--c-text-2); letter-spacing: .02em; }
 
   .ing-info { flex: 1; min-width: 0; }
   .ing-name {
@@ -2060,20 +2063,33 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   .ing-meta {
     display: flex; gap: 6px; align-items: center; margin-top: 3px; overflow: hidden;
   }
+  /* Une pastille ne se coupe jamais : quand la rangee deborde,
+     _ingBadgesAjuster() passe .court (compteur seul) puis .mini (icone seule). */
   .ing-badge {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; min-height: 22px;
+    white-space: nowrap;
     font-size: 11px; font-weight:var(--fw-regular);
     padding: 2px 8px; border-radius:var(--r-lg);
     background: var(--grey-l); color: var(--grey-d);
   }
   .ing-badge.rayon { background: var(--orange-l); color: var(--c-text); }
-  .ing-badge.recipes, .ing-badge.nouveau { flex-shrink: 0; }
+  .ing-badge-txt { overflow: hidden; text-overflow: ellipsis; }
+  .ing-meta.court .ing-badge.pantry .ing-badge-txt,
+  .ing-meta.court .ing-badge-mot,
+  .ing-meta.mini .ing-badge.rayon .ing-badge-txt,
+  .ing-meta.mini .ing-badge.warning .ing-badge-txt { display: none; }
+  .ing-meta.court .ing-badge.rayon .ing-badge-txt { max-width: 84px; }
+  .ing-meta.mini { gap: 4px; }
+  .ing-meta.mini .ing-badge { padding: 2px 3px; }
   .ing-badge.recipes { background: var(--c-bg); color: var(--c-text-2); }
   .ing-badge.warning { background: var(--c-warning-soft); color: var(--c-warning); }
     .ing-badge.pantry { background: var(--c-success-soft); color: var(--c-success); }
   /* Ajoute dans les 7 derniers jours : la meme fenetre que le filtre, pour
      que la pastille et la rangee racontent la meme chose (BL-241). */
-  .ing-badge.nouveau { background: var(--c-primary-soft); color: var(--c-text); }
+  .ing-badge.nouveau { background: var(--c-primary-soft); }
+  /* Touches orange sur les formes, jamais sur les petits textes (DESIGN.md 5). */
+  .ing-badge.nouveau .icon, .ing-badge.recipes .icon,
+  .ing-actions .btn-icon--round:not(:active) .icon { color: var(--c-primary); }
   /* Rappel du filtre de periode, au-dessus de la liste. */
   .ing-periode-bar { display:flex; align-items:center; gap:8px; margin:0 0 10px;
                      padding:8px 12px; border-radius:var(--r-md);
@@ -2848,7 +2864,6 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
      fonctionner sans internet. Seules les icones utilisees sont presentes.
      L'identifiant dit le SENS (i-delete) et non le nom de l'icone, pour
      pouvoir changer d'icone sans toucher aux appels. -->
-<svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
 
 <div class="frame" id="app">
 
@@ -13691,6 +13706,7 @@ function _ingRender() {
   } else {
     grid.innerHTML = tree.map(({ing, depth}, i) => _ingRenderCard(ing, i, depth)).join('');
   }
+  _ingBadgesAjuster();
   _ingDragSetup();
   // Trace utile : un re-rendu pendant un geste detache les cards, et le touchend
   // n'atteint alors plus la grille — le drop serait perdu sans aucun signe visible.
@@ -13733,6 +13749,37 @@ function _ingBuildTree(items) {
   return result;
 }
 
+// Pastille d'une tuile. `titre` est lu meme quand seule l'icone est visible ;
+// `html` remplace le texte affiche ('' = icone seule, toujours).
+function _ingBadge(cls, icone, titre, html) {
+  const t = _escHtml(titre);
+  const txt = html === undefined ? t : html;
+  return `<span class="ing-badge ${cls}" role="img" aria-label="${t}" title="${t}">${icone}${txt ? `<span class="ing-badge-txt">${txt}</span>` : ''}</span>`;
+}
+
+// Raccourcit les pastilles des seules tuiles ou elles debordent. Chaque etape
+// lit toutes les largeurs PUIS ecrit : melanger les deux recalculerait la mise
+// en page a chaque tuile. Page masquee = largeur nulle, rien a mesurer : le
+// ResizeObserver rappelle la fonction quand la page s'affiche.
+let _ingBadgesLargeur = 0;
+function _ingBadgesAjuster() {
+  const grid = document.getElementById('ing-ingredientsGrid');
+  if (!grid || !grid.clientWidth) return;
+  _ingBadgesLargeur = grid.clientWidth;
+  let metas = [...grid.querySelectorAll('.ing-meta')];
+  metas.forEach(m => m.classList.remove('court', 'mini'));
+  for (const etape of ['court', 'mini']) {
+    metas = metas.filter(m => m.scrollWidth > m.clientWidth);
+    metas.forEach(m => m.classList.add(etape));
+  }
+}
+if (window.ResizeObserver) {
+  const grille = document.getElementById('ing-ingredientsGrid');
+  if (grille) new ResizeObserver(() => {
+    if (grille.clientWidth !== _ingBadgesLargeur) _ingBadgesAjuster();
+  }).observe(grille);
+}
+
 function _ingRenderCard(ing, i, depth) {
   depth = depth || 0;
   const selected = _ingSelectedIds.has(ing.id);
@@ -13751,11 +13798,12 @@ function _ingRenderCard(ing, i, depth) {
   const rayonVu = _ingGroupByRayon() && (!parent || _ingGetEffectiveRayon(parent).rayon === effRayon.rayon);
   const infos = [
     rayonVu ? '' : effRayon.rayon
-      ? `<span class="ing-badge rayon${effRayon.inherited?' inherited':''}">${_rayonIcon(effRayon.rayon)} ${effRayon.rayon.nom}${effRayon.inherited?' ↑':''}</span>`
-      : `<span class="ing-badge warning">${ico('alert','icon-sm')} Sans rayon</span>`,
-    recipeCount > 0 ? `<span class="ing-badge recipes">${ico('cook','icon-sm')} ${recipeCount} recette${recipeCount>1?'s':''}</span>` : '',
-    _ingEstNouveau(ing) ? `<span class="ing-badge nouveau">${ico('new','icon-sm')} Nouveau</span>` : '',
-    ing.toujours_dispo ? `<span class="ing-badge pantry">${ico('pantry','icon-sm')} Toujours en cuisine</span>` : '',
+      ? _ingBadge('rayon' + (effRayon.inherited ? ' inherited' : ''), _rayonIcon(effRayon.rayon, 18), effRayon.rayon.nom + (effRayon.inherited ? ' ↑' : ''))
+      : _ingBadge('warning', ico('alert','icon-sm'), 'Sans rayon'),
+    recipeCount > 0 ? _ingBadge('recipes', ico('cook','icon-sm'), `${recipeCount} recette${recipeCount>1?'s':''}`,
+      `${recipeCount}<span class="ing-badge-mot"> recette${recipeCount>1?'s':''}</span>`) : '',
+    _ingEstNouveau(ing) ? _ingBadge('nouveau', ico('new','icon-sm'), 'Nouveau', '') : '',
+    ing.toujours_dispo ? _ingBadge('pantry', ico('pantry','icon-sm'), 'Toujours en cuisine') : '',
   ].join('');
 
   return `<div class="ing-card${selected?' selected':''}${depthClass}" data-ing-id="${ing.id}" draggable="true" style="animation-delay:${i*0.03}s"

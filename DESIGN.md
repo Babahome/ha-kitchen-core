@@ -194,7 +194,9 @@ On ne crée pas de nouvelle classe de bouton, de modale ou de carte par page. On
 
 **Carte** — `.card` : fond `--c-surface`, rayon `--r-md`, ombre `--shadow-1`, padding `--sp-4`.
 
-**Chip / badge** — `.chip` : rayon `--r-pill`, `--fs-xs`, fond `*-soft`, texte de la couleur forte associée.
+**Chip / badge** — `.chip` : rayon `--r-pill`, `--fs-xs`, fond `*-soft`, texte de la couleur forte associée. Une pastille ne se coupe jamais : sans la place, elle ne garde que son icône, et son texte passe en `aria-label`.
+
+**Icône à côté d'un texte** (v0.10.348) — son centre est au milieu des lettres, c'est `.icon` qui s'en charge. Une taille particulière se donne par `--ico`, jamais par `width`.
 
 **Champ** — `.ing-panel-input` : fond `--c-surface`, bordure 1,5 px `--c-border`, rayon `--r-md`, focus `--c-primary`, partout pareil (v0.10.345). Exceptions : les lignes sans bord de l'éditeur de recette et le scanner. Toujours un label visible ; le placeholder n'est pas un label.
 

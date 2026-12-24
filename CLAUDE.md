@@ -86,6 +86,11 @@ Les cases à cocher des tuiles **Stock et Ingrédients** sont converties ensembl
 **Piège du découpage par ligne** : plusieurs règles partagent parfois une même ligne (`} .foo { … }`). Une suppression qui avale la fin de ligne emporterait la voisine ; le filtre anti-chevauchement l'a évité, au prix de survivantes qu'un second passage a rattrapées. Il faut donc **rejouer le nettoyage jusqu'à ce qu'il ne trouve plus rien**.
 **Limite d'un test sur le DOM, à ne pas oublier** : il prouve « pas utilisé **ici** », jamais « jamais utilisé ». `.ing-depth-1/2/3` ne correspondait à rien dans le jeu d'essai simplement parce qu'aucun ingrédient n'y est rattaché à un parent. C'est la lecture du code qui tranche, pas l'écran.
 **Les 9 classes encore signalées sont toutes expliquées** : 5 composants de la charte gardés exprès (`search-fab`, `search-fab-input`, `thumb--lg`, `btn-icon--sm`, `btn--danger-solid` — c'est l'API de `DESIGN.md`, pas un reste), 3 vivantes mais construites à l'exécution (`ing-depth-*`), et `.md`, qui n'est pas une classe.
+**Pastilles des ingrédients et alignement des icônes (v0.10.348)**
+**Alignement** : `.icon` pose son **centre** au milieu des lettres (`vertical-align: calc(.33em - var(--ico) / 2)`), quelles que soient les deux tailles. L'ancien `-.15em` remontait une icône de 18 px d'environ 4 px à côté d'un texte de 11 px. Une taille d'icône particulière se donne par `--ico`, jamais par `width`, sinon le centrage est faux.
+**Pastilles** : `_ingBadge()` les dessine, `_ingBadgesAjuster()` raccourcit celles des tuiles qui débordent : `.court` (« 1 » au lieu de « 1 recette »), puis `.mini` (icône seule). Rien n'est jamais coupé, et le texte reste en `title` / `aria-label`. « Nouveau » n'est plus qu'une icône, partout sur ces tuiles.
+**Moins de noir** : crayon, couverts et « new » en orange, initiales sur fond `--c-primary-soft`. Les textes restent foncés (BL-316).
+
 **Audit visuel, 27 points (v0.10.345, BL-349)**
 Liste complète : `EXPORTS/audit-visuel-2026-12-23.html`. Refusé par Baptiste : le point 4 (boutons flottants de Trier & Filtrer). En discussion : le point 8 (barre des saisons).
 **Chargement** : `_panneDans(src, el)` dessine aussi « Chargement… » tant que `src` n'a jamais été lu, et chaque chargeur commence par `_attente(src, dessiner)`. Une nouvelle page fait pareil, sinon elle reste blanche.
