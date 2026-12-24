@@ -1845,17 +1845,26 @@ app.get('/api/recettes', (_req, res) => {
 
 app.get('/api/ingredients/usedIn', (_req, res) => {
   // Résolution fiable : ingredient_id en priorité, fallback sur le nom
+  // La comparaison des noms se fait ici et non par une jointure SQL sur NORM() :
+  // SQLite rappelait cette fonction pour chaque couple ligne x ingredient, soit
+  // 4 a 7 s pendant lesquelles tout le serveur etait bloque.
+  const idsParNom = new Map();   // nom normalise -> ids (plusieurs si homonymes)
+  db.prepare('SELECT id, nom FROM ingredients').all().forEach(({ id, nom }) => {
+    const cle = norm(nom);
+    if (idsParNom.has(cle)) idsParNom.get(cle).push(id);
+    else idsParNom.set(cle, [id]);
+  });
   const rows = db.prepare(`
-    SELECT COALESCE(ri.ingredient_id, i2.id) as ing_id, ri.recette_id
-    FROM recette_ingredients ri
-    LEFT JOIN ingredients i2 ON NORM(i2.nom) = NORM(ri.nom) AND ri.ingredient_id IS NULL
-    WHERE ri.nom IS NOT NULL AND ri.nom != '' AND ri.type != 'sous_recette'
-      AND COALESCE(ri.ingredient_id, i2.id) IS NOT NULL
+    SELECT ingredient_id, nom, recette_id FROM recette_ingredients
+    WHERE nom IS NOT NULL AND nom != '' AND type != 'sous_recette'
   `).all();
   const map = {};
-  rows.forEach(({ ing_id, recette_id }) => {
-    if (!map[ing_id]) map[ing_id] = [];
-    if (!map[ing_id].includes(recette_id)) map[ing_id].push(recette_id);
+  rows.forEach(({ ingredient_id, nom, recette_id }) => {
+    const ids = ingredient_id !== null ? [ingredient_id] : (idsParNom.get(norm(nom)) || []);
+    ids.forEach(id => {
+      if (!map[id]) map[id] = [];
+      if (!map[id].includes(recette_id)) map[id].push(recette_id);
+    });
   });
   res.json(map);
 });
