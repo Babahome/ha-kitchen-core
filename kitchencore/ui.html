@@ -2309,7 +2309,18 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
     gap: 4px; color: var(--c-on-primary); font-size:var(--fs-xs); font-weight:var(--fw-bold); cursor: pointer;
   }
   .ing-panel-hero-overlay-icon { font-size:var(--fs-2xl); }
-  .ing-panel-hero-hint { font-size:var(--fs-xs); font-weight:var(--fw-regular); opacity: .85; }
+  /* Loupe Google Images, dans le coin de la photo (BL-352). */
+  .ing-hero-loupe {
+    --btn-round-size: var(--tap);
+    position: absolute; right: var(--sp-3); bottom: var(--sp-3);
+    box-shadow: var(--shadow-0);
+  }
+  /* Trois points du panneau d'edition : zone d'appui de 44 px. Le voile
+     transparent recoit l'appui a cote du menu, sinon il ouvrirait la photo. */
+  .ing-panel-plus { position: relative; }
+  .ing-panel-plus::after { content: ''; position: absolute; inset: -4px; }
+  .ing-menu-voile { position: absolute; inset: 0; z-index: 50; display: none; }
+  .ing-menu-voile.on { display: block; }
 
   /* Scroll */
   .ing-panel-scroll {
@@ -2364,7 +2375,6 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
   }
 
   /* Recherche d'image (BL-194) */
-  .ing-img-search-hint { color: var(--grey-d); font-size: 12px; font-weight:var(--fw-regular); margin-top: 6px; }
 
   /* Recettes liees repliables (BL-195) */
   .ing-panel-recipes-more {
@@ -4101,27 +4111,16 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     <div class="ing-panel-head">
       <button class="ing-panel-back" onclick="saisieQuitter('ingredient')" aria-label="Retour"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg></button>
       <span class="ing-panel-title" id="ing-editTitle"></span>
-      <span></span>
+      <button class="ing-panel-back ing-panel-plus" onclick="ingEditMenuOuvrir()" aria-label="Plus d'options" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></button>
     </div>
     <input type="file" id="ing-imageFileInput" accept="image/*" onchange="ingHandleImageFile(this)" style="display:none">
     <input type="hidden" id="ing-editIngId">
     <input type="hidden" id="ing-editImageUrl">
     <div class="ing-panel-scroll">
-      <div class="ing-panel-hero" id="ing-editHero">
-        <div class="ing-panel-hero-overlay" id="ing-editHeroOverlay">
-          <span class="ing-panel-hero-overlay-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-camera"></use></svg></span>
-          <span id="ing-editHeroOverlayText">Ajouter une photo</span>
-          <span class="ing-panel-hero-hint">ou coller (Ctrl+V)</span>
-        </div>
-      </div>
+      <div class="ing-panel-hero" id="ing-editHero"></div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Nom</label>
         <input class="ing-panel-input" id="ing-editName" placeholder="ex: Tomate cerise" oninput="ingAutoFillPluriel(this.value)">
-      </div>
-      <div class="ing-panel-section" id="ing-editSearchSection" style="display:none">
-        <label class="ing-panel-label">Trouver une image</label>
-        <button class="btn btn--secondary" onclick="ingSearchImage()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg> Chercher sur Google Images</button>
-        <div class="ing-img-search-hint">Copier l'adresse de l'image, puis la coller ici (Ctrl+V)</div>
       </div>
       <div class="ing-panel-section">
         <label class="ing-panel-label">Nom au pluriel <span style="font-weight:400;color:var(--grey-d);font-size:12px">(affiché si quantité > 1)</span></label>
@@ -4173,9 +4172,13 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
           <button onclick="ingDissociateParent()" style="background:none;border:1px solid var(--grey);border-radius:8px;padding:5px 14px;color:var(--grey-d);font-size:13px;cursor:pointer">Dissocier</button>
         </div>
       </div>
-      <button class="btn btn--danger btn--block" onclick="ingDeleteIngredient()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg> Supprimer cet ingrédient</button>
     </div>
     <button class="panel-save-fab" onclick="ingSaveIngredient()"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-save"></use></svg></button>
+    <div class="ing-menu-voile" id="ing-editMenu" data-voile onclick="if(event.target===this)ingEditMenuFermer()">
+      <div class="m-hdmenu on">
+        <div class="m-hdmenu-item danger" role="button" onclick="ingEditMenuFermer();ingDeleteIngredient()"><span><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg></span><span>Supprimer l'ingrédient</span></div>
+      </div>
+    </div>
   </div>
 
   <!-- MERGE SHEET -->
@@ -14738,6 +14741,30 @@ function _ingOpenEditFromDetail() {
 }
 
 // ─── Edit Panel ───
+// Seul dessin de l'image du panneau d'edition : a l'ouverture, et apres une
+// photo choisie ou collee.
+function _ingEditHeroRender(url, initials) {
+  document.getElementById('ing-editHero').innerHTML =
+    (url ? `<img loading="lazy" decoding="async" src="${url}" onerror="this.style.display='none';this.nextElementSibling.style.display=''">` : '') +
+    `<span class="ing-panel-initials"${url ? ' style="display:none"' : ''}>${_escHtml(initials)}</span>
+     <div class="ing-panel-hero-overlay" onclick="ingTriggerImageUpload()">
+       <span class="ing-panel-hero-overlay-icon">${ico('camera','icon-lg')}</span>
+       <span>${url ? 'Changer la photo' : 'Ajouter une photo'}</span>
+     </div>
+     <button class="btn-icon--round ing-hero-loupe" onclick="event.stopPropagation();ingSearchImage()" aria-label="Chercher une image sur Google" title="Chercher une image sur Google">${ico('search')}</button>`;
+}
+
+// Le menu a sa propre entree d'historique : le retour du telephone le ferme
+// lui, pas le panneau. Echap passe par `data-voile`.
+function _ingEditMenuOuvrir() {
+  document.getElementById('ing-editMenu').classList.add('on');
+  _navPanneauOuvert();
+}
+function _ingEditMenuFermer() {
+  document.getElementById('ing-editMenu').classList.remove('on');
+  _navPanneauFerme();
+}
+
 // `depuisFiche` : la fiche vient de se fermer, on reprend son entree d'historique.
 function _ingOpenEditPanel(id, e, depuisFiche) {
   if (e) e.stopPropagation();
@@ -14778,29 +14805,7 @@ function _ingOpenEditPanel(id, e, depuisFiche) {
     .then(convs => { _ingConvLoaded = convs; _ingRenderConvRows(); })
     .catch(() => {});
 
-  // Recherche d'image : seulement quand il n'y a pas d'image (BL-194)
-  const searchSection = document.getElementById('ing-editSearchSection');
-  if (searchSection) searchSection.style.display = ing.imageUrl ? 'none' : '';
-
-  // Hero
-  const hero = document.getElementById('ing-editHero');
-  const overlayText = document.getElementById('ing-editHeroOverlayText');
-  if (ing.imageUrl) {
-    hero.innerHTML = `<img loading="lazy" decoding="async" src="${ing.imageUrl}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <span class="ing-panel-initials" style="display:none">${initials}</span>
-      <div class="ing-panel-hero-overlay" onclick="ingTriggerImageUpload()">
-        <span class="ing-panel-hero-overlay-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-camera"></use></svg></span>
-        <span>Changer la photo</span>
-        <span class="ing-panel-hero-hint">ou coller (Ctrl+V)</span>
-      </div>`;
-  } else {
-    hero.innerHTML = `<span class="ing-panel-initials">${initials}</span>
-      <div class="ing-panel-hero-overlay" onclick="ingTriggerImageUpload()">
-        <span class="ing-panel-hero-overlay-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-camera"></use></svg></span>
-        <span>Ajouter une photo</span>
-        <span class="ing-panel-hero-hint">ou coller (Ctrl+V)</span>
-      </div>`;
-  }
+  _ingEditHeroRender(ing.imageUrl, initials);
 
   // Rayon grid
   _rayonChampMaj('ing-rayonGrid', _ingRayons, ing.rayon_id);
@@ -15008,14 +15013,7 @@ function _ingSetPendingPhoto(file) {
   reader.onload = e => {
     const ing = _ingAll.find(i => i.id === _ingEditingId);
     const initials = ing ? (ing.name || '?').slice(0, 2) : '??';
-    const hero = document.getElementById('ing-editHero');
-    hero.innerHTML = `<img loading="lazy" decoding="async" src="${e.target.result}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <span class="ing-panel-initials" style="display:none">${initials}</span>
-      <div class="ing-panel-hero-overlay" onclick="ingTriggerImageUpload()">
-        <span class="ing-panel-hero-overlay-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-camera"></use></svg></span>
-        <span>Changer la photo</span>
-        <span class="ing-panel-hero-hint">ou coller (Ctrl+V)</span>
-      </div>`;
+    _ingEditHeroRender(e.target.result, initials);
     document.getElementById('ing-editImageUrl').value = '';
   };
   reader.readAsDataURL(file);
@@ -15520,6 +15518,8 @@ window.ingSelectRayon      = _ingSelectRayon;
 window.ingTriggerImageUpload = _ingTriggerImageUpload;
 window.ingHandleImageFile  = _ingHandleImageFile;
 window.ingSearchImage      = _ingSearchImage;
+window.ingEditMenuOuvrir   = _ingEditMenuOuvrir;
+window.ingEditMenuFermer   = _ingEditMenuFermer;
 window.ingToggleRecipeList = _ingToggleRecipeList;
 window.ingOpenMergeSheet   = _ingOpenMergeSheet;
 window.ingCloseMergeSheet  = _ingCloseMergeSheet;
