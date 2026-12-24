@@ -11638,21 +11638,9 @@ async function rvMealieImport(slug, url, token) {
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Erreur import');
-    _rv.unshift({
-      id:           'd_' + d.recette.id,
-      nom:          d.recette.nom,
-      emoji:        d.recette.emoji || '🍽️',
-      photo:        d.recette.photo || '',
-      desc:         d.recette.description || '',
-      portions:     d.recette.portions || 2,
-      temps_prep:   d.recette.temps_prep || 0,
-      temps_cuisson:d.recette.temps_cuisson || 0,
-      tags:         d.recette.tags || [],
-      favori:       false, note: d.recette.note || 0,
-      ingredients:  (d.recette.ingredients || []).map(i => ({ nom: i.nom, qty: i.qty, unite: i.unite, note: i.note||'' })),
-      etapes:       (d.recette.etapes || []).map(e => ({ titre: e.titre, texte: e.texte, timer: e.timer })),
-    });
-    save(); renderList();
+    // On relit la liste au serveur : une recette ajoutee a la main n'avait pas
+    // de `updated_at`, donc le tri par derniere modification la mettait en bas.
+    await Promise.all([loadRecettes(), loadTags()]);
     btn.innerHTML = ico('check');
     card.style.opacity = '.5';
     rvImportFeedback('"' + d.recette.nom + '" importée !', 'ok');
@@ -11711,21 +11699,9 @@ async function rvJsonImport() {
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Erreur import');
-    _rv.unshift({
-      id:           'd_' + d.id,
-      nom:          d.nom,
-      emoji:        d.emoji || '🍽️',
-      photo:        d.photo || '',
-      desc:         d.description || '',
-      portions:     d.portions || 2,
-      temps_prep:   d.temps_prep || 0,
-      temps_cuisson:d.temps_cuisson || 0,
-      tags:         d.tags || [],
-      favori: false, note: d.note || 0,
-      ingredients: (d.ingredients || []).map(i => ({ nom: i.nom, qty: i.qty, unite: i.unite, note: i.note||'' })),
-      etapes:      (d.etapes || []).map(e => ({ titre: e.titre, texte: e.texte, timer: e.timer })),
-    });
-    save(); renderList();
+    // On relit la liste au serveur : une recette ajoutee a la main n'avait pas
+    // de `updated_at`, donc le tri par derniere modification la mettait en bas.
+    await Promise.all([loadRecettes(), loadTags()]);
     document.getElementById('rv-json-ta').value = '';
     // Succes : on ferme la modale et on l'annonce en toast. Le message inline
     // restait dans une modale ouverte, qu'il fallait fermer a la main (BL-134).
