@@ -54,8 +54,12 @@ Home Assistant détecte une mise à jour en comparant le champ `version` de
 1. Modifier les fichiers sous `kitchencore/`
 2. **Bumper `kitchencore/config.yaml`** (patch +0.0.1) — dans le même commit, et
    **à chaque commit**, y compris un fix mineur
-3. `git push origin main` → déclenche le rebuild de l'image Docker
-4. Côté HA : Paramètres → Modules complémentaires → KitchenCore → Reconstruire
+3. **Ajouter la version en tête de `kitchencore/CHANGELOG.md`**, dans le même commit :
+   un titre `## 0.10.xxx`, puis 1 à 4 lignes courtes. C'est ce que Home Assistant affiche ;
+   sans ce fichier il écrit « No changelog found ». Écrire pour quelqu'un qui utilise
+   l'app : ce qui change à l'écran, sans numéro de ticket ni terme technique
+4. `git push origin main` → déclenche le rebuild de l'image Docker
+5. Côté HA : Paramètres → Modules complémentaires → KitchenCore → Reconstruire
 
 **Un push part immédiatement en prod chez Baptiste.** C'est la raison pour laquelle l'autonomie
 par défaut d'un ticket du backlog est « demander avant de pousser » (§4).
