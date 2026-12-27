@@ -314,6 +314,17 @@ try {
   `);
 } catch(_) {}
 
+// Une ligne de recette pointe vers un ingredient OU vers une sous-recette,
+// jamais les deux : un lien reste de l'ancien type interdisait de supprimer
+// l'ingredient (ou la recette) remplace (BL-354). Rejouee au demarrage et
+// apres un import de sauvegarde ; sans effet quand tout est propre.
+function nettoyerLiensRecettes() {
+  const a = db.prepare("UPDATE recette_ingredients SET ingredient_id=NULL WHERE type='sous_recette' AND ingredient_id IS NOT NULL").run().changes;
+  const b = db.prepare("UPDATE recette_ingredients SET sous_recette_id=NULL WHERE COALESCE(type,'')<>'sous_recette' AND sous_recette_id IS NOT NULL").run().changes;
+  if (a + b) console.log(`[liens recettes] ${a + b} ligne(s) réparée(s)`);
+}
+try { nettoyerLiensRecettes(); } catch (e) { console.error('[liens recettes]', e.message); }
+
 // Détecte si l'ancienne colonne aliment_id existe (DB créée avant v0.9)
 // On ne copie PAS aliment_id → ingredient_id car les deux tables sont différentes (aliments ≠ ingredients)
 // Les anciens produits gardent ingredient_id=NULL et s'affichent via leur propre colonne `nom`
@@ -1063,7 +1074,7 @@ app.post('/api/ingredients/merge', (req, res) => {
     const kept = db.prepare('SELECT nom FROM ingredients WHERE id=?').get(keep_id);
     db.prepare('UPDATE ingredients SET nom=? WHERE id=?').run(name, keep_id);
     if (kept && kept.nom !== name) {
-      db.prepare('UPDATE recette_ingredients SET nom=?, ingredient_id=? WHERE nom=?').run(name, keep_id, kept.nom);
+      db.prepare('UPDATE recette_ingredients SET nom=?, ingredient_id=? WHERE nom=? AND COALESCE(type,\'\')<>\'sous_recette\'').run(name, keep_id, kept.nom);
     }
     // Aussi mettre à jour les lignes déjà liées à keep_id (au cas où le nom change)
     db.prepare('UPDATE recette_ingredients SET nom=? WHERE ingredient_id=?').run(name, keep_id);
@@ -1077,7 +1088,7 @@ app.post('/api/ingredients/merge', (req, res) => {
     for (const id of merge_ids) {
       const ing = db.prepare('SELECT nom, nom_pluriel FROM ingredients WHERE id=?').get(id);
       if (!ing) continue;
-      db.prepare('UPDATE recette_ingredients SET nom=?, ingredient_id=? WHERE nom=? OR ingredient_id=?').run(name, keep_id, ing.nom, id);
+      db.prepare('UPDATE recette_ingredients SET nom=?, ingredient_id=? WHERE (nom=? AND COALESCE(type,\'\')<>\'sous_recette\') OR ingredient_id=?').run(name, keep_id, ing.nom, id);
       try { db.prepare('UPDATE produits SET ingredient_id=? WHERE ingredient_id=?').run(keep_id, id); } catch(_) {}
       // Sauvegarder le nom (et nom_pluriel) de l'ingrédient supprimé comme alias
       addAlias.run(keep_id, ing.nom);
@@ -1612,8 +1623,10 @@ function saveIngredients(recetteId, ingredients) {
   const ins     = db.prepare('INSERT INTO recette_ingredients(recette_id,position,type,nom,qty,unite,sous_recette_id,note,ingredient_id) VALUES(?,?,?,?,?,?,?,?,?)');
   const autoAdd = db.prepare("INSERT OR IGNORE INTO ingredients(nom,categorie,seuil_alerte,icone,created_at) VALUES(?,?,?,?,datetime('now'))");
   (ingredients || []).forEach((ing, i) => {
-    let ingredient_id = ing.ingredient_id ? parseInt(ing.ingredient_id) : null;
-    if (ing.type !== 'sous_recette' && ing.nom?.trim()) {
+    // Un seul lien selon le type de la ligne, voir nettoyerLiensRecettes().
+    const estSous = ing.type === 'sous_recette';
+    let ingredient_id = !estSous && ing.ingredient_id ? parseInt(ing.ingredient_id) : null;
+    if (!estSous && ing.nom?.trim()) {
       // Cherche par nom, nom_pluriel ou alias avant de créer
       const found = findIngByNameOrAlias(ing.nom.trim());
       if (found) {
@@ -1629,7 +1642,7 @@ function saveIngredients(recetteId, ingredients) {
     // Point unique de normalisation (BL-220) : les trois appelants de cette
     // fonction sont l'import Mealie, la création et la modification d'une
     // recette, donc tout ce qui entre passe ici.
-    ins.run(recetteId, i, ing.type||'ingredient', ing.nom||'', ing.qty||'', uniteCanon(ing.unite), ing.sous_recette_id||null, ing.note||'', ingredient_id||null);
+    ins.run(recetteId, i, ing.type||'ingredient', ing.nom||'', ing.qty||'', uniteCanon(ing.unite), (estSous && ing.sous_recette_id) || null, ing.note||'', ingredient_id||null);
   });
 }
 
@@ -3060,6 +3073,7 @@ app.post('/api/backup/import', (req, res) => {
     return res.status(500).json({ error: e.message });
   }
 
+  try { nettoyerLiensRecettes(); } catch (e) { console.error('[liens recettes]', e.message); }
   res.json({ ok: true, mode, counts, photosRestored });
 });
 

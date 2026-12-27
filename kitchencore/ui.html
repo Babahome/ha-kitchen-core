@@ -6490,6 +6490,8 @@ const PAGE_RANGEMENT = {
   menu:     () => { if (_mSelMode) mSelExit(); mHideHdmenu(); mBandeFermer(); },
   tags:     () => { _tagExitSelectMode(); tagCloseMergeSheet(); },
   backup:   () => _bkReset(),
+  // Repliee par defaut a chaque visite (BL-353).
+  ingredients: () => document.querySelectorAll('.dup-averifier, .dup-section-toggle').forEach(e => e.classList.remove('on')),
   'suggestion-config': () => _sgcBarre(false),
 };
 
@@ -11334,8 +11336,16 @@ function renderIngrs() {
 function addIngr()  { _eIngr.push({nom:'',qty:'',unite:'',note:'',type:'ingredient'}); renderIngrs(); }
 function delIngr(x) { _eIngr.splice(x,1); renderIngrs(); }
 function ev3ToggleIngType(x) {
-  const cur = _eIngr[x].type||'ingredient';
-  _eIngr[x].type = cur==='sous_recette' ? 'ingredient' : 'sous_recette';
+  const l = _eIngr[x];
+  const sub = l.type !== 'sous_recette';
+  l.type = sub ? 'sous_recette' : 'ingredient';
+  // Le nom reste, le lien change de nature : l'ancien interdisait de supprimer
+  // l'ingredient remplace, et le nouveau attendait qu'on retape le nom (BL-354).
+  const cle = norm(l.nom);
+  const rec = sub && cle ? _rv.find(r => norm(r.nom) === cle) : null;
+  const ing = sub ? null : _ev3FindIng(l.nom);
+  l.sous_recette_id = rec ? rec.id : null;
+  l.ingredient_id   = ing ? ing.id : null;
   renderIngrs();
 }
 
@@ -14013,6 +14023,16 @@ function _ingRenderDoublons() {
   const grid = document.getElementById('ing-ingredientsGrid');
   const surs = _ingFindDuplicateGroups();
   const aVerifier = _ingPairesAVerifier();
+  // Apres une fusion on redessine tout : « A verifier » reste ouverte si elle
+  // l'etait, et le premier groupe visible qui existe encore garde sa place a
+  // l'ecran (BL-353).
+  const ouvert = !!document.querySelector('#dup-averifier.on');
+  const zone   = document.getElementById('content');
+  const haut   = zone.getBoundingClientRect().top;
+  const reperes = [...grid.querySelectorAll('.dup-group')]
+    .map(el => ({ ids: el.dataset.ids, r: el.getBoundingClientRect() }))
+    .filter(g => g.r.height && g.r.bottom > haut)
+    .map(g => ({ ids: g.ids, y: g.r.top }));
 
   if (!surs.length && !aVerifier.length) {
     grid.innerHTML = _vide('ingredients', { icone: 'check', titre: 'Aucun doublon détecté',
@@ -14027,19 +14047,23 @@ function _ingRenderDoublons() {
   }
   if (aVerifier.length) {
     // Repliee : ces couples sont souvent de vrais ingredients differents.
-    html += `<div class="dup-section-title dup-section-toggle" onclick="ingToggleAVerifier(this)">
+    html += `<div class="dup-section-title dup-section-toggle${ouvert ? ' on' : ''}" onclick="ingToggleAVerifier(this)">
       ${ico('chevron-down','icon-sm')} \u00c0 v\u00e9rifier (${aVerifier.length}) \u2014 un nom contient l'autre</div>`;
-    html += `<div id="dup-averifier" class="dup-averifier">`
+    html += `<div id="dup-averifier" class="dup-averifier${ouvert ? ' on' : ''}">`
          + aVerifier.map(g => _ingDupGroupHtml(g, false)).join('')
          + `</div>`;
   }
   grid.innerHTML = html;
+  for (const g of reperes) {
+    const el = grid.querySelector(`.dup-group[data-ids="${g.ids}"]`);
+    if (el) { zone.scrollBy({ top: el.getBoundingClientRect().top - g.y, behavior: 'instant' }); break; }
+  }
 }
 
 function _ingDupGroupHtml(g, sur) {
   const ids = g.items.map(i => i.id);
   return `
-    <div class="dup-group${sur ? '' : ' dup-group--doute'}">
+    <div class="dup-group${sur ? '' : ' dup-group--doute'}" data-ids="${ids.join(',')}">
       <div class="dup-group-header">${ico(sur ? 'alert' : 'unknown','icon-sm')} ${sur ? 'Similaires' : 'Un nom contient l\'autre'} : <strong>"${_escTexte(g.key)}"</strong></div>
       <div class="dup-group-items">
         ${g.items.map(ing => `
