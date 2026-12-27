@@ -1,6 +1,6 @@
 name: "KitchenCore"
 description: "Gestion de stock alimentaire – Interface mobile avec scanner code-barres"
-version: "0.10.350"
+version: "0.10.351"
 slug: "kitchencore"
 init: false
 arch:
@@ -18,5 +18,5 @@ ports_description:
 map:
   - data:rw
   - ssl:ro
-panel_icon: mdi:food-apple
+panel_icon: mdi:silverware-fork-knife
 panel_title: KitchenCore
