@@ -1,5 +1,9 @@
 # Nouveautés de KitchenCore
 
+## 0.10.353
+
+- Édition d'une recette : loupe sur la photo pour chercher une image sur Google
+
 ## 0.10.352
 
 - Les nouveautés de chaque version s'affichent maintenant dans Home Assistant

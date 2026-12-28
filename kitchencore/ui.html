@@ -1505,7 +1505,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-hero-overlay span { color:var(--c-on-primary); font-size:var(--fs-sm); font-weight:var(--fw-bold); }
 .ev3-hero-overlay-icon { font-size:var(--fs-2xl); }
 .ev3-hero:hover .ev3-hero-overlay, .ev3-hero.touching .ev3-hero-overlay { opacity:1; }
-.ev3-hero-fabs { position:absolute; bottom:10px; right:10px; display:flex; gap:8px; z-index:5; }
+.ev3-hero-fabs { position:absolute; bottom:var(--sp-3); right:var(--sp-3); display:flex; align-items:center; gap:var(--sp-2); z-index:5; }
 .ev3-hero-fab  { height:32px; border-radius:var(--r-pill); border:none; background:var(--c-scrim-light); backdrop-filter:blur(4px); color:var(--text); font-size:var(--fs-xs); font-weight:var(--fw-bold); cursor:pointer; display:flex; align-items:center; gap:4px; padding:0 10px; font-family:var(--font); box-shadow:var(--shadow-0); }
 .ev3-hero-fab:active { opacity:.75; }
 
@@ -2309,12 +2309,15 @@ body[data-cook="1"] .d-ingr-add { display:flex; }
     gap: 4px; color: var(--c-on-primary); font-size:var(--fs-xs); font-weight:var(--fw-bold); cursor: pointer;
   }
   .ing-panel-hero-overlay-icon { font-size:var(--fs-2xl); }
-  /* Loupe Google Images, dans le coin de la photo (BL-352). */
-  .ing-hero-loupe {
+  /* Loupe Google Images, dans le coin de la photo : fiche ingredient (BL-352)
+     et edition d'une recette (BL-355), ou elle partage le coin avec
+     « x Photo » et suit donc la rangee. */
+  .hero-loupe {
     --btn-round-size: var(--tap);
     position: absolute; right: var(--sp-3); bottom: var(--sp-3);
     box-shadow: var(--shadow-0);
   }
+  .ev3-hero-fabs .hero-loupe { position: static; }
   /* Trois points du panneau d'edition : zone d'appui de 44 px. Le voile
      transparent recoit l'appui a cote du menu, sinon il ouvrirait la photo. */
   .ing-panel-plus { position: relative; }
@@ -3288,6 +3291,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
         </div>
         <div class="ev3-hero-fabs" onclick="event.stopPropagation()">
           <button class="ev3-hero-fab" id="ev3-clear-photo-btn" style="display:none" onclick="ev3ClearPhoto()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg> Photo</button>
+          <button class="btn-icon--round hero-loupe" onclick="ev3SearchImage()" aria-label="Chercher une image sur Google" title="Chercher une image sur Google"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></button>
         </div>
       </div>
       <input type="file" id="ev3-file-input" accept="image/*" style="display:none" onchange="ev3HandlePhotoFile(this)">
@@ -8829,6 +8833,13 @@ function clToggleSearch() {
 function _googleSearchUrl(q, images){
   return 'https://www.google.com/search?' + (images ? 'tbm=isch&' : '') + 'q=' + encodeURIComponent(q);
 }
+// Loupe posee sur une photo : ingredients (BL-352) et recettes (BL-355).
+// `precision` complete le nom cherche.
+function _chercherImage(nom, precision) {
+  const n = (nom || '').trim();
+  if (!n) { showToast('Donner un nom d\'abord', 'warn'); return; }
+  window.open(_googleSearchUrl(precision ? n + ' ' + precision : n, true), '_blank', 'noopener');
+}
 
 // ── Feuilles : Echap et glissement vers le bas (BL-200) ──────────────────
 // Le tap sur le voile existait deja dans chaque modale
@@ -11115,6 +11126,9 @@ function ev3ToggleFav() {
 }
 
 // ── Photo v3 ─────────────────────────────────────────────────────────────────
+// Le nom du champ, meme pas encore enregistre. Pas de « fond blanc » comme pour
+// un ingredient : la photo d'un plat occupe toute la carte.
+function ev3SearchImage() { _chercherImage(document.getElementById('e-nom').value); }
 function ev3TriggerPhoto() { document.getElementById('ev3-file-input').click(); }
 function ev3HandlePhotoFile(input) {
   const f = input.files[0]; if(!f) return;
@@ -14775,7 +14789,7 @@ function _ingEditHeroRender(url, initials) {
        <span class="ing-panel-hero-overlay-icon">${ico('camera','icon-lg')}</span>
        <span>${url ? 'Changer la photo' : 'Ajouter une photo'}</span>
      </div>
-     <button class="btn-icon--round ing-hero-loupe" onclick="event.stopPropagation();ingSearchImage()" aria-label="Chercher une image sur Google" title="Chercher une image sur Google">${ico('search')}</button>`;
+     <button class="btn-icon--round hero-loupe" onclick="event.stopPropagation();ingSearchImage()" aria-label="Chercher une image sur Google" title="Chercher une image sur Google">${ico('search')}</button>`;
 }
 
 // Le menu a sa propre entree d'historique : le retour du telephone le ferme
@@ -15020,9 +15034,7 @@ function _ingTriggerImageUpload() {
 function _ingSearchImage() {
   const saisi = (document.getElementById('ing-editName').value || '').trim();
   const ing   = _ingAll.find(i => i.id === _ingEditingId);
-  const nom   = saisi || (ing ? ing.name : '');
-  if (!nom) { _ingToast('Donner un nom d\'abord', 'warn'); return; }
-  window.open(_googleSearchUrl(nom + ' fond blanc stock', true), '_blank', 'noopener');
+  _chercherImage(saisi || (ing ? ing.name : ''), 'fond blanc stock');
 }
 
 function _ingHandleImageFile(input) {

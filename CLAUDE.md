@@ -91,6 +91,9 @@ Les cases à cocher des tuiles **Stock et Ingrédients** sont converties ensembl
 **BL-354** : une ligne de recette pointe vers un ingrédient **ou** une sous-recette, jamais les deux. `saveIngredients()` l'impose, `nettoyerLiensRecettes()` répare l'existant au démarrage et après un import, et la fusion d'ingrédients ne touche plus une sous-recette de même nom. `ev3ToggleIngType()` cherche le nouveau lien d'après le nom. Les anciennes lignes sans `sous_recette_id` ne sont **pas** reliées d'office : la quantité d'une sous-recette compte en portions, « 200 g » deviendrait 200 portions dans les courses.
 Test : `node tests/test-liens-recettes.js http://localhost:8099` (serveur local uniquement).
 
+**Loupe sur la photo d'une recette (v0.10.353, BL-355)**
+`_chercherImage(nom, precision)` et `.hero-loupe` servent aux deux écrans d'édition. L'ingrédient ajoute « fond blanc stock » à la recherche, la recette cherche son nom seul. Côté recette, la loupe vit dans `.ev3-hero-fabs`, qui bloque déjà l'ouverture du sélecteur de photo.
+
 **Édition d'un ingrédient allégée (v0.10.349, BL-352)**
 `_ingEditHeroRender(url, initials)` est le seul dessin de l'image du panneau (ouverture, photo choisie, photo collée) : tout ce qui se pose sur la photo s'ajoute là. La loupe Google Images y est toujours visible, avec `stopPropagation`, sinon elle ouvrirait aussi le sélecteur de photo.
 « Supprimer » vit dans le menu à trois points `#ing-editMenu` : un voile transparent `data-voile` (Échap, appui à côté) avec sa propre entrée d'historique (le retour du téléphone ferme le menu, pas la fiche).
