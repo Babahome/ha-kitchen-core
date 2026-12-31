@@ -785,8 +785,10 @@ async function reseauDabord(req) {
     return rep;
   } catch (err) {
     const vu = await c.match(req);
-    if (vu) return vu;
-    throw err;
+    if (!vu) throw err;
+    // La page verifie alors si le serveur repond, et previent (BL-356).
+    self.clients.matchAll().then(l => l.forEach(x => x.postMessage({ kcCache: 1 })));
+    return vu;
   }
 }
 
@@ -797,6 +799,7 @@ self.addEventListener('fetch', e => {
   try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;  // OpenFoodFacts & co : on laisse passer
   if (url.pathname.endsWith('/sw.js')) return;      // jamais le worker lui-meme
+  if (url.pathname.endsWith('/health')) return;     // le controle du serveur : jamais depuis le cache
   if (url.pathname.includes('/photos/')) { e.respondWith(photo(req)); return; }
   if (url.pathname.includes('/api/') || req.mode === 'navigate') { e.respondWith(reseauDabord(req)); return; }
 });
@@ -1546,6 +1549,29 @@ function getRecette(id) {
   return r;
 }
 
+// Lecture tolerante d'une quantite (BL-357) : « 0.5 », « 0,5 », « 1/2 »,
+// « 1 1/2 », « ½ ». MEME REGLE que parseQty dans ui.html. null = vide, NaN =
+// illisible. parseFloat seul lisait « 1/2 » comme 1 et « 0,5 » comme 0.
+const QTY_SIGNES = { '½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8' };
+function parseQty(v) {
+  const t = String(v ?? '').replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g, c => ' ' + QTY_SIGNES[c])
+    .replace(/[⁄∕]/g, '/').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const f = t.match(/^(?:(\d+) )?(\d+) ?\/ ?(\d+)$/);
+  let n = NaN;
+  if (f) { if (+f[3]) n = (+f[1] || 0) + f[2] / f[3]; }
+  else if (/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t)) n = parseFloat(t.replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 1e10) / 1e10 : NaN;
+}
+// Pour calculer : une fourchette « 2-3 » compte pour sa borne basse.
+function qtyNum(v) { const n = parseQty(v); return n === null || Number.isNaN(n) ? parseFloat(v) : n; }
+// Ce qu'on ecrit en base : un nombre, ou le texte d'origine s'il n'en est pas un
+// (« quelques », « 2-3 »), jamais devine.
+function qtyCanon(v) {
+  const n = parseQty(v);
+  return n === null ? '' : Number.isNaN(n) ? String(v).trim() : String(n);
+}
+
 function expandIngredients(recetteId, portions, basePortions, depth) {
   depth = depth || 0;
   if (depth > 3) return [];
@@ -1567,14 +1593,16 @@ function expandIngredients(recetteId, portions, basePortions, depth) {
     if (ing.type === 'sous_recette' && ing.sous_recette_id) {
       const sub = db.prepare('SELECT * FROM recettes WHERE id=?').get(ing.sous_recette_id);
       if (sub) {
-        const subPortions = ing.qty ? parseFloat(ing.qty) * ratio : sub.portions;
+        const q = qtyNum(ing.qty);
+        const subPortions = q ? q * ratio : sub.portions;
         result.push(...expandIngredients(ing.sous_recette_id, subPortions, sub.portions, depth + 1));
         continue;
       }
     }
-    const scaledQty = ing.qty && !isNaN(parseFloat(ing.qty))
-      ? String(Math.round(parseFloat(ing.qty) * ratio * 100) / 100)
-      : ing.qty;
+    // Sans changement de portions, un texte comme « 2-3 » reste lisible.
+    const n = qtyNum(ing.qty);
+    const scaledQty = Number.isNaN(n) || (ratio === 1 && Number.isNaN(parseQty(ing.qty)))
+      ? ing.qty : String(Math.round(n * ratio * 1e6) / 1e6);
     result.push(Object.assign({}, ing, { qty: scaledQty }));
   }
   return result;
@@ -1642,7 +1670,7 @@ function saveIngredients(recetteId, ingredients) {
     // Point unique de normalisation (BL-220) : les trois appelants de cette
     // fonction sont l'import Mealie, la création et la modification d'une
     // recette, donc tout ce qui entre passe ici.
-    ins.run(recetteId, i, ing.type||'ingredient', ing.nom||'', ing.qty||'', uniteCanon(ing.unite), (estSous && ing.sous_recette_id) || null, ing.note||'', ingredient_id||null);
+    ins.run(recetteId, i, ing.type||'ingredient', ing.nom||'', qtyCanon(ing.qty), uniteCanon(ing.unite), (estSous && ing.sous_recette_id) || null, ing.note||'', ingredient_id||null);
   });
 }
 
@@ -2268,7 +2296,7 @@ app.post('/api/courses/items', (req, res) => {
       ORDER BY id DESC LIMIT 1
     `).get(String(m), unit || '', produitId, produitId, ingredientId, ingredientId, nomFusion);
     if (exist) {
-      const cumul = (Number(exist.qty) || 1) + (Number(qty) || 1);
+      const cumul = Math.round(((Number(exist.qty) || 1) + (Number(qty) || 1)) * 1e6) / 1e6;
       // On rajoute un article marque introuvable : c'est qu'on le veut. La
       // fusion efface donc l'etat, sinon la ligne resterait rangee dans le
       // groupe replie « Introuvables » (BL-236).
@@ -2325,7 +2353,7 @@ app.post('/api/courses/recipes', (req, res) => {
 app.put('/api/courses/recipes/:id', (req, res) => {
   const { portions, qty_ratio } = req.body;
   db.transaction(() => {
-    if (qty_ratio)             db.prepare('UPDATE courses_items SET qty=ROUND(qty*?,1) WHERE recipe_id=?').run(qty_ratio, req.params.id);
+    if (qty_ratio)             db.prepare('UPDATE courses_items SET qty=ROUND(qty*?,6) WHERE recipe_id=?').run(qty_ratio, req.params.id);
     if (portions !== undefined) db.prepare('UPDATE courses_recipes SET portions=? WHERE recipe_id=?').run(portions, req.params.id);
   })();
   res.json({ ok: true });

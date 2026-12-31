@@ -1060,6 +1060,28 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* ══════════════════════════════════════════════════════════════════════════════
    TOAST
 ══════════════════════════════════════════════════════════════════════════════ */
+/* Serveur injoignable (BL-356) : dans le flux, sous l'en-tete, donc le contenu
+   se decale au lieu d'etre recouvert. Seul « Reessayer » capte le doigt. */
+.srv-bandeau { display: none; flex-shrink: 0; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); pointer-events: none;
+  background: var(--c-warning-soft); color: var(--c-text); font-size: var(--fs-xs); }
+.srv-bandeau.on { display: flex; }
+.srv-bandeau > .icon { color: var(--c-warning); flex-shrink: 0; }
+.srv-txt { flex: 1; min-width: 0; }
+.srv-titre { font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
+.srv-bandeau .btn { pointer-events: auto; flex-shrink: 0; }
+/* Fractions a un appui, posees sur le clavier du telephone (BL-357) : le bas
+   de `.frame` suit deja le clavier, rien a calculer ici. */
+.qte-puces { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 450;
+  gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface); border-top: 1px solid var(--c-border); }
+.qte-puces.on { display: flex; }
+.qte-puce { flex: 1; min-width: 0; height: var(--tap); border: 1.5px solid var(--c-border); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-text); font-family: var(--font); font-size: var(--fs-md);
+  font-weight: var(--fw-heavy); touch-action: manipulation; }
+.qte-puce:active { background: var(--c-primary-soft); border-color: var(--c-primary); }
+body[data-qte-puces] #cl-edit-modal { padding-bottom: calc(var(--tap) + var(--sp-2) * 2); }
+body[data-qte-puces] .ev3-save-fab { bottom: calc(var(--tap) + var(--sp-2) * 2 + var(--sp-3)); }
 .toast-wrap {
   position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
   z-index: 500; width: calc(100% - 28px);
@@ -1264,9 +1286,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .edit-field-label{ font-size:var(--fs-xs);font-weight:var(--fw-heavy);color:var(--grey-d);
                    text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px; }
 #cl-edit-qty { font-size:var(--fs-2xl);font-weight:var(--fw-heavy);text-align:center; }
-#cl-edit-qty::-webkit-outer-spin-button,
-#cl-edit-qty::-webkit-inner-spin-button{ -webkit-appearance:none;margin:0; }
-#cl-edit-qty{ -moz-appearance:textfield;appearance:textfield;min-width:0;width:100%; }
+#cl-edit-qty{ min-width:0;width:100%; }
 /* Styles sortis des attributs en ligne (BL-197). Les memes motifs revenaient
    plusieurs fois : une pastille ronde avec initiales en repli, un en-tete de
    section marchand, un etat vide centre. */
@@ -1570,8 +1590,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .ev3-ith img   { width:100%; height:100%; object-fit:cover; display:block; }
 .ev3-ith.new   { background:var(--orange-l); color:var(--c-text); border:1px dashed var(--orange);
                  font-size:var(--fs-md); line-height:1; font-weight:var(--fw-heavy); }
-.ev3-qty-input { font-size:var(--fs-sm); font-weight:var(--fw-heavy); color:var(--c-text); width:38px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); text-align:center; outline:none; transition:border-color .15s; flex-shrink:0; }
+.ev3-qty-input { font-size:var(--fs-sm); font-weight:var(--fw-heavy); color:var(--c-text); width:46px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); text-align:center; outline:none; transition:border-color .15s; flex-shrink:0; }
 .ev3-qty-input:focus { border-bottom-color:var(--orange); }
+.ev3-qty-input.qte-ko, .ing-panel-input.qte-ko { color:var(--c-danger); border-color:var(--c-danger); }
 .ev3-qty-input::placeholder { color:var(--c-text-3); font-weight:var(--fw-bold); }
 .ev3-unit-input { font-size:var(--fs-xs); color:var(--text2); font-weight:var(--fw-regular); width:56px; border:none; border-bottom:1.5px solid transparent; background:transparent; font-family:var(--font); outline:none; transition:border-color .15s; flex-shrink:0; }
 .ev3-unit-input:focus { border-bottom-color:var(--orange); }
@@ -2892,6 +2913,13 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
          un appui l'allume ou l'eteint (BL-347). -->
     <div class="header-icon" id="cl-veille-ind" style="display:none" onclick="clVeilleToggle()" role="button" aria-pressed="false" aria-label="Mode courses : garder l'écran allumé" title="Mode courses : garder l'écran allumé"><svg class="icon" aria-hidden="true"><use href="#i-cookmode"></use></svg></div>
     <div class="header-icon" id="header-dots" onclick="mHeaderDotsClick()" role="button" aria-label="Plus d'options"><svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg></div>
+  </div>
+
+  <!-- SERVEUR INJOIGNABLE (BL-356) -->
+  <div class="srv-bandeau" id="srv-bandeau" role="status">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <div class="srv-txt"><div class="srv-titre" id="srv-titre"></div>Données du cache, modifications impossibles</div>
+    <button class="btn btn--ghost" id="srv-btn" onclick="srvReessayer()">Réessayer</button>
   </div>
 
   <!-- CONTENT -->
@@ -4259,7 +4287,7 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
       <div class="edit-field-label">Quantité</div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">
         <button class="cl-edit-pm" onclick="clEditQtyStep(-1)">−</button>
-        <input class="ing-panel-input" id="cl-edit-qty" type="number" min="0.1" step="0.1" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" oninput="clEditQtyInput(this.value)">
+        <input class="ing-panel-input" id="cl-edit-qty" type="text" inputmode="decimal" data-qte="1" aria-label="Quantité" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" oninput="clEditQtyInput(this)" onblur="clEditQtyFin(this)">
         <button class="cl-edit-pm" onclick="clEditQtyStep(1)">+</button>
       </div>
 
@@ -4435,6 +4463,14 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     </div>
   </div>
 
+  <!-- FRACTIONS au-dessus du clavier (BL-357) -->
+  <div class="qte-puces" id="qte-puces" role="group" aria-label="Fractions">
+    <button type="button" class="qte-puce" tabindex="-1">1/4</button>
+    <button type="button" class="qte-puce" tabindex="-1">1/3</button>
+    <button type="button" class="qte-puce" tabindex="-1">1/2</button>
+    <button type="button" class="qte-puce" tabindex="-1">2/3</button>
+    <button type="button" class="qte-puce" tabindex="-1">3/4</button>
+  </div>
 
 </div><!-- /frame -->
 
@@ -4449,6 +4485,86 @@ body[data-sgc-bar="1"] #main-fab { bottom: calc(var(--bottom-h) + var(--sgc-bar-
     opts
   );
 })();
+
+// ── Le serveur répond-il ? (BL-356) ─────────────────────────────
+// Avec le cache hors-ligne l'app s'ouvre même serveur arrêté : sans ce signal
+// on croit que tout marche. UN seul état (`serverOk`) et UN seul contrôle.
+// Un appel qui échoue ne suffit pas à conclure : il DÉCLENCHE le contrôle, et
+// c'est /health qui tranche (une route peut planter seule). /health n'est
+// jamais mis en cache, ni par le navigateur ni par le worker (server.js).
+let serverOk = true, _srvEssai = null, _srvMinuteur = null;
+const _srvFetch = window.fetch.bind(window);
+
+async function _srvSonder() {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await _srvFetch('/health', { cache: 'no-store', signal: ctl.signal });
+    return r.ok && (await r.json()).status === 'ok';
+  } catch (_) { return false; }
+  finally { clearTimeout(t); }
+}
+// Second essai avant d'annoncer une panne : au réveil du téléphone, le Wi-Fi
+// met une seconde à revenir.
+function _srvVerifier() {
+  return _srvEssai ||= (async () => {
+    let ok = await _srvSonder();
+    if (!ok && serverOk && navigator.onLine) {
+      await new Promise(f => setTimeout(f, 1500));
+      ok = await _srvSonder();
+    }
+    _srvEtat(ok);
+    return ok;
+  })().finally(() => { _srvEssai = null; });
+}
+function _srvEtat(ok) {
+  clearTimeout(_srvMinuteur);
+  if (!ok && document.hidden) return;         // le retour au premier plan revérifie
+  const revenu = ok && !serverOk;
+  serverOk = ok;
+  if (!ok) {
+    document.getElementById('srv-titre').textContent = navigator.onLine ? 'Serveur indisponible' : 'Pas de connexion';
+    _srvMinuteur = setTimeout(_srvVerifier, 15000);
+  }
+  document.getElementById('srv-bandeau').classList.toggle('on', !ok);
+  if (revenu) _srvRecharger();
+}
+// Ce qui est à l'écran vient peut-être du cache : on le relit, sauf si la page
+// porte une saisie non enregistrée.
+function _srvRecharger() {
+  const page = document.querySelector('.page.active')?.id.replace('page-', '');
+  if (Object.keys(SAISIES).some(c => SAISIES[c].page === page && saisieModifiee(c))) return;
+  if (PAGE_ENTREE[page]) _effetPage(PAGE_ENTREE[page]);
+}
+async function srvReessayer() {
+  const b = document.getElementById('srv-btn');
+  b.disabled = true; b.textContent = 'Connexion…';
+  const ok = await _srvVerifier();
+  b.disabled = false; b.textContent = 'Réessayer';
+  if (!ok) showToast('Le serveur ne répond toujours pas', 'error');
+}
+// Tous les appels de l'app passent ici. Pendant une panne, une écriture est
+// refusée après un contrôle, au lieu d'attendre longtemps une réponse.
+window.fetch = async function (url, opts) {
+  if (typeof url !== 'string' || !url.startsWith('/')) return _srvFetch(url, opts);
+  const ecrit = !/^(GET|HEAD)$/i.test((opts && opts.method) || 'GET');
+  if (ecrit && !serverOk && !(await _srvVerifier())) throw new TypeError('serveur injoignable');
+  try {
+    const r = await _srvFetch(url, opts);
+    if (r.status >= 500 && serverOk) _srvVerifier();
+    return r;
+  } catch (e) {
+    if (serverOk) _srvVerifier();
+    throw e;
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearTimeout(_srvMinuteur); else _srvVerifier();
+});
+window.addEventListener('online', _srvVerifier);
+window.addEventListener('offline', _srvVerifier);
+window.addEventListener('load', _srvVerifier);
+// Le worker prévient quand il a répondu depuis le cache.
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.kcCache && serverOk) _srvVerifier(); });
 
 // ── Cache hors-ligne (BL-221, étape 3) ──────────────────────────
 // Le worker ne garde en cache que les photos ; la page et l'API passent
@@ -4870,16 +4986,6 @@ async function _stockTileRemove(id) {
   } catch(e) { showToast('Erreur réseau', 'error'); }
 }
 
-// Arrondi d'affichage a 2 decimales, sans zeros inutiles (1.50 -> 1.5, 2.00 -> 2).
-// Les contenances sont des decimaux : 3 x 0,56 donne 1.6800000000000002 en
-// virgule flottante, ce qui s'affichait tel quel et cassait la carte (BL-180).
-// /!\ Utilisee par _stockCard ci-dessous : supprimee par erreur en v0.10.275,
-// la page Stock se vidait des qu'un produit avait une unite reelle (kg, L).
-function _arrondi2(v) {
-  const n = Number(v);
-  return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '0';
-}
-
 function _stockCard(s) {
   const qty = (s.packs_pleins || 0) + (s.unites_ouvert || 0);
   const statusClass = qty === 0 ? 'empty' : qty <= 1 ? 'warn' : 'ok';
@@ -4893,7 +4999,7 @@ function _stockCard(s) {
 
   // Ligne de masse/volume sous la qty (ex: "1000g" pour 2×500g)
   const showUnit = s.unite && s.unite !== 'unité' && s.contenance > 0;
-  const totalMasse = showUnit ? `${_nbFr(_arrondi2(qty * s.contenance))} ${s.unite}` : '';
+  const totalMasse = showUnit ? `${formatQty(qty * s.contenance, s.unite)} ${s.unite}` : '';
   // Bouton gauche : − pour retirer une unite, corbeille sur la derniere (BL-185)
   const leftBtn = qty <= 1
     ? `<div class="qty-btn btn-del" onclick="event.stopPropagation();_stockTileRemove(${s.produit_id})" aria-label="Retirer du stock" title="Retirer du stock">${_SVG_TILE_TRASH}</div>`
@@ -5141,7 +5247,7 @@ function _stockOpenDetail(id) {
   // Contenance
   const contenanceSection = document.getElementById('stock-detailContenanceSection');
   if (s.contenance || s.unite) {
-    document.getElementById('stock-detailContenance').textContent = `${_nbFr(s.contenance || '')} ${s.unite || ''}`.trim();
+    document.getElementById('stock-detailContenance').textContent = `${formatQty(s.contenance || '', s.unite)} ${s.unite || ''}`.trim();
     contenanceSection.style.display = '';
   } else {
     contenanceSection.style.display = 'none';
@@ -5275,7 +5381,7 @@ async function _ficheVersCourses(btn, article) {
   btn.disabled = true;
   try {
     const { item, merged } = await clAddOrBump({ m: _clMarchands[0] ? String(_clMarchands[0].id) : '0', qty: 1, unit: '', done: false, ...article });
-    showToast(merged ? `${item.n} : ${_nbFr(item.qty)} dans les courses` : `${item.n} ajouté aux courses`);
+    showToast(merged ? `${item.n} : ${formatQty(item.qty, item.unit)} dans les courses` : `${item.n} ajouté aux courses`);
   } catch(e) { _echec('Non ajouté aux courses', e); }
   btn.disabled = false;
 }
@@ -5754,11 +5860,7 @@ function _zsSaveAndRender() {
   // Sauvegarder le nouvel ordre en BDD
   _zsZones.forEach((z, i) => {
     z.ordre = i;   // relu par « Annuler » après une suppression (BL-329)
-    fetch(`/api/zones-stock/${z.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ordre: i })
-    }).catch(() => {});
+    _ecrireFond(`/api/zones-stock/${z.id}`, 'PATCH', { ordre: i });
   });
   _stockLoadZones(); // Mettre à jour les filtres + boutons du panel création
 }
@@ -6371,6 +6473,18 @@ async function _ecrireApi(url, method, corps) {
   throw new Error(r.status >= 502 ? 'le serveur ne répond pas' : 'erreur du serveur');
 }
 function _echec(quoi, e) { showToast(quoi + ' : ' + e.message, 'error'); }
+// Ecriture dont l'effet est deja a l'ecran (case cochee, + / −) : si elle
+// echoue, `annuler` remet l'ecran comme avant et UN message le dit, meme quand
+// plusieurs partent ensemble (BL-356).
+let _fondDit = 0;
+async function _ecrireFond(url, method, corps, annuler) {
+  try { await _ecrireApi(url, method, corps); }
+  catch (e) {
+    if (annuler) annuler();
+    if (Date.now() - _fondDit > 3000) _echec('Modification non enregistrée', e);
+    _fondDit = Date.now();
+  }
+}
 
 // La meme ecriture pour plusieurs elements, l'un apres l'autre.
 async function _ecrireLot(liste, faire) {
@@ -8268,7 +8382,7 @@ function clItemHTML(item) {
   const qty    = item.qty || 1;
   const unit   = abbrevUnit(item.unit || '');
   const isDel  = qty <= 1;
-  const qLabel = _nbFr(qty) + (unit ? ' '+unit : '');
+  const qLabel = formatQty(qty, item.unit) + (unit ? ' '+unit : '');
   const recipe = item.recipeId ? _clRecipes.find(r=>String(r.id)===String(item.recipeId)) : null;
   const recIni = recipe ? (recipe.nom||'?').trim().slice(0,2).toUpperCase() : '';
   const recPhoto = recipe && recipe.photo && (recipe.photo.startsWith('http') || recipe.photo.startsWith('/') || recipe.photo.startsWith('data:'));
@@ -8324,11 +8438,10 @@ function _clEstIntrouvable(item) {
   return !(_clBande && _clBande.id === item.id);
 }
 
-function _clPatch(id, corps) {
-  fetch('/api/courses/items/' + id, {
-    method: 'PUT', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(corps),
-  }).catch(()=>{});
+// `avant` : l'etat a remettre si le serveur ne confirme pas.
+function _clPatch(id, corps, avant) {
+  const item = _cl.find(i => i.id === id);
+  _ecrireFond('/api/courses/items/' + id, 'PUT', corps, avant && item && (() => { Object.assign(item, avant); clRender(); }));
 }
 
 function _clEtat(item) {
@@ -8538,7 +8651,7 @@ async function clRecipePortions(recipeId, delta) {
     }
     const ratio = newP/rec.portions;
     await _ecrireApi(url, 'PUT', {portions:newP,qty_ratio:ratio});
-    _cl.forEach(i=>{ if(i.recipeId===recipeId) i.qty=Math.round((i.qty||1)*ratio*10)/10; });
+    _cl.forEach(i=>{ if(i.recipeId===recipeId) i.qty=_qtyArrondi((i.qty||1)*ratio); });
     rec.portions=newP;
     clRender();
     showToast(`${rec.nom} : ${newP} portion${newP>1?'s':''}`, 'ok');
@@ -8678,6 +8791,7 @@ function clTab(tab, m) {
 // ── CRUD ──────────────────────────────────────────────────────────────────────
 function clToggle(id){
   const i = _cl.find(x=>x.id===id); if(!i) return;
+  const avant = _clEtat(i);
   i.done = !i.done;
   const corps = { done: i.done };
   // On l'a coche, donc on l'a trouve : l'etat « introuvable » n'a plus de sens
@@ -8685,10 +8799,15 @@ function clToggle(id){
   if (i.done && clIntrouvableOff(i, true)) {
     corps.introuvable = false; corps.introuvableChez = null; corps.introuvableLe = null;
   }
-  _clPatch(id, corps);
+  _clPatch(id, corps, avant);
   clRender();
 }
-function clDel(id)   { _cl=_cl.filter(i=>i.id!==id); fetch('/api/courses/items/'+id,{method:'DELETE'}).catch(()=>{}); clRender(); }
+function clDel(id) {
+  const x = _cl.findIndex(i => i.id === id); if (x < 0) return;
+  const [item] = _cl.splice(x, 1);
+  _ecrireFond('/api/courses/items/' + id, 'DELETE', undefined, () => { _cl.splice(x, 0, item); clRender(); });
+  clRender();
+}
 // Glissement a GAUCHE : introuvable. L'article n'est pas supprime.
 function clIntrouvableGeste(item) {
   const avant = _clEtat(item);
@@ -8764,8 +8883,19 @@ async function clDeleteDone(){
   clRender();
   _toastLot(lot, n => n+' élément'+(n>1?'s':'')+' supprimé'+(n>1?'s':''));
 }
-async function clQty(id,d) { const i=_cl.find(x=>x.id===id); if(i){const q=Math.max(1,(i.qty||1)+d);i.qty=q;fetch('/api/courses/items/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({qty:q})}).catch(()=>{});clRender();} }
-function clToggleRayon(mKey, rayon){ const items=_cl.filter(i=>String(i.m)===String(mKey)&&i.r===rayon); const allDone=items.every(i=>i.done); items.forEach(i=>{i.done=!allDone;fetch('/api/courses/items/'+i.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:i.done})}).catch(()=>{});}); clRender(); }
+function clQty(id,d) {
+  const i=_cl.find(x=>x.id===id); if(!i) return;
+  const avant=i.qty;
+  i.qty=_qtyArrondi(Math.max(1,(i.qty||1)+d));
+  _clPatch(id,{qty:i.qty},{qty:avant});
+  clRender();
+}
+function clToggleRayon(mKey, rayon){
+  const items=_cl.filter(i=>String(i.m)===String(mKey)&&i.r===rayon);
+  const allDone=items.every(i=>i.done);
+  items.forEach(i=>{ const avant=i.done; i.done=!allDone; _clPatch(i.id,{done:i.done},{done:avant}); });
+  clRender();
+}
 
 // ── Ajout depuis recherche (saisie libre) ─────────────────────────────────────
 // ── Ajout d'un article : point d'entree unique (BL-143) ─────────────────
@@ -8813,7 +8943,7 @@ async function clAddItem() {
     if(inp){ inp.value=''; inp.classList.remove('expanded'); }
     _clSearchOpen=false;
     clFabUpdate();   // champ vide : le FAB redevient le scan (BL-110)
-    showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : 'Ajouté à la liste','ok');
+    showToast(merged ? `${ligne.n} ×${formatQty(ligne.qty, ligne.unit)} dans la liste` : 'Ajouté à la liste','ok');
   } catch(e){ showToast('Erreur réseau','error'); }
 }
 
@@ -9565,7 +9695,8 @@ function _clSuggPlacer(){
   const r  = L.getBoundingClientRect();
   const hd = document.querySelector('.header');
   const { haut } = _espaceVisible();
-  const plafond = Math.max(haut, hd ? hd.getBoundingClientRect().bottom : haut);
+  const bd = document.getElementById('srv-bandeau');
+  const plafond = Math.max(haut, hd ? hd.getBoundingClientRect().bottom + bd.offsetHeight : haut);
   L.style.maxHeight = Math.max(120, Math.round(r.bottom - plafond - 8)) + 'px';
   // Le meilleur resultat est le DERNIER du DOM (la liste s'ouvre vers le haut,
   // BL-175) : on ouvre donc defilee tout en bas, collee au champ.
@@ -9593,7 +9724,7 @@ async function clPickSuggestion(nom, rayon, icone, produitId) {
     clRender();
     inp.value=''; inp.classList.remove('expanded'); _clSearchOpen=false;
     clFabUpdate();   // champ vide : le FAB redevient le scan (BL-110)
-    showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : nom+' ajouté','ok');
+    showToast(merged ? `${ligne.n} ×${formatQty(ligne.qty, ligne.unit)} dans la liste` : nom+' ajouté','ok');
   } catch(e){ showToast('Erreur réseau','error'); }
 }
 
@@ -9748,7 +9879,8 @@ function clCtxEdit() {
   nomWrap.style.display = isNote ? '' : 'none';
   if (isNote) document.getElementById('cl-edit-nom').value = item.n;
   const qtyInput = document.getElementById('cl-edit-qty');
-  qtyInput.value = _clEditQty;
+  qtyInput.value = formatQty(_clEditQty, item.unit);
+  qtyInput.classList.remove('qte-ko');
   const unitInput = document.getElementById('cl-edit-unit');
   unitInput.value = item.unit || '';
   clRenderUnitChips(item.unit || '');
@@ -9765,18 +9897,32 @@ function clRenderUnitChips(cur) {
 
 function clSyncUnitChips(val) { clRenderUnitChips(val.trim()); }
 
-function clEditQtyInput(val) {
-  const v = parseFloat(val);
-  if (!isNaN(v) && v > 0) _clEditQty = v;
+// `_clEditQty` garde la valeur exacte : le champ n'en montre que l'ecriture.
+function clEditQtyInput(el) {
+  const v = parseQty(el.value);
+  if (v > 0) _clEditQty = v;
+  el.classList.remove('qte-ko');
+}
+function clEditQtyFin(el) {
+  if (!_clEditingId) return;
+  if (parseQty(el.value) > 0) el.value = formatQty(_clEditQty, _val('cl-edit-unit'));
+  else _qteKo(el);
 }
 
+// Sous 1 : pas de 0,1 au poids et au volume, de quart en quart sinon.
 function clEditQtyStep(delta) {
   const input = document.getElementById('cl-edit-qty');
-  const step  = _clEditQty < 1 ? 0.1 : 1;
-  _clEditQty  = Math.max(0.1, Math.round((_clEditQty + delta * step) * 10) / 10);
-  input.value = _clEditQty;
+  const unite = _val('cl-edit-unit');
+  const petit = _clEditQty < 1 || (_clEditQty === 1 && delta < 0);
+  const pas   = !petit ? 1 : _qtyMetrique(unite) ? 0.1 : 0.25;
+  const cran  = _clEditQty / pas;
+  _clEditQty  = !petit ? _qtyArrondi(_clEditQty + delta)
+    : _qtyArrondi(Math.max(1, delta > 0 ? Math.floor(cran + 1.001) : Math.ceil(cran - 1.001)) * pas);
+  if (_clEditQty <= 0) _clEditQty = pas;
+  input.value = formatQty(_clEditQty, unite);
+  input.classList.remove('qte-ko');
   input.style.borderColor = 'var(--orange)';
-  setTimeout(() => input.style.borderColor = 'var(--grey)', 300);
+  setTimeout(() => input.style.borderColor = '', 300);
 }
 
 function clEditPickUnit(u) {
@@ -9789,10 +9935,10 @@ function clEditPickUnit(u) {
 async function clConfirmEdit() {
   const item = _cl.find(i => i.id === _clEditingId); if (!item) return;
   const isNote  = item.origin === 'manuel' && !item.ingredientId;
-  const rawQty  = parseFloat(document.getElementById('cl-edit-qty').value);
+  const champQty = document.getElementById('cl-edit-qty');
   const rawUnit = document.getElementById('cl-edit-unit').value.trim();
-  if (isNaN(rawQty) || rawQty <= 0) { showToast('Quantité invalide','warn'); return; }
-  const payload = { qty: Math.round(rawQty * 10) / 10, unit: rawUnit };
+  if (!(parseQty(champQty.value) > 0)) { _qteKo(champQty); return; }
+  const payload = { qty: _qtyArrondi(_clEditQty), unit: rawUnit };
   if (isNote) {
     const rawNom = document.getElementById('cl-edit-nom').value.trim();
     if (!rawNom) { showToast('Nom requis','warn'); return; }
@@ -9804,11 +9950,12 @@ async function clConfirmEdit() {
   Object.assign(item, payload);
   clRender();
   clCloseEditModal();
-  const label = _nbFr(item.qty) + (item.unit ? ' ' + item.unit : '');
+  const label = formatQty(item.qty, item.unit) + (item.unit ? ' ' + item.unit : '');
   showToast(`${item.n} : ${label}`, 'ok');
 }
 
 function clCloseEditModal() {
+  qtePucesFermer();
   document.getElementById('cl-edit-modal').classList.remove('on');
   _clEditingId = null;
 }
@@ -9943,7 +10090,7 @@ function clOpenDrive() {
 function clCopyFourche() {
   const items=_cl.filter(i=>i.m==='fourche'&&!i.done);
   if(!items.length){ showToast('Aucun article La Fourche','warn'); return; }
-  const txt='🌿 La Fourche\n\n'+items.map(i=>`• ${i.n} ×${i.qty}`).join('\n');
+  const txt='🌿 La Fourche\n\n'+items.map(i=>`• ${i.n} ×${formatQty(i.qty, i.unit)}`).join('\n');
   navigator.clipboard.writeText(txt).then(()=>showToast('Liste copiée','ok')).catch(()=>alert(txt));
 }
 
@@ -10658,6 +10805,120 @@ const _UNIT_ABBR = {
 };
 // Nombre affiche a la francaise : 0.23 -> « 0,23 ». Affichage seulement.
 function _nbFr(v) { return String(v ?? '').replace('.', ','); }
+
+// ── Quantites : UNE lecture, UN affichage (BL-357) ──────────────────────────
+// En base une quantite est un nombre (« 0.5 »), a l'ecran une fraction (1/2).
+// parseQty suit LA MEME REGLE que parseQty dans server.js, a tenir ensemble.
+// Teste par tests/test-quantites.js, qui extrait ce bloc entre ses reperes.
+// <quantites>
+const _QTY_SIGNES = { '½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8' };
+// null = vide (autorise) ; NaN = illisible ; sinon un nombre.
+function parseQty(v) {
+  const t = String(v ?? '').replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g, c => ' ' + _QTY_SIGNES[c])
+    .replace(/[⁄∕]/g, '/').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const f = t.match(/^(?:(\d+) )?(\d+) ?\/ ?(\d+)$/);
+  let n = NaN;
+  if (f) { if (+f[3]) n = (+f[1] || 0) + f[2] / f[3]; }
+  else if (/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t)) n = parseFloat(t.replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 1e10) / 1e10 : NaN;
+}
+const _QTY_FRACTIONS = [[1/8,'1/8'],[1/4,'1/4'],[1/3,'1/3'],[3/8,'3/8'],[1/2,'1/2'],[5/8,'5/8'],[2/3,'2/3'],[3/4,'3/4'],[7/8,'7/8']];
+// Accepte 0,33 et 0,66 pour 1/3 et 2/3, mais laisse 0,35 ou 0,3 tels quels.
+const _QTY_TOL = 0.007;
+// « 1/2 kg » se lit moins bien que « 0,5 kg » : pas de fraction au poids ni au volume.
+const _QTY_METRIQUE = /^(mg|g|gr|kg|ml|cl|dl|l|kilos?|(milli|kilo)?grammes?|(milli|centi|deci)?litres?)$/;
+function _qtyMetrique(unite) { return _QTY_METRIQUE.test(norm(unite || '').replace(/[^a-z]/g, '')); }
+// Un texte qui n'est pas un nombre (« quelques », « 2-3 ») est rendu tel quel.
+function formatQty(v, unite) {
+  const n = parseQty(v);
+  if (n === null) return '';
+  if (Number.isNaN(n)) return String(v).trim();
+  if (n > 0 && n < 10 && !_qtyMetrique(unite)) {
+    let e = Math.floor(n), r = n - e;
+    if (r > 1 - _QTY_TOL) { e++; r = 0; }
+    if (e && r <= _QTY_TOL) return String(e);
+    const f = _QTY_FRACTIONS.find(x => Math.abs(r - x[0]) <= _QTY_TOL);
+    if (f) return (e ? e + '\u00a0' : '') + f[1];     // insecable : « 1 1/2 » ne se coupe pas
+  }
+  return String(Math.round(n * 100) / 100 || Number(n.toPrecision(1))).replace('.', ',');
+}
+// Pour calculer : une fourchette « 2-3 » compte pour sa borne basse, comme avant.
+function _qtyNum(v) { const n = parseQty(v); return n === null || Number.isNaN(n) ? parseFloat(v) : n; }
+function _qtyArrondi(n) { return Math.round(n * 1e6) / 1e6; }
+// Ce qu'on enregistre pour une saisie ; null = illisible.
+function _qtySaisie(t) {
+  const n = parseQty(t);
+  if (n === null) return '';
+  if (!Number.isNaN(n)) return String(n);
+  return /^\s*\d+([.,]\d+)?\s*(-|à)\s*\d+([.,]\d+)?\s*$/.test(t) ? t.trim() : null;
+}
+// Une fraction ajoutee a ce qui est deja ecrit : « 1 » puis 1/2 donne « 1 1/2 »,
+// « 1 1/2 » puis 1/4 donne « 1 1/4 ».
+function _qtyAvecFraction(t, fraction) {
+  const e = Math.floor(parseQty(t) || 0);
+  return (e ? e + ' ' : '') + fraction;
+}
+// </quantites>
+
+function _qteKo(el) { el.classList.add('qte-ko'); showToast('Quantité non reconnue', 'warn'); }
+
+// Editeur de recette. RIEN n'est reecrit pendant la frappe : la mise en forme
+// attend la sortie du champ. `_avant` = la valeur gardee tant que la saisie est
+// illisible ; il n'existe que sur un champ modifie.
+function evQtyInput(x, el) {
+  const l = _eIngr[x]; if (!l) return;
+  if (el._avant === undefined) el._avant = l.qty ?? '';
+  const v = _qtySaisie(el.value);
+  l.qty = v === null ? el._avant : v;
+  el.classList.remove('qte-ko');
+}
+function evQtyFin(x, el) {
+  const l = _eIngr[x]; if (!l || el._avant === undefined) return;
+  if (_qtySaisie(el.value) === null) { _qteKo(el); return; }
+  el._avant = undefined;
+  el.value = formatQty(l.qty, l.unite);
+}
+
+// Rangee de fractions : visible tant qu'un champ `data-qte` a le focus.
+// Fermeture differee a la sortie du champ : le bouton Enregistrer est remonte
+// au-dessus de la rangee, et redescendrait sous le doigt avant la fin de l'appui.
+let _qtePucesMin = null;
+function qtePucesFermer() {
+  clearTimeout(_qtePucesMin);
+  document.getElementById('qte-puces').classList.remove('on');
+  document.body.removeAttribute('data-qte-puces');
+}
+// Le champ ne doit pas finir cache derriere la rangee.
+function _qtePucesDegager() {
+  const el = document.activeElement, p = document.getElementById('qte-puces');
+  if (!el?.matches?.('[data-qte]') || !p.classList.contains('on')) return;
+  const cache = el.getBoundingClientRect().bottom + 12 - p.getBoundingClientRect().top;
+  if (cache <= 0) return;
+  let z = el.parentElement;
+  while (z && !(z.scrollHeight > z.clientHeight && /auto|scroll/.test(getComputedStyle(z).overflowY))) z = z.parentElement;
+  z?.scrollBy({ top: cache, behavior: 'instant' });
+}
+document.addEventListener('focusin', e => {
+  if (!e.target.matches?.('[data-qte]')) return;
+  clearTimeout(_qtePucesMin);
+  document.getElementById('qte-puces').classList.add('on');
+  document.body.setAttribute('data-qte-puces', '1');
+  setTimeout(_qtePucesDegager, 350);          // le temps que le clavier s'ouvre
+});
+document.addEventListener('focusout', e => { if (e.target.matches?.('[data-qte]')) _qtePucesMin = setTimeout(qtePucesFermer, 350); });
+window.visualViewport?.addEventListener('resize', () => setTimeout(_qtePucesDegager, 50));
+document.addEventListener('DOMContentLoaded', () => {
+  const p = document.getElementById('qte-puces');
+  p.addEventListener('mousedown', e => e.preventDefault());   // sinon le champ perd le focus et le clavier se ferme
+  p.addEventListener('click', e => {
+    const b = e.target.closest('.qte-puce'), el = document.activeElement;
+    if (!b || !el?.matches?.('[data-qte]')) return;
+    el.value = _qtyAvecFraction(el.value, b.textContent);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.setSelectionRange?.(el.value.length, el.value.length);
+  });
+});
 function abbrevUnit(u) {
   if (!u) return '';
   const k = u.trim().toLowerCase();
@@ -10677,8 +10938,8 @@ function fmtGrammesApprox(n) {
 
 // Quantite lisible d'une ligne d'ingredient, et son poids estime.
 function _rvQuantite(i) {
-  const qtyNum = parseFloat(i.qty);
-  const nb = (!isNaN(qtyNum) && qtyNum !== 0) ? _nbFr(i.qty) : '';
+  const qtyNum = _qtyNum(i.qty);
+  const nb = qtyNum === 0 ? '' : formatQty(i.qty, i.unite);
   return {
     qtyNum,
     qtyTxt: [nb, abbrevUnit(i.unite)].filter(Boolean).join(' '),
@@ -11055,7 +11316,7 @@ async function openEdit(id) {
   _kcGrowTous(document.getElementById('panel-edit'));
   saisieDepart('recette');
 }
-function closeEdit() { document.getElementById('panel-edit').classList.remove('open'); }
+function closeEdit() { qtePucesFermer(); document.getElementById('panel-edit').classList.remove('open'); }
 
 function buildFormV3(r) {
   // Réinitialiser le scroll
@@ -11309,6 +11570,7 @@ function _ev3IngThumbSync(x){
   el.replaceWith(tmp.firstElementChild);
 }
 function renderIngrs() {
+  qtePucesFermer();   // les champs sont recrees : celui qui avait le focus disparait
   document.getElementById('e-ingrs').innerHTML =
     _eIngr.map((i,x) => {
       const sub = i.type==='sous_recette';
@@ -11325,13 +11587,13 @@ function renderIngrs() {
         <span class="ev3-drag-handle">⠿</span>
         <button class="ev3-type-btn${sub?' sub':''}" title="${sub?'Sous-recette':'Ingrédient'}" onclick="ev3ToggleIngType(${x})">${sub?ico('cook','icon-sm'):ico('ingredient','icon-sm')}</button>
         ${sub
-          ? `<input class="ev3-qty-input" inputmode="decimal" placeholder="Qté" value="${ev3Esc(i.qty)}" oninput="_eIngr[${x}].qty=this.value">
+          ? `<input class="ev3-qty-input" inputmode="decimal" data-qte="1" aria-label="Quantité" placeholder="Qté" value="${ev3Esc(formatQty(i.qty, i.unite))}" oninput="evQtyInput(${x},this)" onblur="evQtyFin(${x},this)">
              <input class="ev3-unit-input" placeholder="unité" value="${ev3Esc(i.unite)}" onfocus="_suggOuvrir(this,UNITS)" oninput="_eIngr[${x}].unite=this.value;_suggOuvrir(this,UNITS)">
              <div class="ev3-row-main">
                ${subThumb}
                <input class="ev3-ingr-name" placeholder="Nom de la recette…" value="${ev3Esc(i.nom)}" oninput="_eIngr[${x}].nom=this.value;(function(){const _m=_rv.find(r=>r.nom.toLowerCase()===this.value.toLowerCase());_eIngr[${x}].sous_recette_id=_m?_m.id:null;}).call(this);_suggOuvrir(this,()=>_rv.map(r=>r.nom))" onfocus="_suggOuvrir(this,()=>_rv.map(r=>r.nom))" onchange="renderIngrs()" style="font-style:italic;flex:1">
              </div>`
-          : `<input class="ev3-qty-input" inputmode="decimal"  placeholder="Qté"   value="${ev3Esc(i.qty)}"   oninput="_eIngr[${x}].qty=this.value">
+          : `<input class="ev3-qty-input" inputmode="decimal" data-qte="1" aria-label="Quantité" placeholder="Qté" value="${ev3Esc(formatQty(i.qty, i.unite))}" oninput="evQtyInput(${x},this)" onblur="evQtyFin(${x},this)">
              <input class="ev3-unit-input" placeholder="unité" value="${ev3Esc(i.unite)}" onfocus="_suggOuvrir(this,UNITS)" oninput="_eIngr[${x}].unite=this.value;_suggOuvrir(this,UNITS)">
              ${ingThumb}
              <div class="ev3-row-col">
@@ -11392,6 +11654,10 @@ function delStep(x) { _eSteps.splice(x,1); renderSteps(); }
 async function saveRecette() {
   const nom = document.getElementById('e-nom')?.value.trim();
   if(!nom){ showToast('Le nom est obligatoire','warn'); return; }
+  // Quantite illisible : on ne l'enregistre pas en silence (BL-357). Sur iPhone,
+  // toucher Enregistrer ne fait pas perdre le focus au champ, d'ou ce controle.
+  const qteKo = [...document.querySelectorAll('#e-ingrs .ev3-qty-input')].find(el => el._avant !== undefined && _qtySaisie(el.value) === null);
+  if(qteKo){ _qteKo(qteKo); qteKo.focus(); return; }
   const payload = {
     nom,
     photo:        document.getElementById('ev3-photo-hidden')?.value||'',
@@ -11927,7 +12193,7 @@ async function _mLoad(){
   _mMettreEnEvidence();
 }
 function mSrt(k){ if(_md[k]) _md[k].sort((a,b)=>(MC[a.t]?.o??9)-(MC[b.t]?.o??9)); }
-function mSavePositions(k){ (_md[k]||[]).forEach((it,i)=>{ if(it.id) fetch('/api/menu/'+it.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({position:i})}).catch(()=>{}); }); }
+function mSavePositions(k){ (_md[k]||[]).forEach((it,i)=>{ if(it.id) _ecrireFond('/api/menu/'+it.id,'PUT',{position:i}); }); }
 
 // ── Build ──────────────────────────────────────────────────────────────────
 function mBuild(scrollY){
@@ -12835,17 +13101,17 @@ function mDS(e,k,x){ _mDg={k,x}; e.currentTarget.closest('.mcard').classList.add
 function mDE(){ mCl(); document.querySelectorAll('.mcard').forEach(c=>c.classList.remove('mg')); _mDg=null; }
 function mZO(e,k){ e.preventDefault(); mCl(); const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.mcard'); if(c&&c.id.startsWith('mc-'+k)){mBr(e.clientY,c);}else{document.getElementById('mz-'+k)?.classList.add('dz');} }
 function mZL(e){ if(!e.currentTarget.contains(e.relatedTarget))mCl(); }
-async function mZD(e,tk){ e.preventDefault();mCl();if(!_mDg)return;const _sy=document.getElementById('content')?.scrollTop;_mApplyColType(_mDg.k,_mDg.x,tk,e.clientX);const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.mcard');if(c&&c.id.startsWith('mc-'+tk)){const p=c.id.split('-');const ti=parseInt(p[p.length-1]);mMv(_mDg.k,_mDg.x,tk,ti,mHf(e.clientY,c),_sy);}else{const it=_md[_mDg.k].splice(_mDg.x,1)[0];if(!_md[_mDg.k].length)delete _md[_mDg.k];if(!_md[tk])_md[tk]=[];_md[tk].push(it);mSrt(tk);mSavePositions(tk);mSavePositions(_mDg.k);if(it.id) fetch('/api/menu/'+it.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:tk})}).catch(()=>{});mBuild(_sy);} }
+async function mZD(e,tk){ e.preventDefault();mCl();if(!_mDg)return;const _sy=document.getElementById('content')?.scrollTop;_mApplyColType(_mDg.k,_mDg.x,tk,e.clientX);const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.mcard');if(c&&c.id.startsWith('mc-'+tk)){const p=c.id.split('-');const ti=parseInt(p[p.length-1]);mMv(_mDg.k,_mDg.x,tk,ti,mHf(e.clientY,c),_sy);}else{const it=_md[_mDg.k].splice(_mDg.x,1)[0];if(!_md[_mDg.k].length)delete _md[_mDg.k];if(!_md[tk])_md[tk]=[];_md[tk].push(it);mSrt(tk);mSavePositions(tk);mSavePositions(_mDg.k);if(it.id) _ecrireFond('/api/menu/'+it.id,'PUT',{date:tk});mBuild(_sy);} }
 function mHf(cy,c){const r=c.getBoundingClientRect();return cy<r.top+r.height/2?'b':'a';}
 function mBr(cy,c){mCl();const b=document.createElement('div');b.className='m-bar';b.id='_mb';const p=mHf(cy,c);if(p==='b')c.parentNode.insertBefore(b,c);else c.parentNode.insertBefore(b,c.nextSibling);}
 function mCl(){document.getElementById('_mb')?.remove();document.querySelectorAll('.dz').forEach(el=>el.classList.remove('dz'));}
-async function mMv(fk,fx,tk,tx,p,scrollY){if(fk===tk&&fx===tx)return;const it=_md[fk].splice(fx,1)[0];if(!_md[fk].length)delete _md[fk];if(!_md[tk])_md[tk]=[];let at=tx;if(fk===tk&&fx<tx)at--;if(p==='a')at++;at=Math.max(0,Math.min(at,_md[tk].length));_md[tk].splice(at,0,it);mSrt(tk);mSavePositions(tk);if(fk!==tk){mSavePositions(fk);if(it.id) fetch('/api/menu/'+it.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:tk})}).catch(()=>{});}mBuild(scrollY);}
+async function mMv(fk,fx,tk,tx,p,scrollY){if(fk===tk&&fx===tx)return;const it=_md[fk].splice(fx,1)[0];if(!_md[fk].length)delete _md[fk];if(!_md[tk])_md[tk]=[];let at=tx;if(fk===tk&&fx<tx)at--;if(p==='a')at++;at=Math.max(0,Math.min(at,_md[tk].length));_md[tk].splice(at,0,it);mSrt(tk);mSavePositions(tk);if(fk!==tk){mSavePositions(fk);if(it.id) _ecrireFond('/api/menu/'+it.id,'PUT',{date:tk});}mBuild(scrollY);}
 
 // ── Drag touch ──────────────────────────────────────────────────────────────
 let _mTc=null,_mTC=null,_mTD=null,_mTTimer=null,_mTActive=false,_mT0=null;
 function mTS(e,k,x){e.stopPropagation();e.preventDefault();if(_mTC){_mTC.remove();_mTC=null;}if(_mTc)_mTc.style.opacity='';clearTimeout(_mTTimer);_mTD={k,x};_mTc=e.currentTarget.closest('.mcard');_mT0={x:e.touches[0].clientX,y:e.touches[0].clientY};_mTActive=false;_mTTimer=setTimeout(()=>{_mTActive=true;const r=_mTc.getBoundingClientRect();_mTC=_mTc.cloneNode(true);Object.assign(_mTC.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',opacity:'.85',pointerEvents:'none',zIndex:'999',boxShadow:'0 8px 24px rgba(0,0,0,.2)',transform:'scale(1.02)',borderRadius:'12px',transition:'none'});document.getElementById('app').appendChild(_mTC);_mTc.style.opacity='.3';if(navigator.vibrate)try{navigator.vibrate(30);}catch(err){}},250);}
 function mTM(e){if(!_mTD)return;const t=e.touches[0];if(!_mTActive){if(Math.abs(t.clientX-_mT0.x)>10||Math.abs(t.clientY-_mT0.y)>10){clearTimeout(_mTTimer);_mTTimer=null;_mTD=null;_mTc=null;}return;}if(!_mTC)return;e.preventDefault();const r=_mTc.getBoundingClientRect();_mTC.style.top=(t.clientY-r.height/2)+'px';_mTC.style.left=(t.clientX-r.width/2)+'px';_mTC.style.display='none';const u=document.elementFromPoint(t.clientX,t.clientY);_mTC.style.display='';mCl();const c=u?.closest('.mcard');if(c&&c!==_mTc){mBr(t.clientY,c);return;}const z=u?.closest('[id^="mz-"]');if(z)z.classList.add('dz');}
-async function mTE(e){clearTimeout(_mTTimer);_mTTimer=null;if(!_mTActive||!_mTD){_mTc=null;_mTD=null;_mTActive=false;return;}const _sy=document.getElementById('content')?.scrollTop;const t=e.changedTouches[0];_mTC.style.display='none';const u=document.elementFromPoint(t.clientX,t.clientY);_mTC.remove();_mTC=null;if(_mTc)_mTc.style.opacity='';mCl();const c=u?.closest('.mcard');if(c&&c!==_mTc){const p=c.id.split('-');const tx=parseInt(p[p.length-1]);const tk=p.slice(1,p.length-1).join('-');_mApplyColType(_mTD.k,_mTD.x,tk,t.clientX);mMv(_mTD.k,_mTD.x,tk,tx,mHf(t.clientY,c),_sy);_mTc=null;_mTD=null;return;}const z=u?.closest('[id^="mz-"]');if(z){const tk=z.id.replace('mz-','');_mApplyColType(_mTD.k,_mTD.x,tk,t.clientX);const it=_md[_mTD.k].splice(_mTD.x,1)[0];if(!_md[_mTD.k].length)delete _md[_mTD.k];if(!_md[tk])_md[tk]=[];_md[tk].push(it);mSrt(tk);mSavePositions(tk);mSavePositions(_mTD.k);if(it.id) fetch('/api/menu/'+it.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:tk})}).catch(()=>{});mBuild(_sy);}_mTc=null;_mTD=null;}
+async function mTE(e){clearTimeout(_mTTimer);_mTTimer=null;if(!_mTActive||!_mTD){_mTc=null;_mTD=null;_mTActive=false;return;}const _sy=document.getElementById('content')?.scrollTop;const t=e.changedTouches[0];_mTC.style.display='none';const u=document.elementFromPoint(t.clientX,t.clientY);_mTC.remove();_mTC=null;if(_mTc)_mTc.style.opacity='';mCl();const c=u?.closest('.mcard');if(c&&c!==_mTc){const p=c.id.split('-');const tx=parseInt(p[p.length-1]);const tk=p.slice(1,p.length-1).join('-');_mApplyColType(_mTD.k,_mTD.x,tk,t.clientX);mMv(_mTD.k,_mTD.x,tk,tx,mHf(t.clientY,c),_sy);_mTc=null;_mTD=null;return;}const z=u?.closest('[id^="mz-"]');if(z){const tk=z.id.replace('mz-','');_mApplyColType(_mTD.k,_mTD.x,tk,t.clientX);const it=_md[_mTD.k].splice(_mTD.x,1)[0];if(!_md[_mTD.k].length)delete _md[_mTD.k];if(!_md[tk])_md[tk]=[];_md[tk].push(it);mSrt(tk);mSavePositions(tk);mSavePositions(_mTD.k);if(it.id) _ecrireFond('/api/menu/'+it.id,'PUT',{date:tk});mBuild(_sy);}_mTc=null;_mTD=null;}
 
 
 // ── Menu : interactions cards (tap voir / long press sélection) ─────────────
@@ -13032,7 +13298,7 @@ async function mAddOneToCourses(k,x){
     if(seul){
       const { item:ligne, merged } = await _mAjouterSeul(seul);
       clRender();
-      showToast(merged ? `${ligne.n} ×${ligne.qty} dans la liste` : `${ligne.n}${seul.qty>1?' ×'+seul.qty:''} ajouté aux courses`,'ok');
+      showToast(merged ? `${ligne.n} ×${formatQty(ligne.qty, ligne.unit)} dans la liste` : `${ligne.n}${seul.qty>1?' ×'+seul.qty:''} ajouté aux courses`,'ok');
       return;
     }
   }catch(e){ _echec('Article non ajouté', e); return; }
@@ -13072,8 +13338,7 @@ function mIngOpen(){
       // l'ingredient : le libelle de la ligne de recette n'entre plus en jeu.
       const isPantry = !!ing.toujours_dispo;
       if(!isPantry) _mIngChecked.add(key);
-      const qtyNum = parseFloat(ing.qty);
-      const qtyStr = [isNaN(qtyNum)?null:qtyNum, ing.unite].filter(Boolean).join(' ');
+      const qtyStr = _escTexte([_qtyNum(ing.qty) === 0 ? '' : formatQty(ing.qty, ing.unite), ing.unite].filter(Boolean).join(' '));
       const nomEsc = ing.nom.replace(/'/g,"\\'");
       html += `<div class="m-ing-row">
         <div class="m-ing-check ${isPantry?'':'on'}" onclick="mIngRowToggle(this,'${key}')">${ico('check','icon-sm')}</div>
@@ -13278,7 +13543,7 @@ async function mIngConfirm(){
       _clRecipes.push(recObj);
     }
     const item = {n:ing.nom, icone:ing.ingredient_icone||null, m:_clMarchands[0]?String(_clMarchands[0].id):'0', r:ing.rayon_nom||'Autre',
-                  qty:parseFloat(ing.qty)||1, unit:ing.unite||'', done:false, origin:'recette', recipeId:sid};
+                  qty:_qtyArrondi(_qtyNum(ing.qty)||1), unit:ing.unite||'', done:false, origin:'recette', recipeId:sid};
     const {id} = await _ecrireApi('/api/courses/items', 'POST', item);
     _cl.push({...item, id});
   });

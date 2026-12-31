@@ -1,5 +1,12 @@
 # Nouveautés de KitchenCore
 
+## 0.10.354
+
+- Quantités : 0.5, 0,5 et 1/2 sont tous compris, et s'affichent en fractions (1/2, 2/3, 1 1/2)
+- Boutons 1/4, 1/3, 1/2, 2/3 et 3/4 au-dessus du clavier pour saisir une quantité
+- Courses : « 1/2 botte » dans une recette n'ajoute plus 1 botte entière
+- Un bandeau prévient quand le serveur ne répond pas, et disparaît à son retour
+
 ## 0.10.353
 
 - Édition d'une recette : loupe sur la photo pour chercher une image sur Google
