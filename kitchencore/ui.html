@@ -1425,6 +1425,18 @@ body[data-qte-puces] .ev3-save-fab { bottom: calc(var(--tap) + var(--sp-2) * 2 +
 /* En-tête de section avec action à droite (mode cuisine) */
 .d-sec-hd   { display:flex;align-items:center;gap:10px; }
 .d-sec-hd .d-sec-ttl { flex:1;min-width:0; }
+/* Portions de lecture (BL-358) : boutons de 36 px, zone d'appui de 44. */
+.d-port     { --btn-round-size:36px;display:flex;align-items:center;gap:var(--sp-2);flex-shrink:0; }
+.d-port .btn-icon--round::after { content:'';position:absolute;inset:-5px; }
+.d-port .btn-icon--round .icon  { color:var(--c-primary); }
+.d-port .btn-icon--round:active .icon { color:inherit; }
+.d-port .btn-icon--round:disabled { opacity:.4;cursor:default; }
+.d-port-v   { min-width:76px;text-align:center;font-size:var(--fs-sm);font-weight:var(--fw-heavy);white-space:nowrap; }
+.d-port-base { display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin-bottom:var(--sp-2);
+               padding-left:var(--sp-3);border-radius:var(--r-md);background:var(--c-primary-soft);font-size:var(--fs-sm); }
+.d-port-base[hidden] { display:none; }
+.d-port-base .btn { background:none;color:var(--c-text);font-size:var(--fs-sm);flex-shrink:0; }
+.d-port-base .btn .icon { color:var(--c-primary); }
 .d-cook-btn { flex-shrink:0;border:1px solid var(--c-primary);background:var(--c-surface);color:var(--text2);
               font-family:var(--font);font-size:var(--fs-xs);font-weight:var(--fw-heavy);border-radius:var(--r-pill);
               padding:6px 11px;cursor:pointer;white-space:nowrap;
@@ -10762,7 +10774,9 @@ async function addToCourses(id) {
   const sid = String(id);
   const r = _rv.find(x=>String(x.id)===sid); if(!r) return;
   try {
-    const res  = await fetch('/api/recettes/'+sid+'/courses');
+    // Depuis la fiche, les portions qui y sont choisies (BL-358).
+    const port = _rvPort && sid === String(_currentId) ? '?portions=' + _rvPort : '';
+    const res  = await fetch('/api/recettes/'+sid+'/courses'+port);
     const data = await res.json();
     if(!data.ingredients || data.ingredients.length===0){ showToast('Aucun ingrédient dans cette recette','warn'); return; }
     _mIngData = [{ recipeId:sid, recipeName:r.nom, photo:r.photo||data.photo||null, portions:data.portions, ingredients:data.ingredients }];
@@ -10846,6 +10860,23 @@ function formatQty(v, unite) {
 // Pour calculer : une fourchette « 2-3 » compte pour sa borne basse, comme avant.
 function _qtyNum(v) { const n = parseQty(v); return n === null || Number.isNaN(n) ? parseFloat(v) : n; }
 function _qtyArrondi(n) { return Math.round(n * 1e6) / 1e6; }
+// Quantite pour un autre nombre de portions, a donner a formatQty. Part toujours
+// de la valeur enregistree. Un texte sans nombre en tete (« quelques ») ne bouge pas.
+function _qtyAjustee(v, ratio, unite) {
+  const n = parseQty(v);
+  if (ratio === 1 || n === null) return v;
+  if (Number.isNaN(n)) {
+    const x = s => formatQty(_qtyArrondi(parseQty(s) * ratio), unite);
+    return String(v).replace(/^\s*(\d+(?:[.,]\d+)?)(?!\s*[\d\/.,])(?:(\s*(?:-|à)\s*)(\d+(?:[.,]\d+)?)(?![\d\/.,]))?/,
+      (_, a, sep, b) => x(a) + (sep ? sep + x(b) : ''));
+  }
+  // 0,33 et 0,67 valent 1/3 et 2/3 : sans cela, le triple afficherait 0,99.
+  const e = Math.floor(n), f = n < 10 && !_qtyMetrique(unite) && _QTY_FRACTIONS.find(y => Math.abs(n - e - y[0]) <= _QTY_TOL);
+  const r = (f ? e + f[0] : n) * ratio;
+  // 333,33 g ne se pese pas : au gramme ou au millilitre pres.
+  const fin = /^(mg|g|gr|ml|(milli)?grammes?|millilitres?)$/.test(norm(unite || '').replace(/[^a-z]/g, ''));
+  return String(fin && r >= 10 ? Math.round(r) : _qtyArrondi(r));
+}
 // Ce qu'on enregistre pour une saisie ; null = illisible.
 function _qtySaisie(t) {
   const n = parseQty(t);
@@ -10936,10 +10967,52 @@ function fmtGrammesApprox(n) {
   return v.toString().replace('.', ',');
 }
 
+// ── Portions de lecture (BL-358) ────────────────────────────────────────────
+// `_rvPort` = les portions choisies dans la fiche, null = celles de la recette.
+// JAMAIS enregistre : `_rvIngrs` garde les quantites d'origine, seul
+// l'affichage est multiplie. Oublie en quittant la fiche.
+let _rvPort = null, _rvPortBase = 0;
+function _rvRatio() { return _rvPort && _rvPortBase > 0 ? _rvPort / _rvPortBase : 1; }
+function rvPortions(d) {
+  const n = Math.max(1, Math.min(Math.max(99, _rvPortBase), (_rvPort || _rvPortBase) + d));
+  _rvPort = n === _rvPortBase ? null : n;
+  _rvPortMaj();
+}
+function rvPortionsOrigine() { _rvPort = null; _rvPortMaj(); }
+// Textes remplaces en place : redessiner la fiche ferait perdre le defilement.
+function _rvPortMaj() {
+  rvBulleFermer();
+  const n = _rvPort || _rvPortBase;
+  document.getElementById('d-port-v').textContent = n + ' portion' + (n > 1 ? 's' : '');
+  document.getElementById('d-port-tuile').textContent = n;
+  document.getElementById('d-port-moins').disabled = n <= 1;
+  document.getElementById('d-port-base').hidden = !_rvPort;
+  document.querySelectorAll('#detail-body .d-ingr-row').forEach((el, x) => {
+    const l = _rvLigne(_rvIngrs[x]);
+    el.querySelector('.d-ingr-qty').textContent = l.qtyTxt;
+    el.querySelector('.d-ingr-nomtxt').textContent = l.nom;
+    const g = el.querySelector('.d-ingr-conv'); if (g) g.textContent = l.grammes;
+  });
+  _rvBullesCalc();
+}
+function _rvPortHtml() {
+  return `<div class="d-port" role="group" aria-label="Portions">
+      <button class="btn-icon btn-icon--round" id="d-port-moins" type="button" onclick="rvPortions(-1)" aria-label="Une portion de moins">${ico('minus','icon-sm')}</button>
+      <span class="d-port-v" id="d-port-v" aria-live="polite"></span>
+      <button class="btn-icon btn-icon--round" type="button" onclick="rvPortions(1)" aria-label="Une portion de plus">${ico('plus','icon-sm')}</button>
+    </div>`;
+}
+// Ce qui change dans une ligne d'ingredient avec les portions.
+function _rvLigne(i) {
+  const { qtyNum, qtyTxt, grammes } = _rvQuantite(i);
+  // Utilise le nom pluriel si quantité > 1 et nom_pluriel disponible
+  return { qtyTxt, nom: (i.nom_pluriel && qtyNum > 1 ? i.nom_pluriel : i.nom) || '', grammes: i.type === 'sous_recette' ? '' : grammes };
+}
+
 // Quantite lisible d'une ligne d'ingredient, et son poids estime.
 function _rvQuantite(i) {
-  const qtyNum = _qtyNum(i.qty);
-  const nb = qtyNum === 0 ? '' : formatQty(i.qty, i.unite);
+  const qtyNum = _qtyNum(i.qty) * _rvRatio();
+  const nb = qtyNum === 0 ? '' : formatQty(_qtyAjustee(i.qty, _rvRatio(), i.unite), i.unite);
   return {
     qtyNum,
     qtyTxt: [nb, abbrevUnit(i.unite)].filter(Boolean).join(' '),
@@ -10949,6 +11022,19 @@ function _rvQuantite(i) {
 
 // ── Bulle « quantite » dans la preparation (BL-343) ─────────────────────────
 let _rvBulles = [], _rvBulleSur = null;
+// Quantites par nom ; un ingredient present sur deux lignes affiche les deux.
+// Les noms portent un INDEX, pas le texte : il suit ainsi les portions.
+function _rvBullesCalc() {
+  _rvBulles = []; const de = new Map();
+  _rvIngrs.forEach(i => {
+    const { qtyTxt, grammes } = _rvLigne(i);
+    if (!i.nom?.trim() || !qtyTxt) return;
+    const t = [qtyTxt, grammes].filter(Boolean).join(' ');
+    if (de.has(i.nom)) _rvBulles[de.get(i.nom)] += ' + ' + t;
+    else { de.set(i.nom, _rvBulles.length); _rvBulles.push(t); }
+  });
+  return de;
+}
 function rvBulleFermer() {
   _rvBulleSur = null;
   document.getElementById('d-bulle')?.classList.remove('on');
@@ -10981,8 +11067,11 @@ document.addEventListener('keydown', e => {
 // Rouverte sur elle-meme (note, favori, apres une modification), la fiche a deja
 // son entree d'historique.
 async function openDetail(id, sansEntree) {
-  if (!sansEntree && !document.getElementById('panel-detail').classList.contains('open')) _navPanneauOuvert();
+  const dejaOuverte = document.getElementById('panel-detail').classList.contains('open');
+  if (!sansEntree && !dejaOuverte) _navPanneauOuvert();
   let r = _rv.find(x=>String(x.id)===String(id)); if(!r) return;
+  // Noter ou mettre en favori redessine la fiche : les portions choisies restent.
+  if (sansEntree || !dejaOuverte || String(_currentId) !== String(id)) _rvPort = null;
   _currentId = id;
   try {
     const numId = String(id).replace(/^d_/, '');
@@ -10995,6 +11084,7 @@ async function openDetail(id, sansEntree) {
   const tags  = (r.tags||[]).map(t=>`<span class="d-tag">${_escTexte(t)}</span>`).join('');
   const initials = (r.nom||'?').trim().slice(0,2).toUpperCase();
   _rvIngrs = (r.ingredients || []);   // pour les boutons « aux courses »
+  _rvPortBase = Number(r.portions) > 0 ? Number(r.portions) : 0;
   const ingrs = _rvIngrs.map((i, _ix)=>{
     const isSub = i.type === 'sous_recette';
     let photoHtml;
@@ -11014,20 +11104,18 @@ async function openDetail(id, sansEntree) {
         ? `<div class="d-ingr-photo"><img loading="lazy" decoding="async" src="${icone}" onerror="this.parentNode.textContent='${(i.nom||'?').slice(0,2).toUpperCase()}'"></div>`
         : `<div class="d-ingr-photo">${(i.nom||'?').slice(0,2).toUpperCase()}</div>`;
     }
-    const { qtyNum, qtyTxt, grammes } = _rvQuantite(i);
-    // Utilise le nom pluriel si quantité > 1 et nom_pluriel disponible
-    const displayNom = (i.nom_pluriel && !isNaN(qtyNum) && qtyNum > 1) ? i.nom_pluriel : i.nom;
+    const { qtyTxt, nom: displayNom, grammes } = _rvLigne(i);
     const rowClick = (isSub && subRecId) ? `onclick="window.open('?recipe=${subRecId}','_blank')"` : '';
     const rowCls   = (isSub && subRecId) ? ' link' : '';
     const linkIcon = (isSub && subRecId) ? `<span class="d-sub-link">${ico('external','icon-sm')}</span>` : '';
     // Conversion unité → grammes (informatif) : "2 tomates  ≈ 100 g"
-    const convG = (!isSub && grammes) ? `<span class="d-ingr-conv">${grammes}</span>` : '';
+    const convG = grammes ? `<span class="d-ingr-conv">${grammes}</span>` : '';
     return `
     <div class="d-ingr-row${rowCls}" ${rowClick}>
       <span class="d-ingr-qty">${qtyTxt}</span>
       ${photoHtml}
       <div style="flex:1;min-width:0">
-        <div class="d-ingr-nom${isSub?' sub':' d-ingr-nom-cap'}">${displayNom}${linkIcon}${convG}</div>
+        <div class="d-ingr-nom${isSub?' sub':' d-ingr-nom-cap'}"><span class="d-ingr-nomtxt">${_escTexte(displayNom)}</span>${linkIcon}${convG}</div>
         ${i.note?`<div class="d-ingr-note">${i.note}</div>`:''}
       </div>
       ${isSub ? '' : `<button class="d-ingr-add btn-icon--sm" type="button" data-i="${_ix}"
@@ -11043,16 +11131,7 @@ async function openDetail(id, sansEntree) {
     if (i.nom_pluriel?.trim() && norm(i.nom_pluriel) !== norm(i.nom)) _rvStepCandidates.push({ name: i.nom_pluriel, key: i.nom });
   });
   const _rvStepIconMap  = new Map((r.ingredients||[]).map(i=>[i.nom, i.ingredient_icone||'']));
-  // Quantites par nom, pour la bulle ; un ingredient present sur deux lignes
-  // affiche les deux. Les noms portent un INDEX, pas le texte.
-  _rvBulles = []; const _bulleDe = new Map();
-  (r.ingredients||[]).forEach(i => {
-    const { qtyTxt, grammes } = _rvQuantite(i);
-    if (!i.nom?.trim() || !qtyTxt) return;
-    const t = [qtyTxt, i.type === 'sous_recette' ? '' : grammes].filter(Boolean).join(' ');
-    if (_bulleDe.has(i.nom)) _rvBulles[_bulleDe.get(i.nom)] += ' + ' + t;
-    else { _bulleDe.set(i.nom, _rvBulles.length); _rvBulles.push(t); }
-  });
+  const _bulleDe = _rvBullesCalc();
   const _bulleAttrs = nom => _bulleDe.has(nom)
     ? ` class="d-qte" role="button" tabindex="0" data-q="${_bulleDe.get(nom)}"` : '';
   const steps = (r.etapes||[]).map((s,n)=>{
@@ -11089,17 +11168,21 @@ async function openDetail(id, sansEntree) {
       <div class="d-nom">${_escTexte(r.nom)}</div>
       <div class="d-tags">${tags}</div>
       <div class="d-infos">
-        <div class="d-info"><div class="d-info-v">${ico('portions','icon-sm')} ${r.portions||2}</div><div class="d-info-l">portions</div></div>
+        <div class="d-info"><div class="d-info-v">${ico('portions','icon-sm')} <span id="d-port-tuile">${r.portions||2}</span></div><div class="d-info-l">portions</div></div>
         ${r.temps_prep?`<div class="d-info"><div class="d-info-v">${ico('prep','icon-sm')} ${r.temps_prep}min</div><div class="d-info-l">prépa</div></div>`:''}
         ${r.temps_cuisson?`<div class="d-info"><div class="d-info-v">${ico('cooktime','icon-sm')} ${r.temps_cuisson}min</div><div class="d-info-l">cuisson</div></div>`:''}
       </div>
     </div>
-    ${ingrs?`<div class="d-sec"><div class="d-sec-ttl">Ingrédients</div>${ingrs}</div>`:''}
+    ${ingrs?`<div class="d-sec"><div class="d-sec-hd"><div class="d-sec-ttl">Ingrédients</div>${_rvPortBase?_rvPortHtml():''}</div>
+      ${_rvPortBase?`<div class="d-port-base" id="d-port-base" hidden><span>Recette prévue pour ${_rvPortBase}</span>
+        <button class="btn" type="button" onclick="rvPortionsOrigine()">${ico('reset','icon-sm')} Réinitialiser</button></div>`:''}
+      ${ingrs}</div>`:''}
     ${steps?`<div class="d-sec"><div class="d-sec-hd"><div class="d-sec-ttl">Préparation</div>${_cookModeBtnHtml()}</div>${steps}</div>`:''}
     ${r.remarque?`<div class="d-sec"><div class="d-sec-ttl">Remarques</div><div class="d-text pre">${r.remarque.replace(/</g,'&lt;')}</div></div>`:''}
     ${r.source?`<div class="d-sec"><div class="d-sec-ttl">Source</div><div class="d-text">${/^https?:\/\//.test(r.source)?`<a href="${r.source.replace(/"/g,'&quot;')}" target="_blank" rel="noopener">${r.source.replace(/</g,'&lt;')}</a>`:r.source.replace(/</g,'&lt;')}</div></div>`:''}
     <div class="d-bottom-spacer"></div>
   `;
+  if (ingrs && _rvPortBase) _rvPortMaj();
   _cookModeRender();
   document.getElementById('panel-detail').classList.add('open');
 }
@@ -11251,7 +11334,7 @@ function closeDetail() {
   rvBulleFermer();
   detailMenuClose(); cookModeOff(true);
   document.getElementById('panel-detail').classList.remove('open');
-  _currentId = null;
+  _currentId = null; _rvPort = null;
   // Revenir d'où l'on venait quand le détail a été ouvert depuis une autre page
   // (Menu, Courses…). C'était un enveloppement de closeDetail par l'extérieur,
   // le motif même que BL-89 reprochait à fabAction : c'est maintenant ici.

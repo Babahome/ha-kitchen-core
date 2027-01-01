@@ -1,5 +1,11 @@
 # Nouveautés de KitchenCore
 
+## 0.10.355
+
+- Fiche recette : boutons − et + pour changer les portions le temps de la lecture, les quantités suivent
+- La recette enregistrée ne change pas : en quittant la fiche, on retrouve ses portions d'origine
+- « Ajouter aux courses » depuis la fiche reprend les portions choisies
+
 ## 0.10.354
 
 - Quantités : 0.5, 0,5 et 1/2 sont tous compris, et s'affichent en fractions (1/2, 2/3, 1 1/2)

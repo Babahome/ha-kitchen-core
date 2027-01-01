@@ -17,8 +17,8 @@ const api = async (m, u, b) => {
 // Les fonctions de l'app, prises telles quelles dans ui.html.
 const html = fs.readFileSync(path.join(__dirname, '../kitchencore/ui.html'), 'utf8');
 const bloc = html.split('// <quantites>')[1].split('// </quantites>')[0];
-const { parseQty, formatQty, _qtySaisie, _qtyAvecFraction } = new Function('norm',
-  bloc + ';return { parseQty, formatQty, _qtySaisie, _qtyAvecFraction };')(s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+const { parseQty, formatQty, _qtySaisie, _qtyAvecFraction, _qtyAjustee } = new Function('norm',
+  bloc + ';return { parseQty, formatQty, _qtySaisie, _qtyAvecFraction, _qtyAjustee };')(s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
 const F = (v, u) => formatQty(v, u).replace(/\u00a0/g, ' ');
 
 [['0.5', .5], ['0,5', .5], ['.5', .5], [',5', .5], ['1/2', .5], [' 1 / 2 ', .5], ['1 1/2', 1.5], ['½', .5], ['1½', 1.5], ['1 ⅔', 1.6666666667],
@@ -33,6 +33,13 @@ for (const n of [.125, .25, 1 / 3, .375, .5, .625, 2 / 3, .75, .875, 1.5, 2 + 1 
   ok(`aller-retour ${n}`, Math.abs(parseQty(formatQty(n)) - n) < .001, true);
 ok('saisies', ['0,5', '', 'abc', '2-3', '2 à 3', '1/0', '-2'].map(_qtySaisie), ['0.5', '', null, '2-3', '2 à 3', null, null]);
 ok('puces', [['', '1/2'], ['1', '1/2'], ['1 1/2', '1/4'], ['0,5', '1/3'], ['abc', '1/2']].map(a => _qtyAvecFraction(...a)), ['1/2', '1 1/2', '1 1/4', '1/3', '1/2']);
+
+// Fiche recette, autres portions : [quantité, unité, rapport, affiché]
+[['200', 'g', 1.5, '300'], ['0.5', 'c.à.c', 1.5, '3/4'], ['3', '', 1.5, '4 1/2'], ['200', 'g', .5, '100'], ['0.5', 'c.à.c', .5, '1/4'], ['3', '', .5, '1 1/2'],
+ ['1000', 'g', 1 / 3, '333'], ['2.5', 'g', 1.5, '3,75'], ['1', 'kg', 1 / 3, '0,33'], ['0.33', '', 3, '1'], ['0.67', '', 3, '2'], ['0.3', '', 1, '0,3'],
+ ['au goût', '', 1.5, 'au goût'], ['quelques', '', 2, 'quelques'], ['', '', 2, ''], [null, '', 2, ''], ['2-3', '', 2, '4-6'], ['2 à 3', '', 1.5, '3 à 4 1/2'],
+ ['2-3', '', 1, '2-3'], ['1/2 environ', '', 2, '1/2 environ'], ['0', '', 2, '0']]
+  .forEach(([v, u, k, t]) => ok(`${v} ${u} × ${k.toFixed(2)}`, F(_qtyAjustee(v, k, u), u), t));
 
 (async () => {
   let rec, sous;
